@@ -1,4 +1,4 @@
-# Pyodide Extension for Quarto HTML Documents <img src="logo-quarto-pyodide.png" align ="right" alt="" width ="150"/>
+# Pyodide Extension for Quarto HTML Documents <picture><source media="(prefers-color-scheme: dark)" srcset="docs/pyodide-animated-logo-dark.svg"><img src="docs/pyodide-animated-logo.svg" align ="right" alt="" width ="150"/></picture>
 
 > [!IMPORTANT]
 >

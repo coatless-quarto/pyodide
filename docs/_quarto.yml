@@ -9,6 +9,13 @@ website:
   repo-subdir: "docs"
   google-analytics: "G-ZV56KS59C3"
   sidebar:
+    logo:
+      light:
+        path: "pyodide-animated-logo.svg"
+        alt: "A hexagon logo for the pyodide extension."
+      dark:
+        path: "pyodide-animated-logo-dark.svg"
+        alt: "A hexagon logo for the pyodide extension."
     style: "floating"
     search: true
     tools:
