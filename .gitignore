@@ -6,3 +6,12 @@
 /.luarc.json
 /*.html
 *.DS_Store
+# Test tooling
+node_modules/
+tests/_fixtures/*.html
+tests/_fixtures/*_files/
+tests/_fixtures/.quarto/
+tests/_fixtures/e2e-many-cells.qmd
+test-results/
+playwright-report/
+__pycache__/
