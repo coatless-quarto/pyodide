@@ -100,7 +100,7 @@
     }
 
     /** Ask the engine to run `code`; null if this cell already has a run waiting or going. */
-    execute(code, hooks, { front = false } = {}) {
+    execute(code, hooks, { front = false, onStart } = {}) {
       if (this.pending) return null
       const state = { done: false, handle: null }
       this.pending = state
@@ -113,6 +113,7 @@
         onStart: () => {
           qpyodide.history?.log(this.label, code)
           hooks.onStart?.()
+          onStart?.()
         },
         onStream: (name, text) => this.renderer.stream(name, text),
         onDisplay: (data, metadata) => this.renderer.display(data, metadata),
@@ -231,7 +232,7 @@
       this.ticker = null
     }
 
-    run(code = this.code, { front = false } = {}) {
+    run(code = this.code, { front = false, onStart } = {}) {
       return this.execute(code, {
         onPending: () => {
           this.runButton.disabled = true
@@ -259,7 +260,7 @@
           else if (result.error) this.setStatus('Error')
           else this.setStatus(`Done in ${(result.elapsedMs / 1000).toFixed(1)} s`)
         },
-      }, { front })
+      }, { front, onStart })
     }
 
     stop() {
@@ -282,9 +283,9 @@
       }, () => {})
     }
 
-    runStartup({ front = false } = {}) {
+    runStartup({ front = false, onStart } = {}) {
       if (this.options.autorun !== 'true') return null
-      return this.run(this.code, { front })
+      return this.run(this.code, { front, onStart })
     }
   }
 
@@ -302,10 +303,10 @@
       this.element = root
     }
 
-    runStartup({ front = false } = {}) {
+    runStartup({ front = false, onStart } = {}) {
       return this.execute(this.originalCode, {
         onDone: () => this.placeholder.remove(),
-      }, { front })
+      }, { front, onStart })
     }
   }
 
@@ -323,13 +324,13 @@
       this.element = root
     }
 
-    runStartup({ front = false } = {}) {
+    runStartup({ front = false, onStart } = {}) {
       return this.execute(this.originalCode, {
         onDone: (result) => {
           this.placeholder.remove()
           this.element.hidden = !result.error
         },
-      }, { front })
+      }, { front, onStart })
     }
   }
 
