@@ -384,6 +384,18 @@ describe('cells', () => {
     expect(cell.element.textContent).not.toContain('setup output is not shown')
   })
 
+  it('runStartup calls an onStart hook when each kind of cell starts', () => {
+    const started = []
+    const cells = [
+      interactive({ autorun: 'true' }),
+      q.createCell({ id: 7, code: 'a', options: { ...OPTIONS, context: 'output' } }, engine),
+      q.createCell({ id: 8, code: 'b', options: { ...OPTIONS, context: 'setup' } }, engine),
+    ]
+    cells.forEach((c, i) => c.runStartup({ onStart: () => started.push(i) }))
+    engine.calls.forEach((call) => call.handlers.onStart())
+    expect(started).toEqual([0, 1, 2])
+  })
+
   it('runOptionsFor parses numbers and turns blanks into null', () => {
     expect(q.runOptionsFor({ label: 'a', warning: 'true', 'fig-width': '6.5', 'fig-height': '', dpi: '144' }))
       .toEqual({ label: 'a', warning: true, figWidth: 6.5, figHeight: null, dpi: 144 })

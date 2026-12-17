@@ -1,0 +1,262 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import { loadBrowserScripts } from '../../_harness/load-globals.js'
+
+class FakeEngine {
+  constructor(opts) {
+    this.opts = opts
+    this.calls = []
+    this.listeners = {}
+    this.state = 'idle'
+    this.canInterrupt = false
+    this.started = 0
+    this.restarts = 0
+  }
+
+  on(event, handler) {
+    ;(this.listeners[event] ||= []).push(handler)
+    return this
+  }
+
+  emit(event, ...args) {
+    for (const handler of this.listeners[event] || []) handler(...args)
+  }
+
+  start() {
+    this.started += 1
+    this.state = 'starting'
+  }
+
+  restart() {
+    this.restarts += 1
+  }
+
+  run(code, options, handlers = {}, extra = {}) {
+    const call = { code, options, handlers, extra }
+    call.done = new Promise((resolve) => {
+      call.resolve = resolve
+    })
+    this.calls.push(call)
+    return { id: this.calls.length, stop() {}, done: call.done }
+  }
+}
+
+const OK = { ok: true, error: null, stopped: false, restarted: false, elapsedMs: 1 }
+const INFO = { pyodideVersion: '314.0.8', pythonVersion: '3.14.2', failedPackages: [] }
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+function finish(call, result = OK) {
+  call.handlers.onDone?.(result)
+  call.resolve(result)
+}
+
+const cell = (id, context, extra = {}) => ({
+  id,
+  code: `code_${id}`,
+  options: {
+    context,
+    autorun: context === 'interactive' ? 'false' : 'true',
+    label: `unnamed-chunk-${id}`,
+    results: 'markup',
+    output: 'true',
+    warning: 'true',
+    message: 'true',
+    'read-only': 'false',
+    ...extra,
+  },
+})
+
+const BODY = (ids) => `
+  <header id="title-block-header"><h1>Page</h1></header>
+  <main id="quarto-document-content">
+    ${ids.map((id) => `<div id="qpyodide-insertion-location-${id}"></div>`).join('\n')}
+  </main>
+  <script type="text/plain" id="qpyodide-worker-source">WORKER SOURCE</script>
+  <script type="text/plain" id="qpyodide-python-runtime">RUNTIME SOURCE</script>`
+
+const FILES = [
+  'qpyodide-output.js',
+  'qpyodide-theme.js',
+  'qpyodide-editor.js',
+  'qpyodide-status.js',
+  'qpyodide-history.js',
+  'qpyodide-cells.js',
+  'qpyodide-startup.js',
+]
+
+describe('startup', () => {
+  let ctx
+  let engine
+  let warnings
+
+  const start = (cells, overrides = {}) => {
+    ctx = loadBrowserScripts(FILES, {
+      bodyHtml: BODY(cells.map((c) => c.id)),
+      globals: {
+        IntersectionObserver: class { observe() {} unobserve() {} },
+      },
+    })
+    warnings = []
+    ctx.console.warn = (...args) => warnings.push(args.join(' '))
+    const config = {
+      indexURL: 'https://cdn.example/pyodide/v314.0.8/full/',
+      homeDir: '/home/pyodide',
+      packages: ['attrs'],
+      showStartupMessage: true,
+      showHeaderMessage: false,
+      cells,
+      ...overrides,
+    }
+    const result = ctx.qpyodide.startup(config, {
+      createEngine: (opts) => {
+        engine = new FakeEngine(opts)
+        return engine
+      },
+    })
+    return result
+  }
+
+  const header = () => ctx.document.getElementById('qpyodide-status-message-text').textContent.trim()
+
+  const DOC = [
+    cell(1, 'interactive'),
+    cell(2, 'setup'),
+    cell(3, 'interactive', { autorun: 'true' }),
+    cell(4, 'output'),
+    cell(5, 'setup'),
+  ]
+
+  it('passes the engine its options and sources, then starts it', () => {
+    start(DOC)
+    expect(engine.opts).toMatchObject({
+      indexURL: 'https://cdn.example/pyodide/v314.0.8/full/',
+      homeDir: '/home/pyodide',
+      packages: ['attrs'],
+      workerSource: 'WORKER SOURCE',
+      runtimeSource: 'RUNTIME SOURCE',
+    })
+    expect(engine.started).toBe(1)
+  })
+
+  it('puts each cell into its insertion location', () => {
+    const { cells } = start(DOC)
+    expect(cells).toHaveLength(5)
+    for (const { id } of DOC) {
+      const location = ctx.document.getElementById(`qpyodide-insertion-location-${id}`)
+      expect(location.children).toHaveLength(1)
+    }
+    expect(ctx.document.querySelector('#qpyodide-insertion-location-1 #qpyodide-interactive-area-1')).not.toBe(null)
+    expect(ctx.document.querySelector('#qpyodide-insertion-location-2 #qpyodide-setup-area-2')).not.toBe(null)
+    expect(ctx.document.querySelector('#qpyodide-insertion-location-4 #qpyodide-output-area-4')).not.toBe(null)
+  })
+
+  it('mounts the status header and the history links', () => {
+    start(DOC)
+    expect(header()).toBe('Downloading Python…')
+    expect(ctx.document.getElementById('qpyodide-history-link')).not.toBe(null)
+    ctx.document.getElementById('qpyodide-restart-link').click()
+    expect(engine.restarts).toBe(1)
+  })
+
+  it('queues setup, output and autorun cells in document order, and not plain interactive cells', () => {
+    start(DOC)
+    expect(engine.calls.map((c) => c.code)).toEqual(['code_2', 'code_3', 'code_4', 'code_5'])
+    expect(engine.calls.every((c) => !c.extra.front)).toBe(true)
+  })
+
+  it('re-emits engine status messages in the header', () => {
+    start(DOC)
+    engine.emit('status', 'Starting Python…')
+    expect(header()).toBe('Starting Python…')
+  })
+
+  it('shows Running setup cells (1 of 2) as the first startup run starts', () => {
+    start([cell(1, 'setup'), cell(2, 'output')])
+    engine.calls[0].handlers.onStart()
+    expect(header()).toBe('Running setup cells (1 of 2)')
+    finish(engine.calls[0])
+    engine.calls[1].handlers.onStart()
+    expect(header()).toBe('Running setup cells (2 of 2)')
+  })
+
+  it('shows Ready with the Python version only after startup runs finish', async () => {
+    start([cell(1, 'setup'), cell(2, 'output')])
+    engine.state = 'ready'
+    engine.emit('ready', INFO, { restarted: false })
+    await settle()
+    expect(header()).not.toContain('Ready')
+    finish(engine.calls[0])
+    await settle()
+    expect(header()).not.toContain('Ready')
+    finish(engine.calls[1])
+    await settle()
+    expect(header()).toBe('🟢 Ready (Python 3.14.2)')
+  })
+
+  it('shows Ready at once when there are no startup runs', async () => {
+    start([cell(1, 'interactive')])
+    engine.emit('ready', INFO, { restarted: false })
+    await settle()
+    expect(header()).toBe('🟢 Ready (Python 3.14.2)')
+  })
+
+  it('reports packages that could not be installed', async () => {
+    start([cell(1, 'interactive')])
+    engine.emit('ready', { ...INFO, failedPackages: ['nope'] }, { restarted: false })
+    await settle()
+    expect(header()).toBe("🟢 Ready (Python 3.14.2). Couldn't install: nope")
+    expect(warnings.join('\n')).toContain('nope')
+  })
+
+  it('queues setup cells again at the front after a restart, in document order', async () => {
+    start(DOC)
+    engine.calls.slice().forEach((call) => finish(call))
+    engine.emit('ready', INFO, { restarted: false })
+    await settle()
+    const before = engine.calls.length
+
+    engine.emit('restarting')
+    expect(header()).toBe('Restarting Python…')
+    engine.emit('ready', INFO, { restarted: true })
+    const again = engine.calls.slice(before)
+    expect(again.map((c) => c.code)).toEqual(['code_2', 'code_5'])
+    expect(again.every((c) => c.extra.front === true)).toBe(true)
+
+    again[0].handlers.onStart()
+    expect(header()).toBe('Running setup cells (1 of 2)')
+    again.forEach((call) => finish(call))
+    await settle()
+    expect(header()).toBe('🟢 Ready (Python 3.14.2)')
+  })
+
+  it('a restart during startup does not report Ready for the old worker', async () => {
+    start([cell(1, 'setup')])
+    engine.emit('ready', INFO, { restarted: false })
+    engine.emit('restarting')
+    finish(engine.calls[0], { ok: false, error: null, stopped: true, restarted: true, elapsedMs: 0 })
+    await settle()
+    expect(header()).toBe('Restarting Python…')
+  })
+
+  it('resolves a relative indexURL against baseURI', () => {
+    start(DOC, { indexURL: 'pyodide/debug/' })
+    expect(engine.opts.indexURL).toBe('https://example.test/docs/pyodide/debug/')
+  })
+
+  it('treats a non-array packages value as empty', () => {
+    start(DOC, { packages: {} })
+    expect(engine.opts.packages).toEqual([])
+  })
+
+  it('a fatal event shows the reason in the header', () => {
+    start(DOC, { showStartupMessage: false })
+    expect(ctx.document.getElementById('qpyodide-status-message-text')).toBe(null)
+    engine.emit('fatal', 'Failed to fetch')
+    expect(header()).toBe("🔴 Python couldn't start: Failed to fetch")
+  })
+
+  it('a restarting event shows Restarting Python… in the header', () => {
+    start(DOC)
+    engine.emit('restarting')
+    expect(header()).toBe('Restarting Python…')
+  })
+})
