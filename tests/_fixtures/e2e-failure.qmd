@@ -1,0 +1,14 @@
+---
+title: E2E failure
+format: html
+engine: markdown
+filters:
+  - pyodide
+pyodide:
+  base-url: http://127.0.0.1:9/
+  show-startup-message: false
+---
+
+```{pyodide-python}
+1 + 1
+```

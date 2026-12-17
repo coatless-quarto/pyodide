@@ -1,0 +1,14 @@
+---
+title: E2E packages
+format: html
+engine: markdown
+filters:
+  - pyodide
+pyodide:
+  packages: ["cowsay", "qpyodide-no-such-package"]
+---
+
+```{pyodide-python}
+import cowsay
+print(cowsay.get_output_string("cow", "hi"))
+```

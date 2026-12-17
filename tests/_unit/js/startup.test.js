@@ -70,8 +70,10 @@ const BODY = (ids) => `
   <main id="quarto-document-content">
     ${ids.map((id) => `<div id="qpyodide-insertion-location-${id}"></div>`).join('\n')}
   </main>
-  <script type="text/plain" id="qpyodide-worker-source">WORKER SOURCE</script>
-  <script type="text/plain" id="qpyodide-python-runtime">RUNTIME SOURCE</script>`
+  <script type="application/json" id="qpyodide-worker-source">  "WORKER\\nSOURCE \\u003c/script>"</script>
+  <script type="application/json" id="qpyodide-python-runtime">
+    "RUNTIME\\n  SOURCE"
+  </script>`
 
 const FILES = [
   'qpyodide-output.js',
@@ -131,8 +133,8 @@ describe('startup', () => {
       indexURL: 'https://cdn.example/pyodide/v314.0.8/full/',
       homeDir: '/home/pyodide',
       packages: ['attrs'],
-      workerSource: 'WORKER SOURCE',
-      runtimeSource: 'RUNTIME SOURCE',
+      workerSource: 'WORKER\nSOURCE </script>',
+      runtimeSource: 'RUNTIME\n  SOURCE',
     })
     expect(engine.started).toBe(1)
   })

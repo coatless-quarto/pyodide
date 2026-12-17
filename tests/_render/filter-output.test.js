@@ -48,11 +48,13 @@ describe('basic cell', () => {
     }
   })
 
+  // Each source travels as one JSON string: templates that indent included
+  // lines (revealjs does) cannot change a single line's contents.
   it('inlines the worker and runtime sources verbatim', () => {
-    expect($('script#qpyodide-worker-source').attr('type')).toBe('text/plain')
-    expect($('script#qpyodide-worker-source').text().trim()).toBe(source('qpyodide-worker.js').trim())
-    expect($('script#qpyodide-python-runtime').attr('type')).toBe('text/plain')
-    expect($('script#qpyodide-python-runtime').text().trim()).toBe(source('qpyodide_runtime.py').trim())
+    expect($('script#qpyodide-worker-source').attr('type')).toBe('application/json')
+    expect(JSON.parse($('script#qpyodide-worker-source').text())).toBe(source('qpyodide-worker.js'))
+    expect($('script#qpyodide-python-runtime').attr('type')).toBe('application/json')
+    expect(JSON.parse($('script#qpyodide-python-runtime').text())).toBe(source('qpyodide_runtime.py'))
   })
 
   it('loads Monaco 0.47.0 and preconnects to the CDN', () => {
@@ -192,6 +194,11 @@ describe('formats', () => {
   it('revealjs defaults the editor font scale to 0.5', () => {
     const html = renderFixture('revealjs', 'revealjs')
     expect(config(html).cells[0].options['editor-font-scale']).toBe('0.5')
+  })
+
+  it('revealjs keeps the Python runtime intact although it indents the header', () => {
+    const $ = cheerio.load(renderFixture('revealjs', 'revealjs'))
+    expect(JSON.parse($('script#qpyodide-python-runtime').text())).toBe(source('qpyodide_runtime.py'))
   })
 
   it('adds nothing to a page without cells', () => {

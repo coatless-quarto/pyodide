@@ -1,0 +1,22 @@
+---
+title: E2E contexts
+format: html
+engine: markdown
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+#| context: setup
+x = 41
+```
+
+```{pyodide-python}
+#| context: output
+print(x + 1)
+```
+
+```{pyodide-python}
+#| autorun: true
+print("auto")
+```
