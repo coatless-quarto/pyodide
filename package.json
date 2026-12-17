@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "npm run test:lua && npm run test:fast",
+    "test": "npm run test:lua && npm run test:python && npm run test:fast",
     "test:lua": "quarto pandoc lua tests/_harness/run-lua-tests.lua",
+    "test:python": "python3 -m unittest discover -s tests/_unit/python -v",
     "test:fast": "vitest run",
     "test:e2e": "playwright test"
   },
