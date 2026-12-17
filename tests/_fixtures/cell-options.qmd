@@ -1,0 +1,23 @@
+---
+title: Cell options
+format: html
+engine: markdown
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+#| context: output
+#| label: my-label
+#| fig-width: 6
+#| results: asis
+#| classes: big wide
+#| read-only: true
+#| editor-code-line-numbers: 1-2
+#| fig-cap: "A caption, quoted"
+
+x = 1
+#| warning: false
+print(x)
+
+```

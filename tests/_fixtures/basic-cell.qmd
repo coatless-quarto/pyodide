@@ -1,0 +1,11 @@
+---
+title: Basic cell
+format: html
+engine: markdown
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+1 + 1
+```

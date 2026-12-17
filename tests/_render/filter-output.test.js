@@ -1,0 +1,204 @@
+import { describe, it, expect, beforeAll } from 'vitest'
+import { readFileSync } from 'node:fs'
+import * as cheerio from 'cheerio'
+import { renderFixture, renderFixtureWithLog, normalizeVersion } from '../_harness/render.js'
+
+/** The JSON the filter writes on the `globalThis.qpyodideConfig = …;` line. */
+function config(html) {
+  const match = html.match(/globalThis\.qpyodideConfig = (.*);\s*$/m)
+  expect(match, 'page should carry qpyodideConfig').not.toBeNull()
+  return JSON.parse(match[1])
+}
+
+const source = (file) => readFileSync(`_extensions/pyodide/${file}`, 'utf8')
+
+describe('basic cell', () => {
+  let html
+  let $
+
+  beforeAll(() => {
+    html = renderFixture('basic-cell')
+    $ = cheerio.load(html)
+  })
+
+  it('basic: one insertion point, one noscript, one cell', () => {
+    expect($('#qpyodide-insertion-location-1')).toHaveLength(1)
+    expect($('noscript')).toHaveLength(1)
+    expect(config(html).cells).toEqual([{
+      id: 1,
+      code: '1 + 1',
+      options: expect.objectContaining({ label: 'unnamed-chunk-1', autorun: 'false', context: 'interactive' }),
+    }])
+  })
+
+  it('basic: default document settings', () => {
+    expect(normalizeVersion(config(html).indexURL)).toBe('https://cdn.jsdelivr.net/pyodide/vX.Y.Z/full/')
+    expect(config(html).indexURL).toBe('https://cdn.jsdelivr.net/pyodide/v314.0.8/full/')
+    expect(config(html)).toMatchObject({
+      homeDir: '/home/pyodide',
+      packages: [],
+      showStartupMessage: true,
+      showHeaderMessage: false,
+    })
+  })
+
+  it('every option value is a string', () => {
+    for (const value of Object.values(config(html).cells[0].options)) {
+      expect(typeof value).toBe('string')
+    }
+  })
+
+  it('inlines the worker and runtime sources verbatim', () => {
+    expect($('script#qpyodide-worker-source').attr('type')).toBe('text/plain')
+    expect($('script#qpyodide-worker-source').text().trim()).toBe(source('qpyodide-worker.js').trim())
+    expect($('script#qpyodide-python-runtime').attr('type')).toBe('text/plain')
+    expect($('script#qpyodide-python-runtime').text().trim()).toBe(source('qpyodide_runtime.py').trim())
+  })
+
+  it('loads Monaco 0.47.0 and preconnects to the CDN', () => {
+    const preconnect = $('link[rel="preconnect"]')
+    expect(preconnect.attr('href')).toBe('https://cdn.jsdelivr.net')
+    expect(preconnect.attr('crossorigin')).not.toBeUndefined()
+    expect($('link[href="https://cdn.jsdelivr.net/npm/monaco-editor@0.47.0/min/vs/editor/editor.main.css"]')).toHaveLength(1)
+    expect($('script[src="https://cdn.jsdelivr.net/npm/monaco-editor@0.47.0/min/vs/loader.js"]')).toHaveLength(1)
+    expect($('#qpyodide-monaco-editor-init').text()).toContain('monaco-editor@0.47.0/min/vs')
+    expect(html).not.toContain('monaco-editor@0.46')
+  })
+
+  it('loads Font Awesome 6.5.2 with its integrity hash', () => {
+    const fa = $('link[href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"]')
+    expect(fa).toHaveLength(1)
+    expect(fa.attr('integrity')).toBe('sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==')
+    expect(fa.attr('crossorigin')).toBe('anonymous')
+  })
+
+  it('includes each page file as a module script, startup last', () => {
+    const modules = $('script[type="module"]').map((_, el) => $(el).text()).get()
+    const position = (file) => modules.findIndex((text) => text.includes(source(file).trim()))
+    const files = [
+      'qpyodide-engine.js',
+      'qpyodide-output.js',
+      'qpyodide-editor.js',
+      'qpyodide-theme.js',
+      'qpyodide-status.js',
+      'qpyodide-history.js',
+      'qpyodide-cells.js',
+      'qpyodide-startup.js',
+    ]
+    const positions = files.map(position)
+    expect(positions.every((p) => p >= 0)).toBe(true)
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions)
+    expect(positions.at(-1)).toBe(modules.length - 1)
+    expect(position('qpyodide-startup.js')).toBeGreaterThan(modules.findIndex((t) => t.includes('qpyodideConfig')))
+  })
+
+  it('includes the styling', () => {
+    expect($('style').text()).toContain('.qpyodide-editor-toolbar')
+  })
+
+  it('no longer ships the old page files', () => {
+    expect(html).not.toContain('qpyodideCellDetails')
+    expect(html).not.toContain('qpyodideInstallPythonPackagesList')
+  })
+})
+
+describe('multiple cells', () => {
+  it('numbers multiple cells consecutively', () => {
+    const html = renderFixture('multiple-cells')
+    const $ = cheerio.load(html)
+    expect([1, 2, 3].map((id) => $(`#qpyodide-insertion-location-${id}`).length)).toEqual([1, 1, 1])
+    expect(config(html).cells.map((c) => [c.id, c.code, c.options.label])).toEqual([
+      [1, 'a = 1', 'unnamed-chunk-1'],
+      [2, 'b = 2', 'unnamed-chunk-2'],
+      [3, 'a + b', 'unnamed-chunk-3'],
+    ])
+    expect($('script#qpyodide-worker-source')).toHaveLength(1)
+  })
+})
+
+describe('cell options', () => {
+  it('carries cell options and drops #| lines', () => {
+    const [cell] = config(renderFixture('cell-options')).cells
+    expect(cell.code).toBe('x = 1\nprint(x)')
+    expect(cell.options).toMatchObject({
+      context: 'output',
+      autorun: 'true',
+      label: 'my-label',
+      'fig-width': '6',
+      results: 'asis',
+      classes: 'big wide',
+      'read-only': 'true',
+      'editor-code-line-numbers': '1-2',
+      'fig-cap': 'A caption, quoted',
+      warning: 'false',
+    })
+  })
+})
+
+describe('document options', () => {
+  it('applies document options', () => {
+    const html = renderFixture('meta-options')
+    expect(config(html)).toMatchObject({
+      indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/',
+      packages: ['pandas', 'scikit-learn'],
+      homeDir: '/home/user',
+      showStartupMessage: true,
+      showHeaderMessage: true,
+    })
+  })
+
+  it('normalises a relative base-url with a build variant', () => {
+    const html = renderFixture('meta-base-url')
+    expect(config(html).indexURL).toBe('pyodide/debug/')
+    expect(cheerio.load(html)('link[rel="preconnect"]')).toHaveLength(0)
+  })
+
+  it('warns when version and base-url are both set, and uses base-url', () => {
+    const { html, log } = renderFixtureWithLog('meta-version-and-base-url')
+    expect(log).toContain('Please do not specify both `base-url` and `version`')
+    expect(config(html).indexURL).toBe('https://example.test/pyodide/full/')
+    expect(cheerio.load(html)('link[rel="preconnect"]').attr('href')).toBe('https://example.test')
+  })
+
+  it('warns about versions older than 0.27', () => {
+    const { log } = renderFixtureWithLog('meta-old-version')
+    expect(log).toMatch(/0\.26\.4.*0\.27/)
+  })
+
+  it('does not warn about the default version', () => {
+    const { log } = renderFixtureWithLog('basic-cell')
+    expect(log).not.toMatch(/older than/)
+  })
+
+  it('applies cell-options defaults, with the cell winning', () => {
+    const { cells } = config(renderFixture('meta-cell-options'))
+    expect(cells.map((c) => c.options['editor-font-scale'])).toEqual(['0.8', '0.8'])
+    expect(cells.map((c) => c.options.warning)).toEqual(['false', 'true'])
+  })
+})
+
+describe('escaping', () => {
+  it('keeps the page intact when cell code contains </script>', () => {
+    const html = renderFixture('script-tag-in-code')
+    const $ = cheerio.load(html)
+    expect(config(html).cells[0].code).toBe('print("</script><!-- <script>")')
+    expect($('script#qpyodide-worker-source')).toHaveLength(1)
+    expect($('script#qpyodide-python-runtime')).toHaveLength(1)
+    expect(html).not.toContain('print("</script>')
+  })
+})
+
+describe('formats', () => {
+  it('revealjs defaults the editor font scale to 0.5', () => {
+    const html = renderFixture('revealjs', 'revealjs')
+    expect(config(html).cells[0].options['editor-font-scale']).toBe('0.5')
+  })
+
+  it('adds nothing to a page without cells', () => {
+    const html = renderFixture('no-cells')
+    const $ = cheerio.load(html)
+    expect(html).not.toContain('qpyodideConfig')
+    expect($('#qpyodide-worker-source')).toHaveLength(0)
+    expect(html).not.toContain('monaco-editor')
+  })
+})

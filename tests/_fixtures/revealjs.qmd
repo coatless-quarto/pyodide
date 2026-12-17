@@ -1,0 +1,17 @@
+---
+title: Slides
+format: revealjs
+engine: markdown
+filters:
+  - pyodide
+---
+
+## Slide one
+
+Text.
+
+## Slide two
+
+```{pyodide-python}
+1 + 1
+```

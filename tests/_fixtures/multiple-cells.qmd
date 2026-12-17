@@ -1,0 +1,21 @@
+---
+title: Multiple cells
+format: html
+engine: markdown
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+a = 1
+```
+
+Some text.
+
+```{pyodide-python}
+b = 2
+```
+
+```{pyodide-python}
+a + b
+```

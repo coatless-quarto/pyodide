@@ -1,0 +1,20 @@
+---
+title: Meta cell options
+format: html
+engine: markdown
+filters:
+  - pyodide
+pyodide:
+  cell-options:
+    editor-font-scale: 0.8
+    warning: false
+---
+
+```{pyodide-python}
+first = 1
+```
+
+```{pyodide-python}
+#| warning: true
+second = 2
+```

@@ -1,0 +1,17 @@
+---
+title: Meta options
+format: html
+engine: markdown
+filters:
+  - pyodide
+pyodide:
+  version: 0.29.5
+  packages: [pandas, scikit-learn]
+  home-dir: /home/user
+  show-startup-message: false
+  show-header-message: true
+---
+
+```{pyodide-python}
+1
+```
