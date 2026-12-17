@@ -1,0 +1,89 @@
+local tap = require("tap")
+local utils = require("qpyodide-utils")
+
+-- isVariableEmpty / isVariablePopulated
+tap.eq(utils.isVariableEmpty(nil), true, "isVariableEmpty: nil is empty")
+tap.eq(utils.isVariableEmpty(""), true, "isVariableEmpty: empty string is empty")
+tap.eq(utils.isVariableEmpty("x"), false, "isVariableEmpty: non-empty string is not empty")
+tap.eq(utils.isVariablePopulated(nil), false, "isVariablePopulated: nil is not populated")
+tap.eq(utils.isVariablePopulated("x"), true, "isVariablePopulated: string is populated")
+
+-- shallowcopy
+local original = { a = 1, nested = { b = 2 } }
+local copy = utils.shallowcopy(original)
+copy.a = 99
+tap.eq(original.a, 1, "shallowcopy: top level is detached")
+tap.ok(copy.nested == original.nested, "shallowcopy: nested table is shared by reference")
+tap.eq(utils.shallowcopy("scalar"), "scalar", "shallowcopy: non-table returned as-is")
+
+-- ensureTrailingSlash
+tap.eq(utils.ensureTrailingSlash("full"), "full/", "slash: added when missing")
+tap.eq(utils.ensureTrailingSlash("full/"), "full/", "slash: kept when present")
+
+-- buildIndexUrl
+tap.eq(utils.buildIndexUrl(nil, "314.0.8", "full"),
+       "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/", "index url: default")
+tap.eq(utils.buildIndexUrl(nil, "0.27.2", "debug/"),
+       "https://cdn.jsdelivr.net/pyodide/v0.27.2/debug/", "index url: variant keeps one slash")
+tap.eq(utils.buildIndexUrl("https://example.test/p", "314.0.8", "full"),
+       "https://example.test/p/full/", "index url: base-url gains slashes")
+tap.eq(utils.buildIndexUrl("pyodide/", "314.0.8", "debug"),
+       "pyodide/debug/", "index url: relative base-url kept relative")
+
+-- isSupportedVersion
+tap.eq(utils.isSupportedVersion("0.26.4"), false, "version: 0.26 unsupported")
+tap.eq(utils.isSupportedVersion("0.27.0"), true, "version: floor")
+tap.eq(utils.isSupportedVersion("0.29.5"), true, "version: 0.29")
+tap.eq(utils.isSupportedVersion("314.0.8"), true, "version: 314")
+tap.eq(utils.isSupportedVersion("latest"), true, "version: unparseable is not warned about")
+
+-- escapeForInlineScript
+tap.eq(utils.escapeForInlineScript('{"c":"</script><!--"}'), '{"c":"\\u003c/script>\\u003c!--"}',
+       "escape: no raw <")
+
+-- removeEmptyLinesUntilContent
+tap.eq(utils.removeEmptyLinesUntilContent({ "", "  ", "code", "", "more" }),
+       { "code", "", "more" }, "removeEmptyLines: strips leading blanks, keeps interior")
+tap.eq(utils.removeEmptyLinesUntilContent({ "", "  " }), {}, "removeEmptyLines: all-blank becomes empty")
+
+-- buildDefaultCellOptions
+local defaults = utils.buildDefaultCellOptions(false)
+tap.eq(defaults, {
+  ["context"] = "interactive", ["autorun"] = "", ["read-only"] = "false", ["label"] = "",
+  ["classes"] = "", ["results"] = "markup", ["output"] = "true", ["warning"] = "true",
+  ["message"] = "true", ["comment"] = "", ["fig-width"] = "", ["fig-height"] = "", ["dpi"] = "",
+  ["fig-cap"] = "", ["out-width"] = "", ["out-height"] = "", ["editor-font-scale"] = "1",
+  ["editor-max-height"] = "", ["editor-quick-suggestions"] = "false", ["editor-word-wrap"] = "true",
+  ["editor-code-line-numbers"] = "",
+}, "defaults: exact table for html")
+tap.eq(utils.buildDefaultCellOptions(true)["editor-font-scale"], "0.5", "defaults: revealjs font scale")
+tap.eq(utils.buildDefaultCellOptions(false)["out-width"], "", "defaults: out-width unset")
+defaults["context"] = "mutated"
+tap.eq(utils.buildDefaultCellOptions(false)["context"], "interactive", "defaults: each call returns a fresh table")
+
+-- mergeCellOptions
+tap.eq(utils.mergeCellOptions({}, { label = "'it's'" }).label, "it's", "merge: outer quotes only")
+tap.eq(utils.mergeCellOptions({}, { label = '"x"' }).label, "x", "merge: double quotes stripped")
+tap.eq(utils.mergeCellOptions({}, { label = "'x\"" }).label, "'x\"", "merge: mismatched quotes kept")
+tap.eq(utils.mergeCellOptions({ a = "1", b = "2" }, { b = "3" }), { a = "1", b = "3" },
+       "merge: local options override defaults")
+
+-- extractCodeBlockOptions
+local code, opts = utils.extractCodeBlockOptions(
+  { text = "#| context: setup\n\nx = 1\n#| label: foo" }, utils.buildDefaultCellOptions(false))
+tap.eq(code, { "x = 1" }, "extract: code without options or leading blanks")
+tap.eq({ opts.context, opts.label }, { "setup", "foo" }, "extract: options anywhere")
+tap.eq(opts.results, "markup", "extract: defaults fill the rest")
+
+-- resolveCellDefaults
+tap.eq(utils.resolveCellDefaults({ context = "interactive", label = "", autorun = "" }, 3),
+       { context = "interactive", label = "unnamed-chunk-3", autorun = "false" }, "defaults: interactive")
+tap.eq(utils.resolveCellDefaults({ context = "setup", label = "x", autorun = "" }, 1).autorun, "true",
+       "defaults: setup autoruns")
+tap.eq(utils.resolveCellDefaults({ context = "interactive", label = "x", autorun = "true" }, 1).autorun, "true",
+       "defaults: explicit autorun kept")
+
+-- isPyodideFormat
+tap.eq(utils.isPyodideFormat(function(f) return f == "html" end), false, "format: epub-like html without js")
+tap.eq(utils.isPyodideFormat(function(f) return f == "html:js" end), true, "format: html:js")
+tap.eq(utils.isPyodideFormat(function(f) return f == "markdown" end), true, "format: markdown")
