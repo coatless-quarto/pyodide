@@ -5,7 +5,11 @@
 
   qpyodide.startup = function startup(config, { doc = document, createEngine = (opts) => new qpyodide.PyodideEngine(opts) } = {}) {
     const status = qpyodide.status
-    const source = (id) => doc.getElementById(id)?.textContent ?? ''
+    // The filter stores each source as a JSON string.
+    const source = (id) => {
+      const text = doc.getElementById(id)?.textContent
+      return text ? JSON.parse(text) : ''
+    }
 
     const engine = createEngine({
       indexURL: new URL(config.indexURL, doc.baseURI).href,

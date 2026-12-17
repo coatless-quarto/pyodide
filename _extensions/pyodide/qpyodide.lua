@@ -205,17 +205,20 @@ local function documentSettings()
   return (readTemplateFile("qpyodide-document-settings.js"):gsub("{{CONFIG}}", function() return config end))
 end
 
---- Wrap text in an element of the given kind.
+--- Wrap text in an element of the given kind. A `json` element carries the
+--- text as one JSON string on one line: templates that indent every included
+--- line (revealjs does) would otherwise break Python's indentation.
 ---@param text string
----@param kind 'css'|'module'|'plain'
+---@param kind 'css'|'module'|'json'
 ---@param id string|nil
 ---@return string
 local function wrap(text, kind, id)
   local idAttribute = id and (' id="' .. id .. '"') or ""
   if kind == "css" then
     return "<style type=\"text/css\">\n" .. text .. "\n</style>"
-  elseif kind == "plain" then
-    return "<script type=\"text/plain\"" .. idAttribute .. ">\n" .. text .. "\n</script>"
+  elseif kind == "json" then
+    return "<script type=\"application/json\"" .. idAttribute .. ">" ..
+      utils.escapeForInlineScript(quarto.json.encode(text)) .. "</script>"
   end
   return "<script type=\"module\"" .. idAttribute .. ">\n" .. text .. "\n</script>"
 end
@@ -255,10 +258,10 @@ local function ensurePyodideSetup()
   quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-styling.css"), "css"))
   quarto.doc.include_text("in-header", wrap(documentSettings(), "module"))
 
-  -- The worker and the Python runtime travel as text; the page starts the
+  -- The worker and the Python runtime travel as data; the page starts the
   -- worker from a blob URL and hands it the runtime.
-  quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-worker.js"), "plain", "qpyodide-worker-source"))
-  quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide_runtime.py"), "plain", "qpyodide-python-runtime"))
+  quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-worker.js"), "json", "qpyodide-worker-source"))
+  quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide_runtime.py"), "json", "qpyodide-python-runtime"))
 
   for _, file in ipairs(PAGE_SCRIPTS) do
     quarto.doc.include_text("in-header", wrap(readTemplateFile(file), "module"))
