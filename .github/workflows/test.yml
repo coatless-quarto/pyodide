@@ -1,10 +1,9 @@
 name: Tests
 
-# Quarto is deliberately left unpinned here. publish-docs.yml pins a
-# version so the published site is reproducible, which leaves this workflow as
-# the canary: it runs against whatever Quarto ships next, so an upstream change
-# - like a language-scan change that sends `{pyodide-python}` documents
-# to the jupyter engine - turns the test suite red rather than the docs build.
+# Quarto is deliberately left unpinned here, so this workflow is the canary:
+# it runs against whatever Quarto ships next, and an upstream change - like a
+# language-scan change that sends `{pyodide-python}` documents to the jupyter
+# engine - turns the test suite red before it reaches the docs build.
 
 on:
   push:
@@ -26,6 +25,13 @@ jobs:
       - run: npm ci
       - name: Lua unit tests
         run: npm run test:lua
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      # matplotlib lets the runtime's figure tests run instead of skipping.
+      - run: python -m pip install matplotlib
+      - name: Python runtime tests
+        run: npm run test:python
       - name: Render and JS tests
         run: npm run test:fast
 
