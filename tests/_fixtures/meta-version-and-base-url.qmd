@@ -1,0 +1,14 @@
+---
+title: Meta version and base-url
+format: html
+engine: markdown
+filters:
+  - pyodide
+pyodide:
+  version: 0.29.5
+  base-url: https://example.test/pyodide/
+---
+
+```{pyodide-python}
+1
+```
