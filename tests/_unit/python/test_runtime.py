@@ -6,11 +6,14 @@ evaluation, the virtual filesystem) is exercised by the browser tests.
 
 import asyncio
 import builtins
+import contextlib
+import io
 import json
 import os
 import sys
 import tempfile
 import types
+import warnings
 import unittest
 
 sys.path.insert(
@@ -169,9 +172,8 @@ class ErrorTests(unittest.TestCase):
         self.assertIn('File "<c>", line 1', payload["traceback"])
 
 
-class TracebackDetailTests(unittest.TestCase):
-    """What a reader needs from a traceback: the code line, every frame of
-    their own code, and the causes of a chained or grouped exception."""
+class StandInPyodide:
+    """Runs cells through rt.run() with a stand-in for Pyodide's eval_code_async."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -185,8 +187,7 @@ class TracebackDetailTests(unittest.TestCase):
         sys.modules.update(self.saved_modules)
         sys.path[:] = self.saved_path
 
-    def run_cell(self, code, label):
-        """Run `code` through rt.run() with a stand-in for Pyodide's eval_code_async."""
+    def run_raw(self, code, label, **options):
         async def eval_code_async(source, globals, filename, **kwargs):
             exec(compile(source, filename, "exec"), globals)
 
@@ -197,8 +198,71 @@ class TracebackDetailTests(unittest.TestCase):
         sys.modules["pyodide"] = pyodide
         sys.modules["pyodide.code"] = pyodide_code
         rt.set_emit(lambda event: None)
-        result = asyncio.run(rt.run(code, label))
-        return json.loads(result)["traceback"]
+        return asyncio.run(rt.run(code, label, **options))
+
+    def run_cell(self, code, label):
+        """Run `code` and return the traceback it raised."""
+        return json.loads(self.run_raw(code, label))["traceback"]
+
+
+class WarningOptionTests(StandInPyodide, unittest.TestCase):
+    CODE = "import warnings\nwarnings.warn('watch out')"
+
+    def stderr_of(self, **options):
+        stream = io.StringIO()
+        with contextlib.redirect_stderr(stream):
+            self.assertIsNone(self.run_raw(self.CODE, "warn", **options))
+        return stream.getvalue()
+
+    def test_warnings_show_by_default(self):
+        self.assertIn("UserWarning: watch out", self.stderr_of())
+
+    def test_warning_false_silences_them_for_that_run_only(self):
+        filters = list(warnings.filters)
+        self.assertEqual(self.stderr_of(warning=False), "")
+        self.assertEqual(warnings.filters, filters)
+
+
+class FigureOverrideTests(unittest.TestCase):
+    """fig-width, fig-height and dpi apply to one run and are then undone,
+    whether matplotlib was imported before the run or during it."""
+
+    DEFAULTS = {"figure.figsize": [6.4, 4.8], "figure.dpi": 100.0}
+
+    def setUp(self):
+        self.saved = sys.modules.get("matplotlib")
+        self.addCleanup(self.restore_module)
+        self.fake = types.ModuleType("matplotlib")
+        self.fake.rcParams = {key: (list(value) if isinstance(value, list) else value) for key, value in self.DEFAULTS.items()}
+
+    def restore_module(self):
+        if self.saved is None:
+            sys.modules.pop("matplotlib", None)
+        else:
+            sys.modules["matplotlib"] = self.saved
+        rt._pending_figure_override = None
+
+    def test_overrides_apply_and_are_undone_when_matplotlib_is_loaded(self):
+        sys.modules["matplotlib"] = self.fake
+        restore = rt._apply_figure_overrides(4, None, 50)
+        self.assertEqual(self.fake.rcParams, {"figure.figsize": [4, 4.8], "figure.dpi": 50})
+        restore()
+        self.assertEqual(self.fake.rcParams, self.DEFAULTS)
+
+    def test_overrides_wait_for_matplotlib_to_be_imported_in_the_run(self):
+        sys.modules.pop("matplotlib", None)
+        restore = rt._apply_figure_overrides(4, 3, None)
+        sys.modules["matplotlib"] = self.fake
+        rt._hook_matplotlib(self.fake)
+        self.assertEqual(self.fake.rcParams["figure.figsize"], [4, 3])
+        restore()
+        self.assertEqual(self.fake.rcParams, self.DEFAULTS)
+        self.assertIsNone(rt._pending_figure_override)
+
+
+class TracebackDetailTests(StandInPyodide, unittest.TestCase):
+    """What a reader needs from a traceback: the code line, every frame of
+    their own code, and the causes of a chained or grouped exception."""
 
     def test_a_cell_frame_shows_its_source_line(self):
         tb = self.run_cell("def f():\n    return 1 / 0\nf()", "source-line")
