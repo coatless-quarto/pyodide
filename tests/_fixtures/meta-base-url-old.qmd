@@ -1,0 +1,13 @@
+---
+title: Meta base-url naming an old release
+format: html
+engine: markdown
+filters:
+  - pyodide
+pyodide:
+  base-url: https://cdn.jsdelivr.net/pyodide/v0.26.4/
+---
+
+```{pyodide-python}
+1
+```

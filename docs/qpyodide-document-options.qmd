@@ -67,7 +67,7 @@ pyodide:
   base-url: "https://example.org/pyodide/314.0.8/"
 ```
 
-A relative URL is resolved against the page. `base-url` replaces the jsDelivr URL built from `version`. If you set both, Quarto prints a warning and uses `base-url`.
+A relative URL is resolved against the page. `base-url` replaces the jsDelivr URL built from `version`. If you set both, Quarto prints a warning and uses `base-url`. When the URL's path names a release, as `/v0.26.4/` or `/314.0.8/` does, Quarto warns about a release older than 0.27 just as it does for `version`.
 
 ## `build-variant`
 
