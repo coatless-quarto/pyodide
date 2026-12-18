@@ -91,6 +91,31 @@ describe('output renderer', () => {
     expect(c.querySelector('.qpyodide-output-stderr')).toBe(null)
   })
 
+  it('truncates a long plain-text value by lines', async () => {
+    make({}, { maxLines: 2 })
+    await r.display({ 'text/plain': 'a\nb\nc\nd' }, {})
+    expect(c.querySelector('.qpyodide-output-text').textContent).toBe('a\nb\n')
+    expect(c.querySelector('.qpyodide-output-truncated').textContent).toBe('Output truncated: 2 more lines not shown.')
+  })
+
+  it('truncates a long single-line value by characters', async () => {
+    make({}, { maxChars: 5 })
+    await r.display({ 'text/plain': 'x'.repeat(1005) }, {})
+    expect(c.querySelector('.qpyodide-output-text').textContent).toBe('xxxxx')
+    expect(c.querySelector('.qpyodide-output-truncated').textContent).toBe('Output truncated: 1,000 more characters not shown.')
+  })
+
+  it('stops adding displays after maxDisplays and counts the rest', async () => {
+    make({}, { maxDisplays: 2 })
+    for (let i = 0; i < 5; i++) await r.display({ 'text/plain': String(i) }, {})
+    expect([...c.querySelectorAll('.qpyodide-output-text')].map((e) => e.textContent)).toEqual(['0', '1'])
+    expect(c.querySelectorAll('.qpyodide-output-truncated')).toHaveLength(1)
+    expect(c.querySelector('.qpyodide-output-truncated').textContent).toBe('Output truncated: 3 more outputs not shown.')
+    r.clear()
+    await r.display({ 'text/plain': 'again' }, {})
+    expect(c.textContent).toBe('again')
+  })
+
   it('truncates beyond maxChars', () => {
     make({}, { maxChars: 4 })
     r.stream('stdout', 'abcdef\ngh\n')

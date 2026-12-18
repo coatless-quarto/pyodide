@@ -184,6 +184,7 @@
         loadMarked = qpyodide.loadMarked,
         maxLines = 5000,
         maxChars = 1000000,
+        maxDisplays = 1000,
       } = {},
     ) {
       this.container = container
@@ -192,6 +193,7 @@
       this.loadMarked = loadMarked
       this.maxLines = maxLines
       this.maxChars = maxChars
+      this.maxDisplays = maxDisplays
 
       this.hidden = options.results === 'hide' || isFalse(options.output)
       this.hideStderr = isFalse(options.message)
@@ -212,6 +214,9 @@
       this.truncationNote = null
       this.atLineStart = true
       this.imageCount = 0
+      this.displays = 0
+      this.droppedDisplays = 0
+      this.displayNote = null
       // Scripts still running from the previous output stop with it.
       this.scriptsAbort?.abort()
       this.scriptsAbort = new AbortController()
@@ -246,6 +251,15 @@
 
       const mime = qpyodide.pickMime(data)
       if (mime === null) return Promise.resolve()
+      // A loop of display() calls gets the same kind of cap as printing.
+      if (this.displays >= this.maxDisplays) {
+        this.droppedDisplays += 1
+        if (!this.displayNote) this.displayNote = this.append('div', 'qpyodide-output-truncated')
+        const count = this.droppedDisplays
+        this.displayNote.textContent = `Output truncated: ${count} more ${count === 1 ? 'output' : 'outputs'} not shown.`
+        return Promise.resolve()
+      }
+      this.displays += 1
       const value = data[mime]
 
       switch (mime) {
@@ -296,9 +310,37 @@
         }
         default: {
           const element = this.append('pre', 'qpyodide-output-text')
-          element.textContent = value
+          const { text, note } = this.limitText(String(value))
+          element.textContent = text
+          if (note) this.append('div', 'qpyodide-output-truncated').textContent = note
           return Promise.resolve()
         }
+      }
+    }
+
+    /** Cut one plain-text value to the output limits; say what was left out. */
+    limitText(value) {
+      let cut = Math.min(value.length, this.maxChars)
+      let lines = 0
+      for (let i = 0; i < cut; i++) {
+        if (value.charCodeAt(i) === 10 && ++lines === this.maxLines) {
+          cut = i + 1
+          break
+        }
+      }
+      const dropped = value.slice(cut)
+      if (!dropped) return { text: value, note: null }
+      let newlines = 0
+      for (let i = 0; i < dropped.length; i++) {
+        if (dropped.charCodeAt(i) === 10) newlines += 1
+      }
+      const [count, unit] = newlines === 0
+        ? [dropped.length, 'character']
+        : [newlines + (dropped.endsWith('\n') ? 0 : 1), 'line']
+      const plural = count === 1 ? unit : `${unit}s`
+      return {
+        text: value.slice(0, cut),
+        note: `Output truncated: ${count.toLocaleString('en-US')} more ${plural} not shown.`,
       }
     }
 
