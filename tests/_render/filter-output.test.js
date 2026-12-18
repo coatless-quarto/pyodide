@@ -57,14 +57,14 @@ describe('basic cell', () => {
     expect(JSON.parse($('script#qpyodide-python-runtime').text())).toBe(source('qpyodide_runtime.py'))
   })
 
-  it('loads Monaco 0.47.0 and preconnects to the CDN', () => {
+  it('loads Monaco 0.58.0 and preconnects to the CDN', () => {
     const preconnect = $('link[rel="preconnect"]')
     expect(preconnect.attr('href')).toBe('https://cdn.jsdelivr.net')
     expect(preconnect.attr('crossorigin')).not.toBeUndefined()
-    expect($('link[href="https://cdn.jsdelivr.net/npm/monaco-editor@0.47.0/min/vs/editor/editor.main.css"]')).toHaveLength(1)
-    expect($('script[src="https://cdn.jsdelivr.net/npm/monaco-editor@0.47.0/min/vs/loader.js"]')).toHaveLength(1)
-    expect($('#qpyodide-monaco-editor-init').text()).toContain('monaco-editor@0.47.0/min/vs')
-    expect(html).not.toContain('monaco-editor@0.46')
+    expect($('link[href="https://cdn.jsdelivr.net/npm/monaco-editor@0.58.0/min/vs/editor/editor.main.css"]')).toHaveLength(1)
+    expect($('script[src="https://cdn.jsdelivr.net/npm/monaco-editor@0.58.0/min/vs/loader.js"]')).toHaveLength(1)
+    expect($('#qpyodide-monaco-editor-init').text()).toContain('monaco-editor@0.58.0/min/vs')
+    expect(html).not.toContain('monaco-editor@0.4')
   })
 
   it('loads Font Awesome 6.5.2 with its integrity hash', () => {

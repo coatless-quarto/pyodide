@@ -251,7 +251,11 @@ def _hook_matplotlib(module):
 
 
 def _hook_altair(module):
-    module.renderers.enable("html")
+    # The default "universal" template loads vega only after its own script
+    # has returned; vega's UMD bundles then register with Monaco's AMD loader
+    # instead of creating their globals. "standard" loads them with plain
+    # script tags, which the page runs in order with `define.amd` hidden.
+    module.renderers.enable("html", template="standard", fullhtml=False)
 
 
 def _hook_plotly(module):

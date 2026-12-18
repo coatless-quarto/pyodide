@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import { expect } from '@playwright/test'
+import { test, expect } from '@playwright/test'
 import { renderFixture } from '../_harness/render.js'
 import { startServer } from '../_harness/serve.js'
 
@@ -43,3 +43,32 @@ export async function runCell(page, id) {
   await page.locator(`#qpyodide-button-run-${id}`).click()
   await expect(cellStatus(page, id)).toHaveText(/^(Done|Error|Stopped)/)
 }
+
+/** Serve one fixture for every test in the enclosing describe. */
+export function useFixture(name, options) {
+  const fixture = {}
+  test.beforeAll(async () => {
+    Object.assign(fixture, await serveFixture(name, options))
+  })
+  test.afterAll(async () => {
+    await fixture.close?.()
+  })
+  return fixture
+}
+
+/** Count animation frames from the first script on, to measure responsiveness. */
+export async function countFrames(page) {
+  await page.addInitScript(() => {
+    globalThis.__qpyodideFrames = 0
+    const tick = () => {
+      globalThis.__qpyodideFrames += 1
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+}
+
+export const frames = (page) => page.evaluate(() => ({ count: globalThis.__qpyodideFrames, at: performance.now() }))
+
+/** The current code of the cell with this id, from its editor if it has one. */
+export const cellCode = (page, id) => page.evaluate((cellId) => globalThis.qpyodide.page.cells.find((c) => c.id === cellId).code, id)

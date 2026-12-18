@@ -1,0 +1,150 @@
+import { test, expect } from '@playwright/test'
+import {
+  useFixture, waitReady, runCell, cellOutput, cellStatus, statusText, countFrames, frames, cellCode,
+} from './helpers.js'
+
+// Cells in e2e-interaction.qmd
+const BUSY = 2
+const LOOP = 3
+const SET_X = 4
+const X_PLUS_1 = 5
+const SETUP_VALUE = 6
+const FLOOD = 7
+const PLAIN = 8
+
+const editorOf = (page, id) => page.locator(`#qpyodide-editor-${id} .monaco-editor`)
+
+test.describe('plain page', () => {
+  const fixture = useFixture('e2e-interaction')
+
+  test('the page keeps animating during a 2 s busy cell', async ({ page }) => {
+    await countFrames(page)
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await page.locator(`#qpyodide-interactive-area-${PLAIN}`).scrollIntoViewIfNeeded()
+    await expect(editorOf(page, PLAIN)).toHaveCount(1)
+
+    const before = await frames(page)
+    await page.locator(`#qpyodide-button-run-${BUSY}`).click()
+
+    // Type into another cell while the busy cell runs.
+    await editorOf(page, PLAIN).locator('.view-lines').click()
+    await page.keyboard.press('End')
+    await page.keyboard.type(' + 40')
+    await expect.poll(() => cellCode(page, PLAIN)).toBe('1 + 1 + 40')
+    await expect(cellStatus(page, BUSY)).not.toHaveText(/^Done/)
+
+    await expect(cellStatus(page, BUSY)).toHaveText(/^Done/)
+    const after = await frames(page)
+    expect(after.count - before.count).toBeGreaterThanOrEqual(90)
+    await expect(cellOutput(page, BUSY)).toHaveText('busy done\n')
+  })
+
+  test('a print flood keeps the page responsive and truncates', async ({ page }) => {
+    await countFrames(page)
+    await page.goto(fixture.url)
+    await waitReady(page)
+    const before = await frames(page)
+    await runCell(page, FLOOD)
+    const after = await frames(page)
+    const seconds = (after.at - before.at) / 1000
+    expect((after.count - before.count) / seconds).toBeGreaterThanOrEqual(30)
+    await expect(cellOutput(page, FLOOD).locator('.qpyodide-output-truncated')).toHaveText(/^Output truncated: \d+ more lines not shown\.$/)
+    await expect(cellStatus(page, FLOOD)).toHaveText(/^Done/)
+  })
+
+  test('Stop restarts Python on a plain page', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    expect(await page.evaluate(() => globalThis.crossOriginIsolated)).toBe(false)
+    await runCell(page, SET_X)
+
+    await page.locator(`#qpyodide-button-run-${LOOP}`).click()
+    await expect(cellStatus(page, LOOP)).toHaveText(/Running/)
+    const stop = page.locator(`#qpyodide-button-stop-${LOOP}`)
+    await expect(stop).toHaveAttribute('title', 'Stop (restarts Python and clears variables)')
+    await stop.click()
+    await expect(cellStatus(page, LOOP)).toHaveText('Stopped')
+    await expect(cellOutput(page, LOOP).locator('.qpyodide-output-notice'))
+      .toHaveText('Stopped. Python was restarted, so variables from earlier cells were cleared. Setup cells were run again.')
+
+    await runCell(page, SETUP_VALUE)
+    await expect(cellOutput(page, SETUP_VALUE)).toHaveText('1')
+    await runCell(page, X_PLUS_1)
+    await expect(cellOutput(page, X_PLUS_1).locator('.qpyodide-output-error')).toContainText('NameError')
+    await expect(statusText(page)).toHaveText(/Ready/)
+  })
+
+  test('Stop on a queued cell removes it', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await page.locator(`#qpyodide-button-run-${BUSY}`).click()
+    await page.locator(`#qpyodide-button-run-${PLAIN}`).click()
+    await expect(cellStatus(page, PLAIN)).toHaveText('Queued')
+    await page.locator(`#qpyodide-button-stop-${PLAIN}`).click()
+    await expect(cellStatus(page, PLAIN)).toHaveText('Stopped')
+    await expect(cellStatus(page, BUSY)).toHaveText(/^Done/)
+    await expect(cellOutput(page, PLAIN)).toHaveText('')
+  })
+
+  test('dark mode switches the editor theme', async ({ page }) => {
+    await page.goto(fixture.url)
+    await expect(editorOf(page, BUSY)).toHaveCount(1)
+    await expect(page.locator('.monaco-editor.vs-dark')).toHaveCount(0)
+    await page.locator('.quarto-color-scheme-toggle').first().click()
+    await expect(page.locator('body')).toHaveClass(/quarto-dark/)
+    await expect(editorOf(page, BUSY)).toHaveClass(/vs-dark/)
+  })
+
+  test('history lists runs and downloads a .py file', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await runCell(page, PLAIN)
+    await page.locator('#qpyodide-history-link').click()
+    const dialog = page.locator('#qpyodide-history-dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog.locator('pre')).toContainText('# Ran unnamed-chunk-8 at')
+    await expect(dialog.locator('pre')).toContainText('1 + 1')
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      dialog.getByRole('button', { name: 'Download .py' }).click(),
+    ])
+    expect(download.suggestedFilename()).toMatch(/^python-history-.*\.py$/)
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await expect(dialog).toBeHidden()
+  })
+
+  test.describe('clipboard', () => {
+    test.use({ permissions: ['clipboard-read', 'clipboard-write'] })
+
+    test('copy puts the code on the clipboard', async ({ page }) => {
+      await page.goto(fixture.url)
+      const copy = page.locator(`#qpyodide-button-copy-${BUSY}`)
+      await copy.click()
+      await expect(copy.locator('.fa-check')).toHaveCount(1)
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await cellCode(page, BUSY))
+      await expect(copy.locator('.fa-copy')).toHaveCount(1)
+    })
+  })
+})
+
+test.describe('cross-origin isolated page', () => {
+  const fixture = useFixture('e2e-interaction', { isolated: true })
+
+  test('Stop interrupts in place on an isolated page', async ({ page }) => {
+    await page.goto(fixture.url)
+    expect(await page.evaluate(() => globalThis.crossOriginIsolated)).toBe(true)
+    await waitReady(page)
+    await runCell(page, SET_X)
+    await page.locator(`#qpyodide-button-run-${LOOP}`).click()
+    await expect(cellStatus(page, LOOP)).toHaveText(/Running/)
+    const stop = page.locator(`#qpyodide-button-stop-${LOOP}`)
+    await expect(stop).toHaveAttribute('title', 'Stop')
+    await stop.click()
+    await expect(cellStatus(page, LOOP)).toHaveText('Stopped')
+    await expect(cellOutput(page, LOOP).locator('.qpyodide-output-error')).toHaveText('Execution interrupted.')
+    await expect(cellOutput(page, LOOP).locator('.qpyodide-output-notice')).toHaveCount(0)
+    await runCell(page, X_PLUS_1)
+    await expect(cellOutput(page, X_PLUS_1)).toHaveText('42')
+  })
+})

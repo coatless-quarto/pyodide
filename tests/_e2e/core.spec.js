@@ -1,17 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { serveFixture, waitReady, runCell, cellOutput, cellStatus, statusText } from './helpers.js'
-
-/** Serve one fixture for every test in the enclosing describe. */
-function useFixture(name, options) {
-  const fixture = {}
-  test.beforeAll(async () => {
-    Object.assign(fixture, await serveFixture(name, options))
-  })
-  test.afterAll(async () => {
-    await fixture.close?.()
-  })
-  return fixture
-}
+import { useFixture, waitReady, runCell, cellOutput, cellStatus, statusText } from './helpers.js'
 
 test.describe('core cells', () => {
   const fixture = useFixture('e2e-core')

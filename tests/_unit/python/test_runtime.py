@@ -163,6 +163,24 @@ class InputGuardTests(unittest.TestCase):
             input()
 
 
+class HookTests(unittest.TestCase):
+    def test_altair_uses_the_standard_html_template(self):
+        # The universal template loads vega only after its script returns, and
+        # vega then registers with Monaco's AMD loader instead of creating its
+        # globals. The standard template loads it with plain script tags.
+        calls = []
+
+        class Renderers:
+            def enable(self, *args, **kwargs):
+                calls.append((args, kwargs))
+
+        class Altair:
+            renderers = Renderers()
+
+        rt._hook_altair(Altair())
+        self.assertEqual(calls, [(("html",), {"template": "standard", "fullhtml": False})])
+
+
 @unittest.skipUnless(HAS_MPL, "matplotlib is not installed")
 class FigureTests(unittest.TestCase):
     def tearDown(self):
