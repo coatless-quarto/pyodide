@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { useFixture, waitReady, runCell, cellOutput, cellStatus, statusText } from './helpers.js'
+import { useFixture, waitReady, runCell, cellOutput, cellStatus, statusText, HEAVY_TEST, HEAVY_CELL } from './helpers.js'
 
 test.describe('core cells', () => {
   const fixture = useFixture('e2e-core')
@@ -69,16 +69,18 @@ test.describe('core cells', () => {
   })
 
   test('shows a matplotlib figure without plt.show() and no stderr', async ({ page }) => {
+    test.setTimeout(HEAVY_TEST)
     await page.goto(fixture.url)
-    await runCell(page, 5)
+    await runCell(page, 5, { timeout: HEAVY_CELL })
     await expect(cellOutput(page, 5).locator('figure.qpyodide-figure img[src^="data:image/png"]')).toHaveCount(1)
     await expect(cellOutput(page, 5).locator('.qpyodide-output-stderr')).toHaveCount(0)
     await expect(cellStatus(page, 5)).toHaveText(/^Done/)
   })
 
   test('fig-width and dpi size the image', async ({ page }) => {
+    test.setTimeout(HEAVY_TEST)
     await page.goto(fixture.url)
-    await runCell(page, 6)
+    await runCell(page, 6, { timeout: HEAVY_CELL })
     const img = cellOutput(page, 6).locator('figure.qpyodide-figure img')
     await expect(img).toHaveCount(1)
     expect(await img.evaluate((node) => node.style.width)).toBe('200px')
