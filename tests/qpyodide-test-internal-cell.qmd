@@ -5,21 +5,36 @@ filters:
   - pyodide
 ---
 
-Test page for verifying cell context options set explicitly with `context`. 
+Test page for cell context options set explicitly with `context`.
+
+**Look for:** the setup cell shows nothing once Python is ready; the output
+cell shows the values set by the setup cell and a figure, with no editor; the
+autorun cell has already run when the page reaches Ready.
 
 ## Interactive
 
 ### Editable
+
 ```{pyodide-python}
 #| context: interactive
 1 + 1
 ```
 
 ### Read-only
+
+**Look for:** typing in this editor does nothing.
+
 ```{pyodide-python}
 #| context: interactive
 #| read-only: true
 1 + 1
+```
+
+### Autorun
+
+```{pyodide-python}
+#| autorun: true
+print("This ran by itself at startup.")
 ```
 
 ## Setup
@@ -45,4 +60,13 @@ print(f"x: {x}")
 print(f"y: {y}")
 
 plt.plot(x, y)
+```
+
+## A setup cell that fails
+
+**Look for:** a red error box with the traceback where this setup cell is.
+
+```{pyodide-python}
+#| context: setup
+import a_module_that_does_not_exist
 ```

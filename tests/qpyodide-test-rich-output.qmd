@@ -1,0 +1,107 @@
+---
+title: "Test: Rich Output"
+format: html
+filters:
+  - pyodide
+---
+
+This page tests how values and `display()` calls are shown.
+
+## The last expression
+
+**Look for:** `2` printed under the cell. A trailing semicolon (second cell)
+hides the value.
+
+```{pyodide-python}
+1 + 1
+```
+
+```{pyodide-python}
+1 + 1;
+```
+
+## Prints and displays keep their order
+
+**Look for:** `before`, then a bold **x**, then `after`.
+
+```{pyodide-python}
+class X:
+    def _repr_html_(self):
+        return "<b>x</b>"
+
+print("before")
+display(X())
+print("after")
+```
+
+## A DataFrame
+
+**Look for:** an HTML table, not plain text.
+
+```{pyodide-python}
+import pandas as pd
+
+pd.DataFrame({"species": ["Adelie", "Gentoo"], "count": [152, 124]})
+```
+
+## IPython.display
+
+**Look for:** an HTML heading, rendered Markdown with bold text, and LaTeX.
+The LaTeX is typeset when the page already loads MathJax (this page does,
+because of the equation here: $e^{i\pi} + 1 = 0$); otherwise it shows as text.
+
+```{pyodide-python}
+from IPython.display import display, HTML, Markdown, Latex
+
+display(HTML("<h4>An HTML heading</h4>"))
+display(Markdown("Some **bold** and *italic* Markdown."))
+display(Latex(r"$\int_0^1 x^2 \, dx = \frac{1}{3}$"))
+```
+
+## An altair chart
+
+**Look for:** an interactive bar chart.
+
+```{pyodide-python}
+import altair as alt
+import pandas as pd
+
+data = pd.DataFrame({"letter": list("ABCDE"), "value": [28, 55, 43, 91, 81]})
+alt.Chart(data).mark_bar().encode(x="letter", y="value")
+```
+
+## A plotly chart
+
+**Look for:** an interactive bar chart after plotly is installed from PyPI.
+
+```{pyodide-python}
+import micropip
+await micropip.install("plotly")
+
+import pandas as pd
+import plotly.express as px
+
+px.bar(x=["a", "b", "c"], y=[1, 3, 2])
+```
+
+## Errors
+
+**Look for:** a red box with a short traceback that points at
+`<unnamed-chunk-…>` lines, not at Pyodide's internals.
+
+```{pyodide-python}
+def divide(a, b):
+    return a / b
+
+divide(1, 0)
+```
+
+## Long output
+
+**Look for:** the first 5,000 lines, then "Output truncated: 15000 more lines
+not shown." The page stays responsive while it prints.
+
+```{pyodide-python}
+for i in range(20000):
+    print(i)
+```

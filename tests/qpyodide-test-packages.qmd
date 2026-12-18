@@ -1,0 +1,51 @@
+---
+title: "Test: Packages"
+format: html
+filters:
+  - pyodide
+pyodide:
+  packages:
+    - cowsay
+    - a-package-that-does-not-exist-anywhere
+---
+
+This page tests installing packages.
+
+**Look for:** the header shows "Installing packages: cowsay,
+a-package-that-does-not-exist-anywhere" while Python starts, then
+"🟢 Ready (Python 3.x.y). Couldn't install: a-package-that-does-not-exist-anywhere".
+The package that exists is still installed.
+
+## A document package
+
+```{pyodide-python}
+import cowsay
+print(cowsay.get_output_string("cow", "Installed from the document header"))
+```
+
+## A package Pyodide ships, loaded on import
+
+**Look for:** the cell status says "Loading numpy…" the first time this runs.
+
+```{pyodide-python}
+import numpy as np
+np.arange(5) ** 2
+```
+
+## A package from PyPI, installed in a cell
+
+```{pyodide-python}
+import micropip
+await micropip.install("pyjokes")
+import pyjokes
+print(pyjokes.get_joke())
+```
+
+## input() is not available
+
+**Look for:** an error saying input() isn't available and to assign the value
+in code instead.
+
+```{pyodide-python}
+name = input("Your name? ")
+```
