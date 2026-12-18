@@ -33,12 +33,14 @@ format:
 - `display()` and `IPython.display` work. Their output keeps its place among printed lines.
 - Charts from altair, plotly and bokeh render as interactive charts.
 - Tracebacks are trimmed to the frames from your own cell and name the cell's label.
-- Packages imported for the first time show "Loading numpy…" (or similar) as the cell's status while they download.
+- Packages imported for the first time show "Loading numpy…" (or similar) as the cell's status until they have loaded.
+- Printed text appears while a cell runs, including a partial line from `print("Working...", end="")`.
 - `input()` explains that cells can't read from the keyboard instead of hanging.
-- Long output stops at 5,000 lines with a note saying how many more lines there were.
-- New `version` document option to pick the Pyodide release.
+- Long output stops at 5,000 lines with a note saying how many more lines there were. A long plain-text value is cut the same way, and a cell shows at most 1,000 `display()` outputs.
+- New `version` document option to pick the Pyodide release. Quarto warns when the release, from `version` or named in `base-url`, is older than 0.27.
 - New `cell-options` document option to set defaults for every cell in a document.
 - New `show-header-message` document option. It adds a line to the page header saying whether Stop can interrupt Python.
+- New `fig-alt` cell option for the alt text of figures.
 - New editor cell options: `editor-font-scale`, `editor-max-height`, `editor-quick-suggestions`, `editor-word-wrap` and `editor-code-line-numbers`.
 - Cells without a `label` are named `unnamed-chunk-1`, `unnamed-chunk-2` and so on, as in quarto-webr.
 - "View Python history" lists every run with its time and label and downloads the lot as a `.py` file.
