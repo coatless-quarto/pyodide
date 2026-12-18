@@ -35,10 +35,13 @@
     })
 
     const context = (cell) => cell.options.context
-    const setupCells = cells.filter((cell) => context(cell) === 'setup')
     const startupCells = cells.filter(
       (cell) => context(cell) === 'setup' || context(cell) === 'output' || cell.options.autorun === 'true',
     )
+
+    // Startup runs that have not finished yet, or that a restart cut short,
+    // by cell. A restart runs these again along with every setup cell.
+    const owed = new Map()
 
     // Queue startup runs in document order; each one names its place in the
     // header as it starts.
@@ -49,9 +52,24 @@
           front,
           onStart: () => status.progress(`Running setup cells (${index + 1} of ${list.length})`),
         })
-        if (handle) handles.push(handle)
+        if (!handle) return
+        handles.push(handle)
+        owed.set(cell, handle)
+        handle.done.then((result) => {
+          if (owed.get(cell) === handle && !result.restarted) owed.delete(cell)
+        })
       })
       return handles
+    }
+
+    // After a restart: withdraw the startup runs still queued for the old
+    // worker, then queue setup cells and anything still owed afresh, in
+    // document order, so that Ready waits for all of them.
+    const requeueStartup = () => {
+      const again = startupCells.filter((cell) => context(cell) === 'setup' || owed.has(cell))
+      for (const handle of owed.values()) handle.stop()
+      owed.clear()
+      return queueStartup(again, true)
     }
 
     // Every ready event gets a number. Only the latest may report Ready, so
@@ -67,7 +85,7 @@
     })
     engine.on('ready', (info, { restarted }) => {
       const current = ++generation
-      const handles = restarted ? queueStartup(setupCells, true) : null
+      const handles = restarted ? requeueStartup() : null
       // Startup runs are queued right after start(), so read them a turn later.
       Promise.resolve()
         .then(() => Promise.all((handles || initialHandles).map((handle) => handle.done)))
