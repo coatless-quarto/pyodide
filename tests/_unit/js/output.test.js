@@ -202,6 +202,23 @@ describe('output renderer', () => {
     expect(ctx.window.define.amd).toBe(amd)
   })
 
+  it('clearing output mid-load stops its scripts and restores define.amd', async () => {
+    // jsdom never loads the external script, like a slow CDN; the reader
+    // re-runs the cell before it arrives.
+    const amd = {}
+    ctx.window.eval('window.define = function () {}')
+    ctx.window.define.amd = amd
+    const shown = r.display({
+      'text/html': '<script src="https://example.invalid/slow.js"></script><script>window.ranAfterClear = true</script>',
+    }, {})
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(ctx.window.define.amd).toBe(undefined)
+    r.clear()
+    await Promise.race([shown, new Promise((resolve) => setTimeout(resolve, 200))])
+    expect(ctx.window.define.amd).toBe(amd)
+    expect(ctx.window.ranAfterClear).toBe(undefined)
+  })
+
   it('shows png in a figure with logical width and a download button', async () => {
     await r.display({ 'image/png': 'AAAA' }, { width: 320, height: 240 })
     const img = c.querySelector('figure.qpyodide-figure img')

@@ -73,13 +73,17 @@
    * Run the scripts inside `root`. Scripts inserted with innerHTML never
    * execute, so each one is replaced by a fresh copy, in document order,
    * waiting for an external script to load (or fail) before the next.
+   * `signal` aborts the rest when the output is cleared: a script waiting
+   * to load may then never settle, and define.amd must come back regardless.
    */
-  qpyodide.runScripts = async function runScripts(root) {
+  qpyodide.runScripts = async function runScripts(root, signal) {
     const scripts = Array.from(root.querySelectorAll('script'))
     if (scripts.length === 0) return
+    const aborted = new Promise((resolve) => signal?.addEventListener('abort', resolve, { once: true }))
     hideAmd()
     try {
       for (const original of scripts) {
+        if (signal?.aborted || !root.isConnected) break
         const script = document.createElement('script')
         for (const attribute of Array.from(original.attributes)) {
           script.setAttribute(attribute.name, attribute.value)
@@ -91,7 +95,7 @@
             script.addEventListener('error', resolve, { once: true })
           })
           original.replaceWith(script)
-          await settled
+          await Promise.race([settled, aborted])
         } else {
           original.replaceWith(script)
         }
@@ -208,6 +212,9 @@
       this.truncationNote = null
       this.atLineStart = true
       this.imageCount = 0
+      // Scripts still running from the previous output stop with it.
+      this.scriptsAbort?.abort()
+      this.scriptsAbort = new AbortController()
       this.scripts = Promise.resolve()
     }
 
@@ -246,7 +253,8 @@
           const element = this.append('div', 'qpyodide-output-html')
           element.innerHTML = value
           // Scripts from successive outputs run in the order they arrived.
-          this.scripts = this.scripts.then(() => qpyodide.runScripts(element))
+          const { signal } = this.scriptsAbort
+          this.scripts = this.scripts.then(() => qpyodide.runScripts(element, signal))
           return this.scripts
         }
         case 'text/markdown': {
