@@ -87,3 +87,13 @@ tap.eq(utils.resolveCellDefaults({ context = "interactive", label = "x", autorun
 tap.eq(utils.isPyodideFormat(function(f) return f == "html" end), false, "format: epub-like html without js")
 tap.eq(utils.isPyodideFormat(function(f) return f == "html:js" end), true, "format: html:js")
 tap.eq(utils.isPyodideFormat(function(f) return f == "markdown" end), true, "format: markdown")
+
+-- The documented base-url example must give a working index URL: the
+-- build-variant folder is appended to base-url, so the example must not
+-- already end in it.
+do
+  local docs = io.open("docs/qpyodide-document-options.qmd"):read("a")
+  local example = docs:match('base%-url:%s*"([^"]+)"')
+  local indexUrl = utils.buildIndexUrl(example, nil, "full")
+  tap.eq(indexUrl:find("/full/full/", 1, true), nil, "docs: base-url example does not double the build folder (" .. indexUrl .. ")")
+end
