@@ -3,6 +3,8 @@ title: "Test: Stop and Restart"
 format: html
 filters:
   - pyodide
+pyodide:
+  show-header-message: true
 ---
 
 This page tests stopping a running cell and restarting Python.
@@ -11,7 +13,8 @@ What Stop does depends on how the page is served. On a cross-origin isolated
 page (served with `Cross-Origin-Opener-Policy: same-origin` and
 `Cross-Origin-Embedder-Policy: require-corp`) Stop interrupts Python and keeps
 your variables. Anywhere else, Stop restarts Python, which clears variables and
-runs the setup cells again. The header line below says which one applies.
+runs the setup cells again. The second status line in the page header says
+which one applies.
 
 ```{pyodide-python}
 #| context: setup
