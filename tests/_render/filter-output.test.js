@@ -167,6 +167,16 @@ describe('document options', () => {
     expect(log).toMatch(/0\.26\.4.*0\.27/)
   })
 
+  it('warns about an old release named in base-url', () => {
+    const { log } = renderFixtureWithLog('meta-base-url-old')
+    expect(log).toMatch(/0\.26\.4.*0\.27/)
+  })
+
+  it('does not warn about a base-url that names no release', () => {
+    const { log } = renderFixtureWithLog('meta-base-url')
+    expect(log).not.toMatch(/older than/)
+  })
+
   it('does not warn about the default version', () => {
     const { log } = renderFixtureWithLog('basic-cell')
     expect(log).not.toMatch(/older than/)

@@ -30,6 +30,12 @@ tap.eq(utils.buildIndexUrl("https://example.test/p", "314.0.8", "full"),
 tap.eq(utils.buildIndexUrl("pyodide/", "314.0.8", "debug"),
        "pyodide/debug/", "index url: relative base-url kept relative")
 
+-- versionInUrl
+tap.eq(utils.versionInUrl("https://cdn.jsdelivr.net/pyodide/v0.26.4/"), "0.26.4", "url version: jsDelivr pyodide path")
+tap.eq(utils.versionInUrl("https://cdn.jsdelivr.net/npm/pyodide@0.25.1/"), "0.25.1", "url version: npm package path")
+tap.eq(utils.versionInUrl("https://example.org/pyodide/314.0.8/"), "314.0.8", "url version: bare version folder")
+tap.eq(utils.versionInUrl("pyodide/"), nil, "url version: none in a plain folder")
+
 -- isSupportedVersion
 tap.eq(utils.isSupportedVersion("0.26.4"), false, "version: 0.26 unsupported")
 tap.eq(utils.isSupportedVersion("0.27.0"), true, "version: floor")

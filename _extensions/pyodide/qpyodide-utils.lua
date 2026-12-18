@@ -72,6 +72,21 @@ function M.buildIndexUrl(baseUrl, version, buildVariant)
   return base .. M.ensureTrailingSlash(buildVariant)
 end
 
+--- The Pyodide release a base-url names, if it names one: 0.26.4 in
+--- .../pyodide/v0.26.4/, .../npm/pyodide@0.26.4/ or .../pyodide/0.26.4/.
+---@param url string
+---@return string|nil
+function M.versionInUrl(url)
+  local text = tostring(url)
+  for _, pattern in ipairs({ "/v(%d+%.%d+%.%d+)[^/]*/", "@(%d+%.%d+%.%d+)[^/]*/", "/(%d+%.%d+%.%d+)[^/]*/" }) do
+    local version = text:match(pattern)
+    if version then
+      return version
+    end
+  end
+  return nil
+end
+
 --- Whether a version is at least the supported floor. A version that does
 --- not parse as major.minor.patch is given the benefit of the doubt.
 ---@param version string

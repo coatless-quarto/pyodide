@@ -155,9 +155,14 @@ local function setPyodideInitializationOptions(meta)
     end
   end
 
-  if not customBaseUrl and not utils.isSupportedVersion(pyodideVersion) then
+  -- With a base-url, the release is the one its path names, if any.
+  local usedVersion = pyodideVersion
+  if customBaseUrl then
+    usedVersion = utils.versionInUrl(customBaseUrl)
+  end
+  if usedVersion and not utils.isSupportedVersion(usedVersion) then
     quarto.log.warning(
-      "Pyodide " .. pyodideVersion .. " is older than 0.27, the oldest release quarto-pyodide supports. " ..
+      "Pyodide " .. usedVersion .. " is older than 0.27, the oldest release quarto-pyodide supports. " ..
       "Cells may not run; please use 0.27 or later.")
   end
 
