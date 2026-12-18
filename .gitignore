@@ -9,6 +9,7 @@
 # Test tooling
 node_modules/
 tests/_fixtures/*.html
+tests/_fixtures/*.epub
 tests/_fixtures/*_files/
 tests/_fixtures/.quarto/
 tests/_fixtures/e2e-many-cells.qmd

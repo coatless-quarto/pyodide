@@ -25,6 +25,22 @@ export function renderFixtureWithLog(name, to = 'html') {
   }
 }
 
+/** Render a fixture to EPUB and return the text of the book's XHTML pages. */
+export function renderEpubText(name) {
+  const result = spawnSync('quarto', ['render', `${name}.qmd`, '--to', 'epub'], {
+    cwd: FIXTURE_DIR,
+    encoding: 'utf8',
+  })
+  if (result.status !== 0) {
+    throw new Error(`quarto render ${name}.qmd --to epub failed:\n${result.stderr}`)
+  }
+  const pages = spawnSync('unzip', ['-p', `${name}.epub`, '*.xhtml'], { cwd: FIXTURE_DIR, encoding: 'utf8' })
+  if (pages.status !== 0) {
+    throw new Error(`could not read ${name}.epub:\n${pages.stderr}`)
+  }
+  return pages.stdout
+}
+
 /** Render a fixture and return its HTML. */
 export function renderFixture(name, to = 'html') {
   return renderFixtureWithLog(name, to).html
