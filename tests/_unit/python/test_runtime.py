@@ -4,10 +4,13 @@ They run under plain CPython: everything that needs Pyodide itself (code
 evaluation, the virtual filesystem) is exercised by the browser tests.
 """
 
+import asyncio
 import builtins
 import json
 import os
 import sys
+import tempfile
+import types
 import unittest
 
 sys.path.insert(
@@ -147,6 +150,81 @@ class ErrorTests(unittest.TestCase):
         self.assertIn('File "<c>", line 1', payload["traceback"])
 
 
+class TracebackDetailTests(unittest.TestCase):
+    """What a reader needs from a traceback: the code line, every frame of
+    their own code, and the causes of a chained or grouped exception."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.saved_modules = dict(sys.modules)
+        self.saved_path = list(sys.path)
+
+    def tearDown(self):
+        for name in set(sys.modules) - set(self.saved_modules):
+            del sys.modules[name]
+        sys.modules.update(self.saved_modules)
+        sys.path[:] = self.saved_path
+
+    def run_cell(self, code, label):
+        """Run `code` through rt.run() with a stand-in for Pyodide's eval_code_async."""
+        async def eval_code_async(source, globals, filename, **kwargs):
+            exec(compile(source, filename, "exec"), globals)
+
+        pyodide = types.ModuleType("pyodide")
+        pyodide_code = types.ModuleType("pyodide.code")
+        pyodide_code.eval_code_async = eval_code_async
+        pyodide.code = pyodide_code
+        sys.modules["pyodide"] = pyodide
+        sys.modules["pyodide.code"] = pyodide_code
+        rt.set_emit(lambda event: None)
+        result = asyncio.run(rt.run(code, label))
+        return json.loads(result)["traceback"]
+
+    def test_a_cell_frame_shows_its_source_line(self):
+        tb = self.run_cell("def f():\n    return 1 / 0\nf()", "source-line")
+        self.assertIn('File "<source-line>", line 2, in f\n    return 1 / 0', tb)
+
+    def test_frames_from_a_module_in_the_home_directory_are_kept(self):
+        home = os.path.join(self.tmp.name, "home", "pyodide")
+        os.makedirs(home)
+        with open(os.path.join(home, "helper_qpy.py"), "w") as handle:
+            handle.write("def boom():\n    raise ValueError('from helper')\n")
+        sys.path.insert(0, home)
+        tb = self.run_cell("import helper_qpy\nhelper_qpy.boom()", "home-module")
+        self.assertIn("helper_qpy.py", tb)
+        self.assertIn("ValueError: from helper", tb)
+
+    def test_frames_from_pyodide_internals_are_dropped(self):
+        internals = os.path.join(self.tmp.name, "_pyodide")
+        os.makedirs(internals)
+        with open(os.path.join(internals, "__init__.py"), "w") as handle:
+            handle.write("def call(function):\n    return function()\n")
+        sys.path.insert(0, self.tmp.name)
+        tb = self.run_cell("import _pyodide\ndef g():\n    1 / 0\n_pyodide.call(g)", "internals")
+        self.assertNotIn("_pyodide", tb.replace("import _pyodide", "").replace("_pyodide.call", ""))
+        self.assertIn('File "<internals>", line 3, in g', tb)
+
+    def test_a_chained_exception_keeps_its_cause(self):
+        code = (
+            "def f():\n    1 / 0\n"
+            "try:\n    f()\n"
+            "except ZeroDivisionError as error:\n    raise RuntimeError('wrapped') from error"
+        )
+        tb = self.run_cell(code, "chained")
+        self.assertIn("ZeroDivisionError: division by zero", tb)
+        self.assertIn("direct cause", tb)
+        self.assertTrue(tb.endswith("RuntimeError: wrapped"), tb)
+        self.assertNotIn("test_runtime.py", tb)
+
+    def test_an_exception_group_keeps_its_members(self):
+        tb = self.run_cell("raise ExceptionGroup('many', [ValueError('a'), TypeError('b')])", "group")
+        self.assertIn("ExceptionGroup: many", tb)
+        self.assertIn("ValueError: a", tb)
+        self.assertIn("TypeError: b", tb)
+        self.assertNotIn("test_runtime.py", tb)
+
+
 class InputGuardTests(unittest.TestCase):
     def setUp(self):
         self.original_input = builtins.input
@@ -179,6 +257,30 @@ class HookTests(unittest.TestCase):
 
         rt._hook_altair(Altair())
         self.assertEqual(calls, [(("html",), {"template": "standard", "fullhtml": False})])
+
+    def test_altair_show_displays_the_chart(self):
+        # altair's own show() imports IPython, which Pyodide does not have.
+        class TopLevelMixin:
+            def show(self):
+                raise ModuleNotFoundError("No module named 'IPython'")
+
+        class Chart(TopLevelMixin):
+            def _repr_html_(self):
+                return "<div class='chart'></div>"
+
+        class Renderers:
+            def enable(self, *args, **kwargs):
+                pass
+
+        class Altair:
+            renderers = Renderers()
+
+        Altair.TopLevelMixin = TopLevelMixin
+        out = []
+        rt.set_emit(out.append)
+        rt._hook_altair(Altair())
+        Chart().show()
+        self.assertEqual(json.loads(out[0])["data"]["text/html"], "<div class='chart'></div>")
 
 
 @unittest.skipUnless(HAS_MPL, "matplotlib is not installed")
