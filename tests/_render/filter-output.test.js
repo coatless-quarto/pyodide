@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { readFileSync } from 'node:fs'
 import * as cheerio from 'cheerio'
-import { renderFixture, renderFixtureWithLog, normalizeVersion } from '../_harness/render.js'
+import { renderFixture, renderFixtureWithLog, renderEpubText, normalizeVersion } from '../_harness/render.js'
 
 /** The JSON the filter writes on the `globalThis.qpyodideConfig = …;` line. */
 function config(html) {
@@ -218,5 +218,13 @@ describe('formats', () => {
     expect(html).not.toContain('qpyodideConfig')
     expect($('#qpyodide-worker-source')).toHaveLength(0)
     expect(html).not.toContain('monaco-editor')
+  })
+})
+
+describe('formats without JavaScript', () => {
+  it('EPUB keeps a cell as a plain code block, with nothing of the page runtime', () => {
+    const text = renderEpubText('basic-cell')
+    expect(text).toMatch(/<pre[^>]*>[\s\S]*1 \+ 1[\s\S]*<\/pre>/)
+    expect(text).not.toContain('qpyodide')
   })
 })
