@@ -283,6 +283,13 @@ describe('output renderer', () => {
     expect(c.querySelector('img').getAttribute('alt')).toBe('A <plot>')
   })
 
+  it('uses fig-alt for the alt text, keeping fig-cap as the caption', async () => {
+    make({ 'fig-cap': 'Squares', 'fig-alt': 'Bars rising from left to right' })
+    await r.display({ 'image/png': 'AAAA' }, {})
+    expect(c.querySelector('img').getAttribute('alt')).toBe('Bars rising from left to right')
+    expect(c.querySelector('figure figcaption').textContent).toBe('Squares')
+  })
+
   it('shows svg as a base64 data url, including non-ASCII text', async () => {
     const svg = '<svg xmlns="http://www.w3.org/2000/svg"><text>π → ✓</text></svg>'
     await r.display({ 'image/svg+xml': svg }, {})
