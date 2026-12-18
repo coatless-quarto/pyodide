@@ -52,7 +52,7 @@ The key features of the Quarto extension include:
 
 ### How do I install the Quarto extension?
 
-To install the Quarto extension, please see our installation page.
+To install the Quarto extension, please see [Your first Pyodide-powered Quarto document](qpyodide-first-steps.qmd).
 
 ## Packages 
 
@@ -60,11 +60,11 @@ To install the Quarto extension, please see our installation page.
 
 Yes, you can use external libraries and packages within your Python cells. Pyodide includes a wide range of [pre-installed libraries](https://pyodide.org/en/stable/usage/packages-in-pyodide.html). These libraries can be downloaded and used on the fly once they are detected in an `import` statement. 
 
-You can also install additional packages by using the `micropip` package loaded at the start of each Pyodide session. These packages can either be pure Python packages (denoted by `*py3-none-any.whl` on PyPI) or Python packages compiled for Pyodide (denoted by `*-cp310-cp310-emscripten_3_1_27_wasm32.whl` that require a specific Python and Emscripten versions). For instance, the following will download and install the [`seaborn`](https://seaborn.pydata.org/) visualization library.
+You can also install additional packages by using the `micropip` package loaded at the start of each Pyodide session. These packages can either be pure Python packages (denoted by `*py3-none-any.whl` on PyPI) or Python packages compiled for the same Pyodide release (wheels whose names include `pyodide` or `emscripten`). For instance, the following will download and install the [`seaborn`](https://seaborn.pydata.org/) visualization library.
 
 ```python
 import micropip
-micropip.install("seaborn")
+await micropip.install("seaborn")
 ```
 
 Once done, please make sure to import the package: 
@@ -73,7 +73,50 @@ Once done, please make sure to import the package:
 import seaborn as sns
 ```
 
+To install packages before any cell runs, list them under [`packages`](qpyodide-document-options.qmd#packages) in the document options instead.
+
 More details can be found on Pyodide's [Loading package](https://pyodide.org/en/stable/usage/loading-packages.html#installing-wheels-from-arbitrary-urls) documentation.
+
+### Which Pyodide versions work?
+
+quarto-pyodide loads Pyodide 314.0.8 (Python 3.14) unless you choose another release with the [`version`](qpyodide-document-options.qmd#version) document option. It supports Pyodide 0.27 and later. Quarto prints a warning when you render with an older release.
+
+## Running Python
+
+### Why does the page keep responding while Python runs?
+
+quarto-pyodide runs Pyodide in a Web Worker, a background thread of the browser tab. While Python downloads packages or works through a long loop, you can still scroll, select text and edit other cells. A cell you run while another is busy waits its turn with the status "Queued".
+
+### Can Python code change the page?
+
+No. Python runs inside the worker, which has no access to the page, so `from js import document` and other DOM access from Python fail. To put something on the page, return or display it instead. The last expression of a cell is shown under it. `display()` shows any object with an HTML, Markdown, LaTeX or image representation.
+
+```python
+from IPython.display import HTML, display
+
+display(HTML("<p style='color: teal'>Shown under the cell</p>"))
+```
+
+### What does the Stop button do?
+
+It depends on how the page is served.
+
+A page served with these two HTTP headers is *cross-origin isolated*:
+
+```
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+```
+
+On such a page Stop interrupts Python as if you pressed Ctrl+C. The cell ends with "Execution interrupted." and your variables are kept. If Python doesn't respond, for example because it is waiting for a download, pressing Stop a second time restarts it.
+
+On any other page Stop has no way to interrupt Python, so it restarts Python instead. Your variables are cleared, the setup cells run again and the cell says so.
+
+Turn on [`show-header-message`](qpyodide-document-options.qmd#show-header-message) to see which case applies to a page. Not every host lets you set response headers. `require-corp` also blocks content from other sites that doesn't opt in to being embedded, so check the rest of your site still loads after you add them. Pressing Stop on a cell that is only queued removes it from the queue in either case.
+
+### My site sets a Content-Security-Policy. What does quarto-pyodide need?
+
+The worker starts from a `blob:` URL, so the policy must allow `blob:` in `worker-src` (or in `script-src` if there is no `worker-src`). Pyodide also compiles WebAssembly, which needs `'wasm-unsafe-eval'` in `script-src`. It loads its files from `https://cdn.jsdelivr.net` (or your [`base-url`](qpyodide-document-options.qmd#base-url)), so that origin belongs in `script-src` and `connect-src`. When the policy blocks Python from starting, the page header shows "🔴 Python couldn't start" and the browser console names the directive that blocked it.
 
 
 ## Sharing Documents

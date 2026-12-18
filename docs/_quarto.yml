@@ -26,6 +26,12 @@ website:
         contents:
           - href: qpyodide-first-steps.qmd
             text: "Your first Pyodide-powered Quarto document"
+      - section: "Reference"
+        contents:
+          - href: qpyodide-cell-options.qmd
+            text: "Code Cell Options"
+          - href: qpyodide-document-options.qmd
+            text: "Document Options"
       - section: "Support"
         contents:
           - href: qpyodide-faq.qmd

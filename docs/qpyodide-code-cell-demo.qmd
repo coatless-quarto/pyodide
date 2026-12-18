@@ -3,6 +3,8 @@ title: "Python Interactive Code Cells"
 subtitle: "Demos showing interactive use cases of Python in Your Quarto Documents"
 author: "James Balamuta"
 date: "08-08-2023"
+date-modified: last-modified
+engine: markdown
 format: 
   html:
     toc: true
@@ -60,11 +62,13 @@ len(greet)
 
 In this section, we'll explore the built-in keyboard shortcuts for executing code within the interactive code cell. You can run either the selected code or specific lines or the entire cell with the following keyboard shortcuts:
 
-- Run selected code:
+- Run selected code or the current line when nothing is selected:
   - macOS: <kbd>⌘</kbd> + <kbd>↩/Return</kbd>
   - Windows/Linux: <kbd>Ctrl</kbd> + <kbd>↩/Enter</kbd>
 
-- To run the entire code cell, you can simply click the "Run code" button, or use the keyboard shortcut:
+  Running the current line moves the cursor to the next one, so pressing the keys again steps through the cell line by line.
+
+- To run the entire code cell, you can simply click the "Run Code" button, or use the keyboard shortcut:
   - <kbd>Shift</kbd> + <kbd>↩</kbd>
 
 Feel free to try it out in the following code cell:
@@ -130,7 +134,7 @@ There are two types of Python packages that will work within an interactive cell
 - pure Python packages 
   - denoted by `*py3-none-any.whl` on PyPI
 - Python packages compiled for Pyodide
-  - denoted by `*-cp310-cp310-emscripten_3_1_27_wasm32.whl` that require a specific Python and Emscripten versions
+  - wheels whose names include `pyodide` or `emscripten`, built for one Pyodide release
 
 The latter option makes up part of the Pyodide "core" or "base" set of Python packages. 
 
@@ -194,7 +198,7 @@ penguins.head()
 
 ## Graphing
 
-We provide support for generating graphs through the interactive HTML5 backend, e.g. [`module://matplotlib_pyodide.html5_canvas_backend`](https://github.com/pyodide/matplotlib-pyodide). At the end of each graph call, you must include a `plt.show()` call for the graph to render.
+matplotlib figures appear under the cell when it finishes running, so `plt.show()` is optional. Each figure has a button that downloads it as a PNG file. Set the size with the `fig-width`, `fig-height` and `dpi` [cell options](qpyodide-cell-options.qmd#figures).
 
 ```{pyodide-python}
 import matplotlib.pyplot as plt
@@ -203,8 +207,44 @@ x = [1, 5, 3, -2]
 y = [-5, 8, 9, 4]
 
 plt.plot(x, y)
-plt.show()
 ```
+
+## Rich output
+
+The last expression of a cell shows its richest form, which is why the pandas data frames above appear as tables. `display()` shows a value in the middle of a cell, in order with anything printed around it:
+
+```{pyodide-python}
+from IPython.display import HTML, Markdown
+
+print("Before the display calls")
+display(HTML("<p style='color: teal'>Some <b>HTML</b></p>"))
+display(Markdown("Some *Markdown* with a [link](https://pyodide.org)"))
+print("After the display calls")
+```
+
+Charts from altair, plotly and bokeh are interactive. Hover over the bars:
+
+```{pyodide-python}
+import altair as alt
+import pandas as pd
+
+data = pd.DataFrame({"letter": list("ABCDE"), "value": [28, 55, 43, 91, 81]})
+alt.Chart(data).mark_bar().encode(x="letter", y="value", tooltip=["letter", "value"])
+```
+
+## Stopping a cell
+
+While a cell runs, its Run Code button is disabled and a Stop button appears next to it. Run this cell, then press Stop:
+
+```{pyodide-python}
+import time
+
+for second in range(60):
+    print(f"{second} seconds")
+    time.sleep(1)
+```
+
+What Stop does depends on how the page is served. On a page served with cross-origin isolation headers, it interrupts the cell and keeps your variables. Anywhere else it restarts Python, which clears every variable defined so far. The [FAQ](qpyodide-faq.qmd#what-does-the-stop-button-do) explains how to set that up. The "Restart Python" link in the margin restarts Python at any time.
 
 ## External Data
 
