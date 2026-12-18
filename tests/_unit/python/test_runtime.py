@@ -308,6 +308,44 @@ class TracebackDetailTests(StandInPyodide, unittest.TestCase):
         self.assertNotIn("test_runtime.py", tb)
 
 
+class UnbufferedStdioTests(unittest.TestCase):
+    """print("Working...", end="") must reach the page before a long
+    computation, as with `python -u`, not wait for the next newline."""
+
+    NAMES = ("stdout", "stderr", "__stdout__", "__stderr__")
+
+    def setUp(self):
+        saved = {name: getattr(sys, name) for name in self.NAMES}
+
+        def restore():
+            for name in ("stdout", "stderr"):
+                getattr(sys, name).close()
+            for name, value in saved.items():
+                setattr(sys, name, value)
+
+        self.pipes = {}
+        for name in ("stdout", "stderr"):
+            read_fd, write_fd = os.pipe()
+            os.set_blocking(read_fd, False)
+            self.addCleanup(os.close, read_fd)
+            self.pipes[name] = read_fd
+            stream = io.TextIOWrapper(io.BufferedWriter(io.FileIO(write_fd, "w")), encoding="utf-8", line_buffering=True)
+            setattr(sys, name, stream)
+            setattr(sys, f"__{name}__", stream)
+        self.addCleanup(restore)
+
+    def test_partial_lines_reach_the_device_at_once(self):
+        import gc
+
+        rt.unbuffer_stdio()
+        gc.collect()
+        print("partial", end="")
+        print("warn", end="", file=sys.stderr)
+        self.assertEqual(os.read(self.pipes["stdout"], 100), b"partial")
+        self.assertEqual(os.read(self.pipes["stderr"], 100), b"warn")
+        self.assertIs(sys.__stdout__, sys.stdout)
+
+
 class InputGuardTests(unittest.TestCase):
     def setUp(self):
         self.original_input = builtins.input
