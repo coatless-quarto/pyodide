@@ -181,6 +181,15 @@ describe('PyodideEngine', () => {
     expect(await handle.done).toMatchObject({ ok: true, error: null, stopped: false, restarted: false })
   })
 
+  it('routes loaded to the run with the matching runId', () => {
+    const engine = readyEngine()
+    const loaded = []
+    const handle = engine.run('import numpy', OPTIONS, { onLoaded: () => loaded.push('loaded') })
+    workers[0].emit({ type: 'loaded', runId: handle.id + 99 })
+    workers[0].emit({ type: 'loaded', runId: handle.id })
+    expect(loaded).toEqual(['loaded'])
+  })
+
   it('a run that raises resolves ok false with the error', async () => {
     const engine = readyEngine()
     const handle = engine.run('1/0', OPTIONS)

@@ -110,6 +110,7 @@
       const handlers = {
         onQueued: () => hooks.onQueued?.(),
         onPackages: (names) => hooks.onPackages?.(names),
+        onLoaded: () => hooks.onLoaded?.(),
         onStart: () => {
           qpyodide.history?.log(this.label, code)
           hooks.onStart?.()
@@ -233,6 +234,14 @@
     }
 
     run(code = this.code, { front = false, onStart } = {}) {
+      let started = null
+      // "Loading pandas…" stays up until the packages have loaded; the
+      // running time then takes over.
+      let loading = false
+      const showElapsed = () => {
+        const seconds = Math.floor((Date.now() - started) / 1000)
+        if (seconds >= 1) this.setStatus(`Running… ${seconds} s`)
+      }
       return this.execute(code, {
         onPending: () => {
           this.runButton.disabled = true
@@ -242,14 +251,20 @@
         onQueued: () => {
           this.setStatus(this.engine.state === 'starting' ? 'Waiting for Python to start…' : 'Queued')
         },
-        onPackages: (names) => this.setStatus(`Loading ${names.join(', ')}…`),
+        onPackages: (names) => {
+          loading = true
+          this.setStatus(`Loading ${names.join(', ')}…`)
+        },
+        onLoaded: () => {
+          loading = false
+          if (started !== null) showElapsed()
+        },
         onStart: () => {
           this.setStatus('')
-          const started = Date.now()
+          started = Date.now()
           this.stopTicker()
           this.ticker = setInterval(() => {
-            const seconds = Math.floor((Date.now() - started) / 1000)
-            if (seconds >= 1) this.setStatus(`Running… ${seconds} s`)
+            if (!loading) showElapsed()
           }, 1000)
         },
         onDone: (result) => {

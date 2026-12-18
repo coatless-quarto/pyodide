@@ -13,6 +13,7 @@
 //                   {type: "stream", runId, name, text}
 //                   {type: "display", runId, data, metadata}
 //                   {type: "packages", runId, names}
+//                   {type: "loaded", runId}
 //                   {type: "done", runId, error}
 //
 // The file is also evaluated as a classic script by the unit tests, so it
@@ -121,6 +122,7 @@ function createRunner({ pyodide, runtime, post, buffer }) {
         })
         state.loading = false
         if (state.cancelled) return
+        if (announced) post({ type: 'loaded', runId })
         const result = await runtime.run.callKwargs(code, runKwargs(message))
         if (typeof result === 'string') error = JSON.parse(result)
       } catch (caught) {
