@@ -270,6 +270,15 @@ describe('output renderer', () => {
     expect(typeset).toEqual([c.querySelectorAll('.qpyodide-output-latex')[1]])
   })
 
+  it('hands MathJax the TeX delimiters it reads by default', async () => {
+    // MathJax's default inline delimiter is \\( \\), not $, and Quarto loads it
+    // with no configuration; IPython's Latex() output usually uses $.
+    const seen = []
+    ctx.MathJax = { typesetPromise: async (elements) => { seen.push(...elements.map((e) => e.textContent)) } }
+    await r.display({ 'text/latex': '$a$ and $$b$$, \\$5 and \\(c\\)' }, {})
+    expect(seen).toEqual(['\\(a\\) and \\[b\\], \\$5 and \\(c\\)'])
+  })
+
   it('renders an error traceback in a pre', () => {
     r.error({ name: 'ZeroDivisionError', message: 'division by zero', traceback: 'Traceback (most recent call last):\nZeroDivisionError: division by zero', interrupted: false })
     const box = c.querySelector('.qpyodide-output-error')

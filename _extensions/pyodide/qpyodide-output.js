@@ -101,6 +101,16 @@
     }
   }
 
+  // MathJax reads \( \) and \[ \] by default but not single dollars, and
+  // Quarto loads it unconfigured. Rewrite $...$ and $$...$$, keeping \$.
+  function mathJaxDelimiters(tex) {
+    return tex.replace(/\$\$([\s\S]+?)\$\$|\\\$|\$((?:\\.|[^$\\])+)\$/g, (match, display, inline) => {
+      if (display !== undefined) return `\\[${display}\\]`
+      if (inline !== undefined) return `\\(${inline}\\)`
+      return match
+    })
+  }
+
   function base64Utf8(text) {
     const bytes = new TextEncoder().encode(text)
     let binary = ''
@@ -257,6 +267,7 @@
           element.textContent = value
           const mathjax = globalThis.MathJax
           if (mathjax && typeof mathjax.typesetPromise === 'function') {
+            element.textContent = mathJaxDelimiters(value)
             return mathjax.typesetPromise([element]).catch(() => {})
           }
           return Promise.resolve()
