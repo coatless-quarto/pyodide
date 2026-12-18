@@ -132,6 +132,7 @@ describe('cell options', () => {
       'read-only': 'true',
       'editor-code-line-numbers': '1-2',
       'fig-cap': 'A caption, quoted',
+      'fig-alt': 'Bars rising from left to right',
       warning: 'false',
     })
   })
