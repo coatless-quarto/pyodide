@@ -18,11 +18,41 @@ format:
 ## Breaking changes
 
 - pyodide now requires Quarto 1.11 or later.
+- Python now runs in a Web Worker instead of on the page. Python code can no longer reach the page, so `from js import document` and other DOM access from Python stop working.
+- Figures are now static PNG images. `matplotlib.use("module://matplotlib_pyodide.html5_canvas_backend")` no longer works. `plt.show()` is still accepted but no longer needed.
+- The default Pyodide release moves from 0.27.2 to 314.0.8, which brings Python 3.14 in place of Python 3.12. Package versions change too. Set `version: 0.27.2` under `pyodide:` to keep the old release.
+- The page-level JavaScript globals (`mainPyodide`, `qpyodideInstance`, `qpyodideCreateCell` and the others) are gone.
+- The defaults for `fig-width`, `fig-height`, `dpi` and `out-width` change. Left unset, figures now use matplotlib's own size and resolution and display at their natural width. The old defaults (7, 5, 72 and `700px`) were never applied, so rendered output only changes where an author set one of these options.
 
 ## Features
 
+- Python runs in a Web Worker. The page keeps scrolling and responding while Pyodide loads and while a cell runs. You can edit other cells in the meantime.
+- Every interactive cell has a Stop button. A cell you run while another is busy waits with the status "Queued". A running cell shows how long it has been going. On a cross-origin isolated page Stop interrupts Python and keeps your variables. Elsewhere it restarts Python and runs the setup cells again. See the [FAQ](qpyodide-faq.qmd#what-does-the-stop-button-do).
+- A "Restart Python" link sits in the page margin (in the slide menu for revealjs).
+- The last expression of a cell shows its richest representation: HTML, Markdown, LaTeX, SVG, PNG, JPEG or plain text. pandas DataFrames show as tables.
+- `display()` and `IPython.display` work. Their output keeps its place among printed lines.
+- Charts from altair, plotly and bokeh render as interactive charts.
+- Tracebacks are trimmed to the frames from your own cell and name the cell's label.
+- Packages imported for the first time show "Loading numpy…" (or similar) as the cell's status while they download.
+- `input()` explains that cells can't read from the keyboard instead of hanging.
+- Long output stops at 5,000 lines with a note saying how many more lines there were.
+- New `version` document option to pick the Pyodide release.
+- New `cell-options` document option to set defaults for every cell in a document.
+- New `show-header-message` document option. It adds a line to the page header saying whether Stop can interrupt Python.
+- New editor cell options: `editor-font-scale`, `editor-max-height`, `editor-quick-suggestions`, `editor-word-wrap` and `editor-code-line-numbers`.
+- Cells without a `label` are named `unnamed-chunk-1`, `unnamed-chunk-2` and so on, as in quarto-webr.
+- "View Python history" lists every run with its time and label and downloads the lot as a `.py` file.
+- Editors follow Quarto's light and dark mode toggle.
+- Figures have a download button.
 - Updated the version of Pyodide from 0.26.2 to 0.27.2  ([#26](https://github.com/coatless-quarto/pyodide/pull/26))
 - New code cell option that set the interactive cell to be read-only. ([#4](https://github.com/coatless-quarto/pyodide/issues/4))
+
+## Bug fixes
+
+- `context: setup`, `context: output`, `autorun: true` and the `packages` document option now work.
+- Printed output is escaped, so text that looks like HTML shows as text. Use `results: asis` to render it as HTML.
+- A `</script>` inside a cell no longer breaks the page.
+- `build-variant` and `base-url` give a working URL with or without trailing slashes. Before, `build-variant: debug` produced a broken one.
 
 ## Changes
 

@@ -1,0 +1,138 @@
+---
+title: "Document Options"
+subtitle: "Options for the `pyodide` key in a document or project"
+date: "12-17-2026"
+date-modified: last-modified
+engine: markdown
+format:
+  html:
+    toc: true
+---
+
+Document options go under the `pyodide` key in a document's front matter:
+
+```yaml
+---
+title: My document
+format: html
+engine: markdown
+filters:
+  - pyodide
+pyodide:
+  packages:
+    - cowsay
+  cell-options:
+    editor-font-scale: 0.8
+---
+```
+
+To apply them to every page of a website or book, put the same `pyodide` key in `_quarto.yml`:
+
+```yaml
+filters:
+  - pyodide
+
+pyodide:
+  show-header-message: true
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `version` | `314.0.8` | The Pyodide release to load from jsDelivr. The oldest supported release is 0.27. |
+| `base-url` | jsDelivr | Where to load Pyodide from instead. Replaces the URL built from `version`. |
+| `build-variant` | `full` | The Pyodide build to load: `full` or `debug`. |
+| `home-dir` | `/home/pyodide` | Python's home directory and starting working directory. |
+| `packages` | none | Packages to install when Python starts. |
+| `show-startup-message` | `true` | Show the Pyodide status in the page header. |
+| `show-header-message` | `false` | Also show whether Stop can interrupt Python. Turns on `show-startup-message`. |
+| `cell-options` | none | Defaults for every cell in the document. |
+
+## `version`
+
+The Pyodide release, which also fixes the Python version and the versions of the packages Pyodide ships. Release 314.0.8 comes with Python 3.14. The 0.27 releases come with Python 3.12.
+
+```yaml
+pyodide:
+  version: 0.27.2
+```
+
+quarto-pyodide supports 0.27 and later. Quarto prints a warning when you render with an older release.
+
+## `base-url`
+
+The folder that holds `pyodide.mjs`, for when you host Pyodide yourself or use a mirror. A relative URL is resolved against the page.
+
+```yaml
+pyodide:
+  base-url: "https://example.org/pyodide/314.0.8/full/"
+```
+
+`base-url` replaces the URL built from `version` and `build-variant`. If you set both, Quarto prints a warning and uses `base-url`.
+
+## `build-variant`
+
+`debug` loads Pyodide's unminified build, which gives readable JavaScript stack traces at the cost of a larger download.
+
+```yaml
+pyodide:
+  build-variant: debug
+```
+
+## `home-dir`
+
+The `HOME` directory of the Python session, which is also where relative file paths start.
+
+```yaml
+pyodide:
+  home-dir: /home/student
+```
+
+## `packages`
+
+Packages to install with `micropip` when Python starts, before setup cells run. A name can be a package Pyodide ships, such as `scikit-learn`, or a package on PyPI that has a pure Python wheel.
+
+```yaml
+pyodide:
+  packages:
+    - scikit-learn
+    - cowsay
+```
+
+While they install, the header shows "Installing packages: scikit-learn, cowsay". If a package can't be installed, the others still are. The header names the one that failed: "🟢 Ready (Python 3.14.2). Couldn't install: …".
+
+You don't need to list packages that cells import. Pyodide loads the packages it ships the first time a cell imports them.
+
+## `show-startup-message`
+
+Set it to `false` to hide the "Pyodide Status" line in the page header.
+
+```yaml
+pyodide:
+  show-startup-message: false
+```
+
+The header still appears if Python can't start, so readers learn why nothing runs.
+
+## `show-header-message`
+
+Adds a second line to the status header that says what Stop will do on this page: "🟢 Cross-origin isolated: Stop interrupts Python" or "🟡 Not cross-origin isolated: Stop restarts Python". The [FAQ](qpyodide-faq.qmd#what-does-the-stop-button-do) explains the difference.
+
+```yaml
+pyodide:
+  show-header-message: true
+```
+
+Turning it on also turns on `show-startup-message`.
+
+## `cell-options`
+
+Defaults for any [cell option](qpyodide-cell-options.qmd), applied to every cell in the document. A `#|` line in a cell overrides the default for that cell.
+
+```yaml
+pyodide:
+  cell-options:
+    editor-font-scale: 0.8
+    editor-max-height: 300
+    fig-width: 5
+    fig-height: 3
+```

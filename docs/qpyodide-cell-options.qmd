@@ -1,0 +1,422 @@
+---
+title: "Code Cell Options"
+subtitle: "Options for `{pyodide-python}` cells"
+date: "12-17-2026"
+date-modified: last-modified
+engine: markdown
+format:
+  html:
+    toc: true
+---
+
+You set a cell option with a `#|` comment line at the top of the cell:
+
+````md
+```{pyodide-python}
+#| fig-width: 4
+#| editor-max-height: 200
+import matplotlib.pyplot as plt
+
+plt.plot([1, 3, 2])
+```
+````
+
+To give every cell in a document the same default, use the [`cell-options`](qpyodide-document-options.qmd#cell-options) document option. A `#|` line in a cell overrides it.
+
+quarto-pyodide supports the options in the tables below. Other Quarto cell options are ignored.
+
+## Running
+
+| Option | Default | Description |
+|---|---|---|
+| `context` | `interactive` | `interactive` shows an editor with a Run Code button. `setup` runs when Python starts and shows nothing unless it fails. `output` runs when Python starts and shows only its output. |
+| `autorun` | `false` | Run an `interactive` cell when Python starts. Setup and output cells always run at startup. |
+| `read-only` | `false` | Stop readers from changing the code. They can still run and copy it. |
+| `label` | `unnamed-chunk-N` | The cell's name in tracebacks and in the Python history. |
+| `classes` | `""` | Space-separated classes added to the cell's container. |
+
+## Output
+
+| Option | Default | Description |
+|---|---|---|
+| `results` | `markup` | `markup` shows printed text as text. `asis` renders it as HTML. `hide` hides printed text, values and figures. Errors still show. |
+| `output` | `true` | `false` hides printed text, values and figures, as `results: hide` does. `asis` works like `results: asis`. |
+| `warning` | `true` | `false` silences Python warnings. |
+| `message` | `true` | `false` hides text written to standard error. |
+| `comment` | `""` | Text put in front of every printed line, such as `"#>"`. |
+
+## Figures
+
+| Option | Default | Description |
+|---|---|---|
+| `fig-width` | unset | Width of matplotlib figures in inches. Unset means matplotlib's default (6.4). |
+| `fig-height` | unset | Height of matplotlib figures in inches. Unset means matplotlib's default (4.8). |
+| `dpi` | unset | Resolution of matplotlib figures. Unset means matplotlib's default (100). |
+| `fig-cap` | `""` | A caption shown under each figure. |
+| `out-width` | unset | Display width of figures as a CSS length, such as `"50%"` or `"300px"`. Unset means the figure's own width, shrunk to fit the page. |
+| `out-height` | unset | Display height of figures as a CSS length. |
+
+## Editor
+
+| Option | Default | Description |
+|---|---|---|
+| `editor-font-scale` | `1` (`0.5` in revealjs) | Editor text size relative to the page's font size. |
+| `editor-max-height` | unset | Height in pixels at which the editor stops growing and scrolls. Unset means it grows with the code. |
+| `editor-quick-suggestions` | `false` | Show completion suggestions while typing. |
+| `editor-word-wrap` | `true` | Wrap long lines. `false` scrolls them sideways instead. |
+| `editor-code-line-numbers` | unset | Lines to highlight, such as `"1,3-5"`. |
+
+# Examples
+
+Each example shows the cell as written in the document, then the cell as a reader sees it.
+
+## `context`
+
+A setup cell runs before anything else and shows nothing. Here it defines `secret`, which the interactive cell below it uses.
+
+````md
+```{pyodide-python}
+#| context: setup
+secret = 42
+```
+````
+
+```{pyodide-python}
+#| context: setup
+secret = 42
+```
+
+```{pyodide-python}
+secret * 2
+```
+
+An output cell runs when Python starts and shows only its result, with no editor:
+
+````md
+```{pyodide-python}
+#| context: output
+print(f"The secret is {secret}.")
+```
+````
+
+```{pyodide-python}
+#| context: output
+print(f"The secret is {secret}.")
+```
+
+## `autorun`
+
+This cell has already run by the time the page says Ready. Readers can still change it and run it again.
+
+````md
+```{pyodide-python}
+#| autorun: true
+sum(range(101))
+```
+````
+
+```{pyodide-python}
+#| autorun: true
+sum(range(101))
+```
+
+## `read-only`
+
+````md
+```{pyodide-python}
+#| read-only: true
+print("Run me, but you can't edit me.")
+```
+````
+
+```{pyodide-python}
+#| read-only: true
+print("Run me, but you can't edit me.")
+```
+
+## `label`
+
+Run this cell to see the label in the traceback. The Python history uses it too.
+
+````md
+```{pyodide-python}
+#| label: divide-by-zero
+def divide(a, b):
+    return a / b
+
+divide(1, 0)
+```
+````
+
+```{pyodide-python}
+#| label: divide-by-zero
+def divide(a, b):
+    return a / b
+
+divide(1, 0)
+```
+
+## `classes`
+
+The classes go on the cell's outer container, so you can style one cell from your own CSS:
+
+````md
+```{pyodide-python}
+#| classes: wide-cell highlighted
+print("styled")
+```
+````
+
+## `results`
+
+With `asis`, printed text is rendered as HTML:
+
+````md
+```{pyodide-python}
+#| results: asis
+print("<b>Bold</b> and <i>italic</i>")
+```
+````
+
+```{pyodide-python}
+#| results: asis
+print("<b>Bold</b> and <i>italic</i>")
+```
+
+With `hide`, the cell shows nothing unless it fails. Errors always show, so a reader can tell when something went wrong:
+
+````md
+```{pyodide-python}
+#| results: hide
+print("You won't see this.")
+"Or this value."
+```
+````
+
+```{pyodide-python}
+#| results: hide
+print("You won't see this.")
+"Or this value."
+```
+
+## `output`
+
+````md
+```{pyodide-python}
+#| output: false
+print("Nothing shows, but the code still runs.")
+hidden_result = 10
+```
+````
+
+```{pyodide-python}
+#| output: false
+print("Nothing shows, but the code still runs.")
+hidden_result = 10
+```
+
+## `warning`
+
+````md
+```{pyodide-python}
+#| warning: false
+import warnings
+warnings.warn("This warning is silenced.")
+print("done")
+```
+````
+
+```{pyodide-python}
+#| warning: false
+import warnings
+warnings.warn("This warning is silenced.")
+print("done")
+```
+
+## `message`
+
+````md
+```{pyodide-python}
+#| message: false
+import sys
+print("to standard output")
+print("to standard error", file=sys.stderr)
+```
+````
+
+```{pyodide-python}
+#| message: false
+import sys
+print("to standard output")
+print("to standard error", file=sys.stderr)
+```
+
+## `comment`
+
+````md
+```{pyodide-python}
+#| comment: "#>"
+for word in ["one", "two"]:
+    print(word)
+```
+````
+
+```{pyodide-python}
+#| comment: "#>"
+for word in ["one", "two"]:
+    print(word)
+```
+
+## `fig-width`, `fig-height` and `dpi`
+
+A 4 by 3 inch figure at 72 dots per inch displays 288 pixels wide:
+
+````md
+```{pyodide-python}
+#| fig-width: 4
+#| fig-height: 3
+#| dpi: 72
+import matplotlib.pyplot as plt
+
+plt.plot([1, 3, 2])
+```
+````
+
+```{pyodide-python}
+#| fig-width: 4
+#| fig-height: 3
+#| dpi: 72
+import matplotlib.pyplot as plt
+
+plt.plot([1, 3, 2])
+```
+
+## `fig-cap`
+
+````md
+```{pyodide-python}
+#| fig-cap: "Squares of the numbers 0 to 4"
+import matplotlib.pyplot as plt
+
+plt.bar(range(5), [n ** 2 for n in range(5)])
+```
+````
+
+```{pyodide-python}
+#| fig-cap: "Squares of the numbers 0 to 4"
+import matplotlib.pyplot as plt
+
+plt.bar(range(5), [n ** 2 for n in range(5)])
+```
+
+## `out-width` and `out-height`
+
+These change how large a figure displays without redrawing it:
+
+````md
+```{pyodide-python}
+#| out-width: "50%"
+import matplotlib.pyplot as plt
+
+plt.scatter([1, 2, 3], [3, 1, 2])
+```
+````
+
+```{pyodide-python}
+#| out-width: "50%"
+import matplotlib.pyplot as plt
+
+plt.scatter([1, 2, 3], [3, 1, 2])
+```
+
+## `editor-font-scale`
+
+````md
+```{pyodide-python}
+#| editor-font-scale: 0.75
+print("smaller code")
+```
+````
+
+```{pyodide-python}
+#| editor-font-scale: 0.75
+print("smaller code")
+```
+
+## `editor-max-height`
+
+The editor stops growing at 100 pixels and scrolls:
+
+````md
+```{pyodide-python}
+#| editor-max-height: 100
+a = 1
+b = 2
+c = 3
+d = 4
+e = 5
+f = 6
+print(a + b + c + d + e + f)
+```
+````
+
+```{pyodide-python}
+#| editor-max-height: 100
+a = 1
+b = 2
+c = 3
+d = 4
+e = 5
+f = 6
+print(a + b + c + d + e + f)
+```
+
+## `editor-quick-suggestions`
+
+Type `pri` on a new line to see the suggestions:
+
+````md
+```{pyodide-python}
+#| editor-quick-suggestions: true
+values = [3, 1, 2]
+```
+````
+
+```{pyodide-python}
+#| editor-quick-suggestions: true
+values = [3, 1, 2]
+```
+
+## `editor-word-wrap`
+
+````md
+```{pyodide-python}
+#| editor-word-wrap: false
+print("A long line that scrolls sideways instead of wrapping onto the next line of the editor.")
+```
+````
+
+```{pyodide-python}
+#| editor-word-wrap: false
+print("A long line that scrolls sideways instead of wrapping onto the next line of the editor.")
+```
+
+## `editor-code-line-numbers`
+
+````md
+```{pyodide-python}
+#| editor-code-line-numbers: "1,3-4"
+import math
+radius = 2
+area = math.pi * radius ** 2
+area
+```
+````
+
+```{pyodide-python}
+#| editor-code-line-numbers: "1,3-4"
+import math
+radius = 2
+area = math.pi * radius ** 2
+area
+```
