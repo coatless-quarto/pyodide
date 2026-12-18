@@ -239,6 +239,24 @@ describe('cells', () => {
     expect($(cell, '#qpyodide-cell-status-3').textContent).toBe('Loading pandas, numpy…')
   })
 
+  it('keeps Loading pandas… while packages load, then ticks Running…', () => {
+    vi.useFakeTimers()
+    const cell = interactive()
+    const status = $(cell, '#qpyodide-cell-status-3')
+    cell.run()
+    const call = engine.calls[0]
+    call.handlers.onStart()
+    call.handlers.onPackages(['pandas'])
+    vi.advanceTimersByTime(3000)
+    expect(status.textContent).toBe('Loading pandas…')
+    call.handlers.onLoaded()
+    expect(status.textContent).toBe('Running… 3 s')
+    vi.advanceTimersByTime(1000)
+    expect(status.textContent).toBe('Running… 4 s')
+    finish(call, { ...OK, elapsedMs: 4500 })
+    expect(status.textContent).toBe('Done in 4.5 s')
+  })
+
   it('logs the run to history when it starts', () => {
     const cell = interactive({ label: 'demo' })
     cell.run()

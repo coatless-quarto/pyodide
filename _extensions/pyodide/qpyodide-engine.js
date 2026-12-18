@@ -192,6 +192,9 @@
         case 'packages':
           handlers.onPackages?.(message.names)
           break
+        case 'loaded':
+          handlers.onLoaded?.()
+          break
         case 'done': {
           const error = message.error || null
           this.finish(record, {

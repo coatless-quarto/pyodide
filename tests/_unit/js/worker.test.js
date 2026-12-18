@@ -82,6 +82,7 @@ describe('worker source', () => {
   describe('runner', () => {
     const INTERRUPTED = { name: 'KeyboardInterrupt', message: 'Execution interrupted.', traceback: '', interrupted: true }
     let releasePackages
+    let packageOptions
     let finishCode
     let ran
     let runner
@@ -89,7 +90,10 @@ describe('worker source', () => {
     beforeEach(() => {
       ran = []
       const pyodide = {
-        loadPackagesFromImports: () => new Promise((resolve) => { releasePackages = resolve }),
+        loadPackagesFromImports: (code, options) => {
+          packageOptions = options
+          return new Promise((resolve) => { releasePackages = resolve })
+        },
       }
       const runtime = {
         run: {
@@ -127,6 +131,26 @@ describe('worker source', () => {
       finishCode(undefined)
       await finished
       expect(dones()).toEqual([{ type: 'done', runId: 3, error: null }])
+    })
+
+    it('posts packages as they start loading and loaded once they have', async () => {
+      const finished = runner.run({ runId: 3, code: 'import numpy' })
+      packageOptions.messageCallback('Loading numpy, openblas')
+      expect(posts).toEqual([{ type: 'packages', runId: 3, names: ['numpy', 'openblas'] }])
+      releasePackages()
+      await turn()
+      expect(posts.at(-1)).toEqual({ type: 'loaded', runId: 3 })
+      finishCode(undefined)
+      await finished
+    })
+
+    it('posts no loaded message when the cell imports nothing new', async () => {
+      const finished = runner.run({ runId: 3, code: 'x = 1' })
+      releasePackages()
+      await turn()
+      finishCode(undefined)
+      await finished
+      expect(posts.map((message) => message.type)).toEqual(['done'])
     })
 
     it('cancel for a different run is ignored', async () => {
