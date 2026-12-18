@@ -36,15 +36,25 @@ class FakeEngine {
       call.resolve = resolve
     })
     this.calls.push(call)
-    return { id: this.calls.length, stop() {}, done: call.done }
+    // Like the real engine for a run that has not started: it leaves the
+    // queue and finishes as stopped, synchronously.
+    const stop = () => {
+      call.stopped = true
+      finish(call, STOPPED)
+    }
+    return { id: this.calls.length, stop, done: call.done }
   }
 }
 
 const OK = { ok: true, error: null, stopped: false, restarted: false, elapsedMs: 1 }
+const STOPPED = { ok: false, error: null, stopped: true, restarted: false, elapsedMs: 0 }
+const RESTARTED = { ok: false, error: null, stopped: true, restarted: true, elapsedMs: 0 }
 const INFO = { pyodideVersion: '314.0.8', pythonVersion: '3.14.2', failedPackages: [] }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 function finish(call, result = OK) {
+  if (call.finished) return
+  call.finished = true
   call.handlers.onDone?.(result)
   call.resolve(result)
 }
@@ -226,6 +236,46 @@ describe('startup', () => {
     again[0].handlers.onStart()
     expect(header()).toBe('Running setup cells (1 of 2)')
     again.forEach((call) => finish(call))
+    await settle()
+    expect(header()).toBe('🟢 Ready (Python 3.14.2)')
+  })
+
+  it('a restart before the first Ready runs the startup cells again in order, then reports Ready', async () => {
+    start([cell(1, 'setup'), cell(2, 'setup'), cell(3, 'output')])
+    const first = engine.calls.slice()
+    engine.emit('restarting')
+    engine.emit('ready', INFO, { restarted: true })
+    expect(first.every((call) => call.stopped)).toBe(true)
+    const again = engine.calls.slice(first.length)
+    expect(again.map((call) => call.code)).toEqual(['code_1', 'code_2', 'code_3'])
+    expect(again.every((call) => call.extra.front === true)).toBe(true)
+    await settle()
+    expect(header()).not.toContain('Ready')
+    again.forEach((call, index) => {
+      call.handlers.onStart()
+      expect(header()).toBe(`Running setup cells (${index + 1} of 3)`)
+      finish(call)
+    })
+    await settle()
+    expect(header()).toBe('🟢 Ready (Python 3.14.2)')
+  })
+
+  it('a second restart while setup cells re-run queues them again in document order', async () => {
+    start([cell(1, 'setup'), cell(2, 'setup')])
+    engine.calls.slice().forEach((call) => finish(call))
+    engine.emit('ready', INFO, { restarted: false })
+    await settle()
+    engine.emit('restarting')
+    engine.emit('ready', INFO, { restarted: true })
+    const firstRedo = engine.calls.slice(2)
+    firstRedo[0].handlers.onStart()
+    engine.emit('restarting')
+    finish(firstRedo[0], RESTARTED)
+    engine.emit('ready', INFO, { restarted: true })
+    expect(firstRedo[1].stopped).toBe(true)
+    const secondRedo = engine.calls.slice(4)
+    expect(secondRedo.map((call) => call.code)).toEqual(['code_1', 'code_2'])
+    secondRedo.forEach((call) => finish(call))
     await settle()
     expect(header()).toBe('🟢 Ready (Python 3.14.2)')
   })
