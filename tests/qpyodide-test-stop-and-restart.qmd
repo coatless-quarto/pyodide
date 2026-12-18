@@ -1,0 +1,75 @@
+---
+title: "Test: Stop and Restart"
+format: html
+filters:
+  - pyodide
+---
+
+This page tests stopping a running cell and restarting Python.
+
+What Stop does depends on how the page is served. On a cross-origin isolated
+page (served with `Cross-Origin-Opener-Policy: same-origin` and
+`Cross-Origin-Embedder-Policy: require-corp`) Stop interrupts Python and keeps
+your variables. Anywhere else, Stop restarts Python, which clears variables and
+runs the setup cells again. The header line below says which one applies.
+
+```{pyodide-python}
+#| context: setup
+from_setup = "set by the setup cell"
+```
+
+## 1. Make a variable
+
+```{pyodide-python}
+x = 41
+```
+
+## 2. Run a loop that never ends, then press Stop
+
+**Look for:** the Run button is disabled and a Stop button appears while the
+cell runs. The status counts seconds. After Stop:
+
+- isolated page: "Execution interrupted." and the status "Stopped";
+- plain page: "Stopped. Python was restarted, so variables from earlier cells
+  were cleared. Setup cells were run again."
+
+```{pyodide-python}
+while True:
+    pass
+```
+
+## 3. Check what survived
+
+**Look for:** `42` on an isolated page; a `NameError` on a plain page.
+
+```{pyodide-python}
+x + 1
+```
+
+**Look for:** the setup cell's value in both cases.
+
+```{pyodide-python}
+from_setup
+```
+
+## 4. Stop a queued cell
+
+Run the slow cell, then press Run on the cell under it straight away.
+
+**Look for:** the second cell says "Queued". Pressing its Stop removes it from
+the queue ("Stopped") without touching the slow cell.
+
+```{pyodide-python}
+import time
+time.sleep(5)
+print("slow cell done")
+```
+
+```{pyodide-python}
+print("queued cell ran")
+```
+
+## 5. Restart from the sidebar
+
+**Look for:** "Restart Python" in the right margin. Clicking it shows
+"Restarting Python…" in the header, then Ready again.

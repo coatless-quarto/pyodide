@@ -39,6 +39,6 @@ ax.grid()
 plt.show()
 ```
 
-:::callout-important
-You must include a `plt.show()` call to have the graph be shown. 
+:::callout-note
+Figures appear when the cell finishes running, so `plt.show()` is optional.
 :::

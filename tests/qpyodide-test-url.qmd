@@ -5,7 +5,10 @@ filters:
   - pyodide
 ---
 
-This test is designed to check if HTTP requests are shimmed so that the operation can be performed.
+This test checks that HTTP requests from Python work in the browser:
+`pyodide-http` patches `requests` and `urllib` when Python starts.
+
+**Look for:** the first rows of the penguins data as an HTML table.
 
 ```{pyodide-python}
 import pandas as pd
