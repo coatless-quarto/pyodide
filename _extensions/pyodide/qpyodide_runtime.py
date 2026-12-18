@@ -139,8 +139,15 @@ def mime_bundle(obj):
 
     method = getattr(obj, "_repr_mimebundle_", None) if is_instance else None
     if callable(method):
+        # IPython passes include and exclude, and some libraries (rich)
+        # require them; older ones accept no arguments.
         try:
-            result = method()
+            result = method(include=None, exclude=None)
+        except TypeError:
+            try:
+                result = method()
+            except Exception:
+                result = None
         except Exception:
             result = None
         if isinstance(result, tuple):

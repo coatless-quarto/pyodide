@@ -61,7 +61,26 @@ class ML:
         return "$x$"
 
 
+class RequiresIncludeExclude:
+    # rich's objects declare include and exclude without defaults, as
+    # IPython always passes them.
+    def _repr_mimebundle_(self, include, exclude, **kwargs):
+        return {"text/html": "<table></table>", "text/plain": "table"}
+
+
 class MimeBundleTests(unittest.TestCase):
+    def test_mimebundle_gets_include_and_exclude_like_ipython(self):
+        data, _ = rt.mime_bundle(RequiresIncludeExclude())
+        self.assertEqual(data["text/html"], "<table></table>")
+
+    def test_mimebundle_without_parameters_still_works(self):
+        class Old:
+            def _repr_mimebundle_(self):
+                return {"text/html": "old"}
+
+        data, _ = rt.mime_bundle(Old())
+        self.assertEqual(data["text/html"], "old")
+
     def test_mime_bundle_plain(self):
         self.assertEqual(rt.mime_bundle(42)[0], {"text/plain": "42"})
 
