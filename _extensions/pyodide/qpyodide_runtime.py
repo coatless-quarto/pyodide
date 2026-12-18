@@ -17,6 +17,7 @@ import importlib.abc
 import importlib.util
 import io
 import json
+import linecache
 import logging
 import os
 import sys
@@ -37,8 +38,8 @@ INPUT_MESSAGE = (
 )
 INTERRUPT_MESSAGE = "Execution interrupted."
 
-# Traceback frames from these places belong to Pyodide or to this runtime.
-INTERNAL_PATH_MARKERS = ("/_pyodide/", "/pyodide/", BACKEND_DIR + "/")
+# Packages whose traceback frames belong to Pyodide, not to the reader.
+INTERNAL_PACKAGES = ("pyodide", "_pyodide")
 
 # Repr methods in the order the page prefers them.
 _REPR_METHODS = (
@@ -257,6 +258,15 @@ def _hook_altair(module):
     # script tags, which the page runs in order with `define.amd` hidden.
     module.renderers.enable("html", template="standard", fullhtml=False)
 
+    # altair's own show() imports IPython, which Pyodide does not have.
+    # Skip quietly if the class moves: an error here would break the import.
+    def show(self, *args, **kwargs):
+        display(self)
+
+    mixin = getattr(module, "TopLevelMixin", None)
+    if mixin is not None:
+        mixin.show = show
+
 
 def _hook_plotly(module):
     def _repr_mimebundle_(self, include=None, exclude=None, **kwargs):
@@ -343,25 +353,49 @@ def _install_import_hooks():
 # Errors and input
 
 
-def clean_traceback(exc, label):
-    """Format `exc` keeping only frames from cell code and the libraries it called."""
-    cell_filename = f"<{label}>"
-    frames = traceback.extract_tb(exc.__traceback__)
+def register_source(code, label):
+    """Let tracebacks show the cell's own lines, as they do for a file."""
+    filename = f"<{label}>"
+    # An mtime of None tells linecache.checkcache() to keep the entry.
+    linecache.cache[filename] = (len(code), None, code.splitlines(True), filename)
+
+
+def _internal_dirs():
+    """Folders of Pyodide's own packages and of this runtime, ending in a slash."""
+    dirs = [BACKEND_DIR + "/"]
+    for name in INTERNAL_PACKAGES:
+        module = sys.modules.get(name)
+        location = getattr(module, "__file__", None)
+        if location:
+            dirs.append(os.path.dirname(location) + "/")
+    return tuple(dirs)
+
+
+def _strip_internal_frames(summary, cell_filename, internal, seen):
+    """Drop frames before the cell and inside Pyodide, here and in every
+    exception this one is chained to or groups."""
+    if summary is None or id(summary) in seen:
+        return
+    seen.add(id(summary))
+    frames = list(summary.stack)
     start = next(
         (index for index, frame in enumerate(frames) if frame.filename == cell_filename),
         len(frames),
     )
-    kept = [
-        frame
-        for frame in frames[start:]
-        if not any(marker in frame.filename for marker in INTERNAL_PATH_MARKERS)
-    ]
-    lines = []
-    if kept:
-        lines.append("Traceback (most recent call last):\n")
-        lines.extend(traceback.format_list(kept))
-    lines.extend(traceback.format_exception_only(type(exc), exc))
-    return "".join(lines).rstrip("\n")
+    summary.stack = traceback.StackSummary.from_list(
+        [frame for frame in frames[start:] if not frame.filename.startswith(internal)]
+    )
+    _strip_internal_frames(summary.__cause__, cell_filename, internal, seen)
+    _strip_internal_frames(summary.__context__, cell_filename, internal, seen)
+    for member in getattr(summary, "exceptions", None) or ():
+        _strip_internal_frames(member, cell_filename, internal, seen)
+
+
+def clean_traceback(exc, label):
+    """Format `exc` keeping only frames from cell code and the code it called."""
+    summary = traceback.TracebackException(type(exc), exc, exc.__traceback__)
+    _strip_internal_frames(summary, f"<{label}>", _internal_dirs(), set())
+    return "".join(summary.format()).rstrip("\n")
 
 
 def error_payload(exc, label):
@@ -440,6 +474,7 @@ async def run(
     from pyodide.code import eval_code_async
 
     _RUN.update(pixel_ratio=pixel_ratio or 1.0, dpi=dpi)
+    register_source(code, label)
     restore_figures = _apply_figure_overrides(fig_width, fig_height, dpi)
     quiet = contextlib.nullcontext() if warning else warnings.catch_warnings()
     try:

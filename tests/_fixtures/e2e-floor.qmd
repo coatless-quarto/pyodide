@@ -17,3 +17,12 @@ sys.version_info[:2]
 import matplotlib.pyplot as plt
 plt.plot([1, 2])
 ```
+
+```{pyodide-python}
+def f():
+    1/0
+try:
+    f()
+except ZeroDivisionError as error:
+    raise RuntimeError("wrapped") from error
+```

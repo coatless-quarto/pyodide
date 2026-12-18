@@ -20,6 +20,15 @@ test.describe('rich output', () => {
     await expect(cellOutput(page, 2).locator('.vega-embed').locator('canvas, svg').first()).toBeVisible()
   })
 
+  test('altair chart.show() renders the chart', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await runCell(page, 4)
+    await expect(cellStatus(page, 4)).toHaveText(/^Done/)
+    await expect(cellOutput(page, 4).locator('.vega-embed').locator('canvas, svg').first()).toBeVisible()
+    await expect(cellOutput(page, 4)).toContainText('after show')
+  })
+
   test('a plotly chart renders', async ({ page }) => {
     await page.goto(fixture.url)
     await waitReady(page)

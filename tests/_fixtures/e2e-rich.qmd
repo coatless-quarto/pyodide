@@ -25,3 +25,11 @@ import pandas as pd
 import plotly.express as px
 px.bar(x=[1, 2], y=[3, 4])
 ```
+
+```{pyodide-python}
+import altair as alt
+import pandas as pd
+chart = alt.Chart(pd.DataFrame({"a": ["x", "y"], "b": [3, 4]})).mark_bar().encode(x="a", y="b")
+chart.show()
+print("after show")
+```
