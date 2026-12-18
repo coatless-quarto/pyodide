@@ -8,8 +8,16 @@
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
   /** Start the worker source as a module worker without a separate file. */
+  // Every restart starts a new worker from the same source, so each source
+  // gets one blob URL for the life of the page rather than one per restart.
+  const blobUrls = new Map()
+
   qpyodide.createBlobWorker = function createBlobWorker(source) {
-    const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+    let url = blobUrls.get(source)
+    if (url === undefined) {
+      url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+      blobUrls.set(source, url)
+    }
     return new Worker(url, { type: 'module', name: 'quarto-pyodide' })
   }
 

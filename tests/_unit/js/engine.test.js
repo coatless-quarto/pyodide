@@ -377,4 +377,19 @@ describe('PyodideEngine', () => {
     ctx2.qpyodide.createBlobWorker('source')
     expect(made).toEqual([['blob:text/javascript', { type: 'module', name: 'quarto-pyodide' }]])
   })
+
+  it('createBlobWorker makes one blob URL per source, however often Python restarts', () => {
+    const made = []
+    const ctx2 = loadBrowserScripts(['qpyodide-engine.js'], {
+      globals: {
+        Worker: class { constructor(url) { made.push(url) } },
+      },
+    })
+    let count = 0
+    ctx2.URL.createObjectURL = () => `blob:${++count}`
+    ctx2.qpyodide.createBlobWorker('source')
+    ctx2.qpyodide.createBlobWorker('source')
+    ctx2.qpyodide.createBlobWorker('other')
+    expect(made).toEqual(['blob:1', 'blob:1', 'blob:2'])
+  })
 })
