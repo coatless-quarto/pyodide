@@ -315,6 +315,13 @@ class _HookedLoader(importlib.abc.Loader):
         self._loader = loader
         self._hook = hook
 
+    def __getattr__(self, name):
+        # Everything else (get_resource_reader, get_source, is_package, ...)
+        # is the real loader's, so importlib.resources and inspect still work.
+        if name == "_loader":
+            raise AttributeError(name)
+        return getattr(self._loader, name)
+
     def create_module(self, spec):
         return self._loader.create_module(spec)
 

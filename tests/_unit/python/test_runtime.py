@@ -302,6 +302,61 @@ class HookTests(unittest.TestCase):
         self.assertEqual(json.loads(out[0])["data"]["text/html"], "<div class='chart'></div>")
 
 
+class ImportHookTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.saved_path = list(sys.path)
+        self.saved_meta_path = list(sys.meta_path)
+        self.saved_modules = dict(sys.modules)
+
+    def tearDown(self):
+        sys.path[:] = self.saved_path
+        sys.meta_path[:] = self.saved_meta_path
+        for name in set(sys.modules) - set(self.saved_modules):
+            del sys.modules[name]
+
+    def test_hooked_loader_exposes_the_real_loaders_methods(self):
+        class Loader:
+            def create_module(self, spec):
+                return None
+
+            def exec_module(self, module):
+                pass
+
+            def get_resource_reader(self, name):
+                return "reader for " + name
+
+        hooked = rt._HookedLoader(Loader(), lambda module: None)
+        self.assertEqual(hooked.get_resource_reader("pkg"), "reader for pkg")
+
+    def test_hooked_loader_can_be_copied(self):
+        import copy
+
+        hooked = rt._HookedLoader(object(), lambda module: None)
+        self.assertIs(copy.copy(hooked)._loader, hooked._loader)
+
+    def test_finder_runs_the_hook_and_keeps_package_data_readable(self):
+        package = os.path.join(self.tmp.name, "qpy_hooked_pkg")
+        os.makedirs(package)
+        with open(os.path.join(package, "__init__.py"), "w") as handle:
+            handle.write("VALUE = 1\n")
+        with open(os.path.join(package, "data.txt"), "w") as handle:
+            handle.write("hello")
+        sys.path.insert(0, self.tmp.name)
+        hooked = []
+        sys.meta_path.insert(0, rt._PostImportFinder({"qpy_hooked_pkg": hooked.append}))
+
+        import importlib
+        import importlib.resources
+
+        module = importlib.import_module("qpy_hooked_pkg")
+        self.assertEqual(hooked, [module])
+        self.assertEqual(module.VALUE, 1)
+        text = importlib.resources.files("qpy_hooked_pkg").joinpath("data.txt").read_text()
+        self.assertEqual(text, "hello")
+
+
 @unittest.skipUnless(HAS_MPL, "matplotlib is not installed")
 class FigureTests(unittest.TestCase):
     def tearDown(self):
