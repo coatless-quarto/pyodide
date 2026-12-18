@@ -216,6 +216,13 @@ describe('PyodideEngine', () => {
     expect(await handle.done).toMatchObject({ ok: false, error, stopped: true, restarted: false })
   })
 
+  it('stop on a running run when isolated also asks the worker to cancel it', () => {
+    const engine = readyEngine({ isolated: true })
+    const handle = engine.run('import matplotlib', OPTIONS)
+    handle.stop()
+    expect(workers[0].posted.filter((message) => message.type === 'cancel')).toEqual([{ type: 'cancel', runId: handle.id }])
+  })
+
   it('a second stop while the interrupt is pending restarts the worker', async () => {
     const engine = readyEngine({ isolated: true })
     const handle = engine.run('stuck()', OPTIONS)

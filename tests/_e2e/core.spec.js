@@ -32,6 +32,16 @@ test.describe('core cells', () => {
     await expect(cellOutput(page, 2)).toHaveText('0\n1\n2\n3\n')
   })
 
+  test('shows a print before a long synchronous computation finishes', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await page.locator('#qpyodide-button-run-9').click()
+    await expect(cellOutput(page, 9)).toHaveText('start\n', { timeout: 2000 })
+    await expect(cellStatus(page, 9)).toHaveText(/Running/)
+    await expect(cellStatus(page, 9)).toHaveText(/^Done/)
+    await expect(cellOutput(page, 9)).toHaveText('start\nend\n')
+  })
+
   test('keeps prints and displays in order', async ({ page }) => {
     await page.goto(fixture.url)
     await runCell(page, 3)
@@ -70,7 +80,7 @@ test.describe('core cells', () => {
     await runCell(page, 7)
     await expect(cellStatus(page, 7)).toHaveText('Error')
     const error = cellOutput(page, 7).locator('.qpyodide-output-error')
-    await expect(error).toContainText('File "<unnamed-chunk-7>", line 2')
+    await expect(error).toContainText('File "<unnamed-chunk-7>", line 2, in f\n    1/0')
     await expect(error).toContainText('ZeroDivisionError')
     await expect(error).not.toContainText('_pyodide')
   })
@@ -163,6 +173,13 @@ test.describe('oldest supported Pyodide', () => {
     await runCell(page, 2)
     await expect(cellOutput(page, 2).locator('figure.qpyodide-figure img[src^="data:image/png"]')).toHaveCount(1)
     await expect(cellOutput(page, 2).locator('.qpyodide-output-stderr')).toHaveCount(0)
+    await runCell(page, 3)
+    const error = cellOutput(page, 3).locator('.qpyodide-output-error')
+    await expect(error).toContainText('File "<unnamed-chunk-3>", line 2, in f\n    1/0')
+    await expect(error).toContainText('ZeroDivisionError: division by zero')
+    await expect(error).toContainText('direct cause')
+    await expect(error).toContainText('RuntimeError: wrapped')
+    await expect(error).not.toContainText('_pyodide')
   })
 })
 

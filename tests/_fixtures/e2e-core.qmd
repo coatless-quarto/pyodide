@@ -54,3 +54,12 @@ f()
 ```{pyodide-python}
 input()
 ```
+
+```{pyodide-python}
+import time
+print("start")
+begin = time.time()
+while time.time() - begin < 4:
+    pass
+print("end")
+```

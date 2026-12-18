@@ -11,6 +11,7 @@ const X_PLUS_1 = 5
 const SETUP_VALUE = 6
 const FLOOD = 7
 const PLAIN = 8
+const IMPORT_PACKAGE = 9
 
 const editorOf = (page, id) => page.locator(`#qpyodide-editor-${id} .monaco-editor`)
 
@@ -144,6 +145,20 @@ test.describe('cross-origin isolated page', () => {
     await expect(cellStatus(page, LOOP)).toHaveText('Stopped')
     await expect(cellOutput(page, LOOP).locator('.qpyodide-output-error')).toHaveText('Execution interrupted.')
     await expect(cellOutput(page, LOOP).locator('.qpyodide-output-notice')).toHaveCount(0)
+    await runCell(page, X_PLUS_1)
+    await expect(cellOutput(page, X_PLUS_1)).toHaveText('42')
+  })
+
+  test('Stop on an isolated page stops a cell that is still loading packages', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await runCell(page, SET_X)
+    await page.locator(`#qpyodide-button-run-${IMPORT_PACKAGE}`).click()
+    await expect(cellStatus(page, IMPORT_PACKAGE)).toHaveText(/^Loading .*sympy/)
+    await page.locator(`#qpyodide-button-stop-${IMPORT_PACKAGE}`).click()
+    await expect(cellStatus(page, IMPORT_PACKAGE)).toHaveText('Stopped', { timeout: 1000 })
+    await expect(cellOutput(page, IMPORT_PACKAGE).locator('.qpyodide-output-error')).toHaveText('Execution interrupted.')
+    await expect(cellOutput(page, IMPORT_PACKAGE)).not.toContainText('sympy loaded')
     await runCell(page, X_PLUS_1)
     await expect(cellOutput(page, X_PLUS_1)).toHaveText('42')
   })

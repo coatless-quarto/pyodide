@@ -48,3 +48,8 @@ for i in range(200000):
 ```{pyodide-python}
 1 + 1
 ```
+
+```{pyodide-python}
+import sympy
+print("sympy loaded")
+```

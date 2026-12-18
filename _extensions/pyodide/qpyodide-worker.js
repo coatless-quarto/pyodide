@@ -6,6 +6,7 @@
 //
 //   page -> worker  {type: "init", indexURL, homeDir, packages, runtimeSource, interruptBuffer}
 //                   {type: "run", runId, code, label, warning, figWidth, figHeight, dpi, pixelRatio}
+//                   {type: "cancel", runId}
 //   worker -> page  {type: "status", message}
 //                   {type: "ready", pyodideVersion, pythonVersion, failedPackages}
 //                   {type: "fatal", message}
@@ -30,7 +31,7 @@ class StreamBuffer {
     this.runId = null
     this.name = null
     this.text = ''
-    this.since = 0
+    this.lastPost = -Infinity
     this.timer = null
   }
 
@@ -39,7 +40,6 @@ class StreamBuffer {
     if (this.text && name !== this.name) this.flush()
     if (!this.text) {
       this.name = name
-      this.since = this.now()
       // Code that awaits gives the worker's event loop a turn; flush then so
       // output appears while the cell is still running.
       if (typeof setTimeout === 'function') {
@@ -47,7 +47,10 @@ class StreamBuffer {
       }
     }
     this.text += text
-    if (this.text.length >= this.maxChars || this.now() - this.since >= this.maxDelayMs) {
+    // Synchronous code never gives the timer a turn, so a write decides for
+    // itself: post at once unless something was posted in the last 50 ms.
+    // A print followed by a long computation then shows before it.
+    if (this.text.length >= this.maxChars || this.now() - this.lastPost >= this.maxDelayMs) {
       this.flush()
     }
   }
@@ -61,6 +64,7 @@ class StreamBuffer {
     const message = { type: 'stream', runId: this.runId, name: this.name, text: this.text }
     this.text = ''
     this.name = null
+    this.lastPost = this.now()
     this.post(message)
   }
 }
@@ -82,17 +86,71 @@ function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio }) {
   }
 }
 
-self.qpyodideWorker = { StreamBuffer, runKwargs }
+const errorMessage = (error) => (error && error.message) || String(error)
+
+const INTERRUPTED = { name: 'KeyboardInterrupt', message: 'Execution interrupted.', traceback: '', interrupted: true }
+
+/**
+ * Runs cells, one at a time. On a cross-origin isolated page Stop sets the
+ * interrupt flag, which stops Python code. While Pyodide is still loading the
+ * packages a cell imports, its loader catches that KeyboardInterrupt and
+ * carries on, so Stop also sends `cancel`: during that phase the run reports
+ * itself interrupted at once and its code never runs.
+ */
+function createRunner({ pyodide, runtime, post, buffer }) {
+  let current = null
+
+  return {
+    async run(message) {
+      const { runId, code } = message
+      const state = { runId, loading: true, cancelled: false }
+      current = state
+      buffer.runId = runId
+      let error = null
+      try {
+        let announced = false
+        await pyodide.loadPackagesFromImports(code, {
+          messageCallback: (text) => {
+            const match = /^Loading (.+)$/.exec(text)
+            if (match && !announced) {
+              announced = true
+              post({ type: 'packages', runId, names: match[1].split(', ') })
+            }
+          },
+          errorCallback: (text) => buffer.write('stderr', text + '\n'),
+        })
+        state.loading = false
+        if (state.cancelled) return
+        const result = await runtime.run.callKwargs(code, runKwargs(message))
+        if (typeof result === 'string') error = JSON.parse(result)
+      } catch (caught) {
+        if (state.cancelled) return
+        error = { name: 'Error', message: errorMessage(caught), traceback: '', interrupted: false }
+      }
+      buffer.flush()
+      post({ type: 'done', runId, error })
+    },
+
+    cancel(runId) {
+      const state = current
+      if (!state || state.runId !== runId || !state.loading || state.cancelled) return
+      state.cancelled = true
+      buffer.flush()
+      post({ type: 'done', runId, error: INTERRUPTED })
+    },
+  }
+}
+
+self.qpyodideWorker = { StreamBuffer, runKwargs, createRunner }
 
 const post = (message) => postMessage(message)
 const buffer = new StreamBuffer(post)
 
 let pyodide = null
 let runtime = null
+let runner = null
 let ready = null
 let queue = Promise.resolve()
-
-const errorMessage = (error) => (error && error.message) || String(error)
 
 function streamWriter(name) {
   const decoder = new TextDecoder()
@@ -150,6 +208,7 @@ async function init({ indexURL, homeDir, packages = [], runtimeSource, interrupt
       post({ ...JSON.parse(json), runId: buffer.runId })
     }
     runtime.setup(emit, homeDir)
+    runner = createRunner({ pyodide, runtime, post, buffer })
 
     let failedPackages = []
     if (packages.length > 0) {
@@ -169,44 +228,22 @@ async function init({ indexURL, homeDir, packages = [], runtimeSource, interrupt
   }
 }
 
-async function run(message) {
-  const { runId, code } = message
-  buffer.runId = runId
-  let error = null
-  try {
-    let announced = false
-    await pyodide.loadPackagesFromImports(code, {
-      messageCallback: (message) => {
-        const match = /^Loading (.+)$/.exec(message)
-        if (match && !announced) {
-          announced = true
-          post({ type: 'packages', runId, names: match[1].split(', ') })
-        }
-      },
-      errorCallback: (message) => buffer.write('stderr', message + '\n'),
-    })
-    const result = await runtime.run.callKwargs(code, runKwargs(message))
-    if (typeof result === 'string') error = JSON.parse(result)
-  } catch (caught) {
-    error = { name: 'Error', message: errorMessage(caught), traceback: '', interrupted: false }
-  }
-  buffer.flush()
-  post({ type: 'done', runId, error })
-}
-
 // Registered before anything is awaited: a module worker drops messages that
 // arrive while its top level is still waiting.
 self.onmessage = (event) => {
   const message = event.data
   if (message.type === 'init') {
     ready = init(message)
+  } else if (message.type === 'cancel') {
+    // Handled at once, not queued: the run it names may be awaiting packages.
+    runner?.cancel(message.runId)
   } else if (message.type === 'run') {
     // Runs wait for startup and then go one at a time, in the order sent.
     const startup = ready ?? Promise.reject(new Error('Python has not been started.'))
     queue = queue
       .then(() => startup)
       .then(
-        () => run(message),
+        () => runner.run(message),
         (error) => post({
           type: 'done',
           runId: message.runId,

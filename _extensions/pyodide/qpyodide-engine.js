@@ -254,6 +254,9 @@
       if (this.canInterrupt && this.interruptView && !record.interruptRequested) {
         record.interruptRequested = true
         Atomics.store(this.interruptView, 0, 2)
+        // The flag cannot stop Pyodide's package loader; the worker cancels a
+        // run that is still loading packages itself.
+        this.worker.postMessage({ type: 'cancel', runId: record.id })
         return
       }
       this.restart()

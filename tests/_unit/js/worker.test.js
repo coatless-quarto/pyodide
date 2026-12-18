@@ -22,42 +22,122 @@ describe('worker source', () => {
     expect(typeof ctx.onmessage).toBe('function')
   })
 
-  it('posts nothing until 50 ms pass', () => {
-    buf.write('stdout', 'a')
-    expect(posts).toEqual([])
+  // Synchronous Python code never yields to the worker's event loop, so no
+  // timer can flush between a print and the end of a long computation.
+  it('posts a write at once when nothing was posted in the last 50 ms', () => {
+    buf.write('stdout', 'start\n')
+    expect(posts).toEqual([{ type: 'stream', runId: 7, name: 'stdout', text: 'start\n' }])
   })
 
-  it('merges consecutive writes into one message', () => {
+  it('posts a print that follows a long synchronous stretch at once', () => {
+    buf.write('stdout', 'step 0\n')
+    t += 1500
+    buf.write('stdout', 'step 1\n')
+    expect(posts.map((p) => p.text)).toEqual(['step 0\n', 'step 1\n'])
+  })
+
+  it('holds writes for 50 ms after a post and merges them', () => {
     buf.write('stdout', 'a')
+    t += 10
     buf.write('stdout', 'b')
+    buf.write('stdout', 'c')
+    expect(posts.map((p) => p.text)).toEqual(['a'])
     buf.flush()
-    expect(posts).toEqual([{ type: 'stream', runId: 7, name: 'stdout', text: 'ab' }])
+    expect(posts).toEqual([
+      { type: 'stream', runId: 7, name: 'stdout', text: 'a' },
+      { type: 'stream', runId: 7, name: 'stdout', text: 'bc' },
+    ])
   })
 
   it('flushes when the stream name changes', () => {
     buf.write('stdout', 'a')
-    buf.write('stderr', 'b')
+    t += 10
+    buf.write('stdout', 'b')
+    buf.write('stderr', 'c')
     buf.flush()
-    expect(posts.map((p) => p.name)).toEqual(['stdout', 'stderr'])
-    expect(posts.map((p) => p.text)).toEqual(['a', 'b'])
+    expect(posts.map((p) => p.name)).toEqual(['stdout', 'stdout', 'stderr'])
+    expect(posts.map((p) => p.text)).toEqual(['a', 'b', 'c'])
   })
 
-  it('flushes once 50 ms have passed', () => {
+  it('flushes once 50 ms have passed since the last post', () => {
     buf.write('stdout', 'a')
-    t += 50
+    t += 10
     buf.write('stdout', 'b')
-    expect(posts).toHaveLength(1)
-    expect(posts[0].text).toBe('ab')
+    t += 40
+    buf.write('stdout', 'c')
+    expect(posts.map((p) => p.text)).toEqual(['a', 'bc'])
   })
 
   it('flushes at 65536 characters', () => {
+    buf.write('stdout', 'a')
     buf.write('stdout', 'x'.repeat(65536))
-    expect(posts).toHaveLength(1)
+    expect(posts).toHaveLength(2)
   })
 
   it('flush with nothing buffered posts nothing', () => {
     buf.flush()
     expect(posts).toEqual([])
+  })
+
+  describe('runner', () => {
+    const INTERRUPTED = { name: 'KeyboardInterrupt', message: 'Execution interrupted.', traceback: '', interrupted: true }
+    let releasePackages
+    let finishCode
+    let ran
+    let runner
+
+    beforeEach(() => {
+      ran = []
+      const pyodide = {
+        loadPackagesFromImports: () => new Promise((resolve) => { releasePackages = resolve }),
+      }
+      const runtime = {
+        run: {
+          callKwargs: (code) => {
+            ran.push(code)
+            return new Promise((resolve) => { finishCode = resolve })
+          },
+        },
+      }
+      runner = ctx.qpyodideWorker.createRunner({ pyodide, runtime, post: (message) => posts.push(message), buffer: buf })
+    })
+
+    const dones = () => posts.filter((message) => message.type === 'done')
+    const turn = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+    // Pyodide's package loader catches the KeyboardInterrupt the interrupt
+    // flag raises and carries on, so the flag alone cannot stop this phase.
+    it('cancelling while packages load reports the run interrupted at once and skips its code', async () => {
+      const finished = runner.run({ runId: 3, code: 'import matplotlib' })
+      runner.cancel(3)
+      expect(dones()).toEqual([{ type: 'done', runId: 3, error: INTERRUPTED }])
+      releasePackages()
+      await finished
+      expect(ran).toEqual([])
+      expect(dones()).toHaveLength(1)
+    })
+
+    it('cancel is ignored once the code runs: the interrupt flag stops Python there', async () => {
+      const finished = runner.run({ runId: 3, code: 'x = 1' })
+      releasePackages()
+      await turn()
+      expect(ran).toEqual(['x = 1'])
+      runner.cancel(3)
+      expect(dones()).toEqual([])
+      finishCode(undefined)
+      await finished
+      expect(dones()).toEqual([{ type: 'done', runId: 3, error: null }])
+    })
+
+    it('cancel for a different run is ignored', async () => {
+      const finished = runner.run({ runId: 3, code: 'x = 1' })
+      runner.cancel(2)
+      releasePackages()
+      await turn()
+      finishCode(undefined)
+      await finished
+      expect(dones()).toEqual([{ type: 'done', runId: 3, error: null }])
+    })
   })
 
   // Pyodide 0.26+ turns a JS null into `jsnull`, not None, and matplotlib
