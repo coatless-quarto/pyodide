@@ -38,10 +38,18 @@ export async function waitReady(page) {
   await expect(statusText(page)).toHaveText(/Ready/)
 }
 
+/**
+ * Time for a test whose cell downloads several megabytes of packages
+ * (matplotlib, plotly, bokeh) on a cold cache, while the other worker's
+ * test may be downloading too. Pass HEAVY_CELL to runCell in such a test.
+ */
+export const HEAVY_TEST = 300000
+export const HEAVY_CELL = 240000
+
 /** Click Run and wait for the run to finish one way or another. */
-export async function runCell(page, id) {
+export async function runCell(page, id, { timeout } = {}) {
   await page.locator(`#qpyodide-button-run-${id}`).click()
-  await expect(cellStatus(page, id)).toHaveText(/^(Done|Error|Stopped)/)
+  await expect(cellStatus(page, id)).toHaveText(/^(Done|Error|Stopped)/, { timeout })
 }
 
 /** Serve one fixture for every test in the enclosing describe. */

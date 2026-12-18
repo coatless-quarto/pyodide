@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { useFixture, waitReady, runCell, cellOutput, cellStatus } from './helpers.js'
+import { useFixture, waitReady, runCell, cellOutput, cellStatus, HEAVY_TEST, HEAVY_CELL } from './helpers.js'
 
 test.describe('rich output', () => {
   const fixture = useFixture('e2e-rich')
@@ -29,25 +29,21 @@ test.describe('rich output', () => {
     await expect(cellOutput(page, 4)).toContainText('after show')
   })
 
-  // These two download several megabytes of packages on a cold cache, plotly
-  // from PyPI, so they get more time than the defaults allow.
-  const HEAVY = 300000
-
   test('a plotly chart renders', async ({ page }) => {
-    test.setTimeout(HEAVY)
+    test.setTimeout(HEAVY_TEST)
     await page.goto(fixture.url)
     await waitReady(page)
     await runCell(page, 3)
-    await expect(cellStatus(page, 3)).toHaveText(/^Done/, { timeout: HEAVY - 60000 })
+    await expect(cellStatus(page, 3)).toHaveText(/^Done/, { timeout: HEAVY_CELL })
     await expect(cellOutput(page, 3).locator('.plotly-graph-div .main-svg').first()).toBeVisible()
   })
 
   test('bokeh show() renders the plot', async ({ page }) => {
-    test.setTimeout(HEAVY)
+    test.setTimeout(HEAVY_TEST)
     await page.goto(fixture.url)
     await waitReady(page)
     await runCell(page, 5)
-    await expect(cellStatus(page, 5)).toHaveText(/^Done/, { timeout: HEAVY - 60000 })
+    await expect(cellStatus(page, 5)).toHaveText(/^Done/, { timeout: HEAVY_CELL })
     await expect(cellOutput(page, 5).locator('canvas').first()).toBeVisible()
     await expect(cellOutput(page, 5)).toContainText('after show')
   })
