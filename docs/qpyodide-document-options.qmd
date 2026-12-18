@@ -39,7 +39,7 @@ pyodide:
 | Option | Default | Description |
 |---|---|---|
 | `version` | `314.0.8` | The Pyodide release to load from jsDelivr. The oldest supported release is 0.27. |
-| `base-url` | jsDelivr | Where to load Pyodide from instead. Replaces the URL built from `version`. |
+| `base-url` | jsDelivr | Where to load Pyodide from instead. Replaces the jsDelivr URL built from `version`. |
 | `build-variant` | `full` | The Pyodide build to load: `full` or `debug`. |
 | `home-dir` | `/home/pyodide` | Python's home directory and starting working directory. |
 | `packages` | none | Packages to install when Python starts. |
@@ -60,14 +60,14 @@ quarto-pyodide supports 0.27 and later. Quarto prints a warning when you render 
 
 ## `base-url`
 
-The folder that holds `pyodide.mjs`, for when you host Pyodide yourself or use a mirror. A relative URL is resolved against the page.
+For when you host Pyodide yourself or use a mirror. `base-url` is the folder that holds Pyodide's build folders, and quarto-pyodide adds the [`build-variant`](#build-variant) folder to it. With this setting Pyodide loads from `https://example.org/pyodide/314.0.8/full/`, the folder that holds `pyodide.mjs`:
 
 ```yaml
 pyodide:
-  base-url: "https://example.org/pyodide/314.0.8/full/"
+  base-url: "https://example.org/pyodide/314.0.8/"
 ```
 
-`base-url` replaces the URL built from `version` and `build-variant`. If you set both, Quarto prints a warning and uses `base-url`.
+A relative URL is resolved against the page. `base-url` replaces the jsDelivr URL built from `version`. If you set both, Quarto prints a warning and uses `base-url`.
 
 ## `build-variant`
 
