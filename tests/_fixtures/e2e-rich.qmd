@@ -33,3 +33,11 @@ chart = alt.Chart(pd.DataFrame({"a": ["x", "y"], "b": [3, 4]})).mark_bar().encod
 chart.show()
 print("after show")
 ```
+
+```{pyodide-python}
+from bokeh.plotting import figure, show
+plot = figure(width=300, height=200)
+plot.vbar(x=[1, 2, 3], top=[3, 1, 2], width=0.5)
+show(plot)
+print("after show")
+```
