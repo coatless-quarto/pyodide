@@ -42,6 +42,15 @@ test.describe('core cells', () => {
     await expect(cellOutput(page, 9)).toHaveText('start\nend\n')
   })
 
+  test('shows a partial line before a long synchronous computation finishes', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await page.locator('#qpyodide-button-run-10').click()
+    await expect(cellOutput(page, 10)).toHaveText('partial', { timeout: 2000 })
+    await expect(cellStatus(page, 10)).toHaveText(/^Done/)
+    await expect(cellOutput(page, 10)).toHaveText('partial done\n')
+  })
+
   test('keeps prints and displays in order', async ({ page }) => {
     await page.goto(fixture.url)
     await runCell(page, 3)

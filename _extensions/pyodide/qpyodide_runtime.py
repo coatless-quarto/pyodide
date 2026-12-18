@@ -429,6 +429,23 @@ def error_payload(exc, label):
     }
 
 
+def unbuffer_stdio():
+    """Make stdout and stderr write through, as `python -u` does, so
+    print("Working...", end="") reaches the page before the work starts."""
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name)
+        if not isinstance(stream, io.TextIOWrapper) or stream.write_through:
+            continue
+        encoding, errors = stream.encoding, stream.errors
+        # Detach rather than drop the old layers: collecting them would
+        # close the file descriptor underneath.
+        buffered = stream.detach()
+        raw = buffered.detach() if hasattr(buffered, "detach") else buffered
+        unbuffered = io.TextIOWrapper(raw, encoding=encoding, errors=errors, write_through=True)
+        setattr(sys, name, unbuffered)
+        setattr(sys, f"__{name}__", unbuffered)
+
+
 def _input_unavailable(prompt="", /):
     raise RuntimeError(INPUT_MESSAGE)
 
@@ -456,6 +473,7 @@ def setup(emit, home_dir):
     logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
 
     builtins.display = display
+    unbuffer_stdio()
     install_input_guard()
     _install_import_hooks()
 

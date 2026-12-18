@@ -63,3 +63,12 @@ while time.time() - begin < 4:
     pass
 print("end")
 ```
+
+```{pyodide-python}
+import time
+print("partial", end="")
+begin = time.time()
+while time.time() - begin < 4:
+    pass
+print(" done")
+```
