@@ -518,12 +518,32 @@ describe('cells', () => {
       engine.calls[0].handlers.onInput('Name? ', (text) => replies.push(text))
       vi.advanceTimersByTime(3000)
       expect($(cell, '.qpyodide-cell-status').textContent).toBe('Waiting for input')
+      expect($(cell, '.qpyodide-cell-status').classList.contains('qpyodide-cell-status-waiting')).toBe(true)
       const box = $(cell, '.qpyodide-output-input input')
       expect(ctx.document.activeElement).toBe(box)
       box.value = 'Ada'
       $(cell, 'form').dispatchEvent(new ctx.Event('submit', { cancelable: true }))
       expect(replies).toEqual(['Ada'])
       expect($(cell, '.qpyodide-cell-status').textContent).toBe('Running… 3 s')
+      expect($(cell, '.qpyodide-cell-status').classList.contains('qpyodide-cell-status-waiting')).toBe(false)
+    })
+
+    it('scrolls to the question only while its cell is on screen', () => {
+      const scrolled = []
+      ctx.HTMLElement.prototype.scrollIntoView = function (options) { scrolled.push([this.className, options]) }
+      const ask = (top, bottom) => {
+        const cell = interactive()
+        ctx.document.body.append(cell.element)
+        cell.element.getBoundingClientRect = () => ({ top, bottom })
+        cell.run()
+        engine.calls.at(-1).handlers.onInput('', () => {})
+        cell.element.remove()
+      }
+      ask(-900, -100)
+      ask(ctx.innerHeight + 10, ctx.innerHeight + 500)
+      expect(scrolled).toEqual([])
+      ask(ctx.innerHeight - 50, ctx.innerHeight + 500)
+      expect(scrolled).toEqual([['qpyodide-output-input', { block: 'nearest' }]])
     })
 
     it('does not take focus from another part of the page, or at startup', () => {

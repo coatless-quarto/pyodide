@@ -114,14 +114,20 @@ test.describe('plain page', () => {
     await page.goto(fixture.url)
     await waitReady(page)
     await page.locator(`#qpyodide-button-run-${INPUT}`).click()
-    await expect(cellOutput(page, INPUT).getByLabel('Name?')).toBeFocused()
+    const name = cellOutput(page, INPUT).getByLabel('Name?')
+    await expect(name).toBeFocused()
     await expect(cellStatus(page, INPUT)).toHaveText('Waiting for input')
+    // The question, its box and the button share a line.
+    const middles = await cellOutput(page, INPUT).locator('label, input, button').evaluateAll((parts) =>
+      parts.map((part) => part.getBoundingClientRect()).map((box) => (box.top + box.bottom) / 2))
+    expect(middles).toHaveLength(3)
+    expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(4)
     await page.locator(`#qpyodide-button-run-${PLAIN}`).click()
     await expect(cellStatus(page, PLAIN)).toHaveText('Queued')
     await cellOutput(page, INPUT).getByLabel('Name?').fill('Ada')
     await page.keyboard.press('Enter')
     await cellOutput(page, INPUT).getByLabel('Age?').fill('36')
-    await page.keyboard.press('Enter')
+    await cellOutput(page, INPUT).getByRole('button', { name: 'Enter' }).click()
     await expect(cellStatus(page, INPUT)).toHaveText(/^Done/)
     await expect(cellOutput(page, INPUT)).toHaveText('Name? AdaAge? 36Ada is 36\n')
     // The questions line up with what the cell printed.
@@ -133,6 +139,19 @@ test.describe('plain page', () => {
       }))
     expect(new Set(leftEdges).size, `left edges: ${leftEdges}`).toBe(1)
     await expect(cellOutput(page, PLAIN)).toHaveText('2')
+  })
+
+  test('a question below the fold scrolls into view', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 320 })
+    await page.goto(fixture.url)
+    await waitReady(page)
+    const run = page.locator(`#qpyodide-button-run-${INPUT}`)
+    await run.scrollIntoViewIfNeeded()
+    await expect(editorOf(page, INPUT)).toHaveCount(1)
+    // Leave only the toolbar and the first lines of code on screen.
+    await run.evaluate((button) => window.scrollBy(0, button.getBoundingClientRect().bottom - innerHeight + 60))
+    await run.click()
+    await expect(cellOutput(page, INPUT).getByRole('button', { name: 'Enter' })).toBeInViewport({ ratio: 1 })
   })
 
   test('the Python links fit on a page without a table of contents', async ({ page }) => {
