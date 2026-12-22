@@ -113,6 +113,44 @@
     }
   }
 
+  // Long column names such as flipper_length_mm set a column's width, so let
+  // them break. Copied text stays as it was.
+  function breakColumnNames(root) {
+    for (const name of root.querySelectorAll('table.dataframe thead th')) {
+      if (name.childElementCount > 0) continue
+      const parts = name.textContent.split(/(?<=_)(?=[^_])/)
+      name.replaceChildren(...parts.flatMap((part, i) => (i ? [document.createElement('wbr'), part] : [part])))
+    }
+  }
+
+  function onWidth(element, signal, handler) {
+    if (!globalThis.ResizeObserver) return
+    const observer = new ResizeObserver(([entry]) => handler(entry.contentRect.width))
+    observer.observe(element)
+    signal.addEventListener('abort', () => observer.disconnect(), { once: true })
+  }
+
+  // Say which sides hide part of the content, so that they can look like it.
+  function markHiddenSides(element, signal) {
+    const mark = () => {
+      const { scrollLeft, scrollWidth, clientWidth } = element
+      element.classList.toggle('qpyodide-more-left', scrollLeft > 1)
+      element.classList.toggle('qpyodide-more-right', scrollWidth - clientWidth - scrollLeft > 1)
+    }
+    element.addEventListener('scroll', mark, { passive: true })
+    onWidth(element, signal, mark)
+  }
+
+  // Charts measure their space when they are drawn and when the window
+  // resizes. One drawn in a hidden tab has none, so say so once it shows.
+  function resizeWhenShown(element, signal) {
+    let before = null
+    onWidth(element, signal, (width) => {
+      if (before === 0 && width > 0) globalThis.dispatchEvent(new Event('resize'))
+      before = width
+    })
+  }
+
   // MathJax reads \( \) and \[ \] by default but not single dollars, and
   // Quarto loads it unconfigured. Rewrite $...$ and $$...$$, keeping \$.
   function mathJaxDelimiters(tex) {
@@ -275,8 +313,11 @@
         case 'text/html': {
           const element = this.append('div', 'qpyodide-output-html')
           element.innerHTML = value
+          breakColumnNames(element)
           // Scripts from successive outputs run in the order they arrived.
           const { signal } = this.scriptsAbort
+          if (element.querySelector('script')) resizeWhenShown(element, signal)
+          if (element.querySelector('table')) markHiddenSides(element, signal)
           this.scripts = this.scripts.then(() => qpyodide.runScripts(element, signal))
           return this.scripts
         }

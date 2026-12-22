@@ -24,6 +24,52 @@ describe('output renderer', () => {
     make()
   })
 
+  it('lets the long column names of a data frame break at an underscore', async () => {
+    await r.display({ 'text/html': '<table class="dataframe"><thead><tr><th></th><th>flipper_length_mm</th></tr></thead><tbody><tr><th>row_1</th><td>a_b</td></tr></tbody></table>' }, {})
+    const [, name, row] = c.querySelectorAll('th')
+    expect(name.innerHTML).toBe('flipper_<wbr>length_<wbr>mm')
+    expect(name.textContent).toBe('flipper_length_mm')
+    expect(row.innerHTML + c.querySelector('td').innerHTML).toBe('row_1a_b')
+  })
+
+  it('marks the sides that hide part of a wide table', async () => {
+    let measure
+    ctx.ResizeObserver = class { constructor(fn) { measure = () => fn([{ contentRect: { width: 100 } }]) } observe() {} disconnect() {} }
+    await r.display({ 'text/html': '<table class="dataframe"><tbody><tr><td>1</td></tr></tbody></table>' }, {})
+    const output = c.querySelector('.qpyodide-output-html')
+    const size = (scrollWidth, clientWidth) => Object.defineProperties(output, { scrollWidth: { value: scrollWidth, configurable: true }, clientWidth: { value: clientWidth, configurable: true } })
+    const marked = () => ['left', 'right'].filter((side) => output.classList.contains(`qpyodide-more-${side}`))
+    size(300, 100)
+    measure()
+    expect(marked()).toEqual(['right'])
+    output.scrollLeft = 50
+    output.dispatchEvent(new ctx.Event('scroll'))
+    expect(marked()).toEqual(['left', 'right'])
+    output.scrollLeft = 200
+    output.dispatchEvent(new ctx.Event('scroll'))
+    expect(marked()).toEqual(['left'])
+    size(100, 100)
+    output.scrollLeft = 0
+    measure()
+    expect(marked()).toEqual([])
+  })
+
+  // Vega and plotly size a chart when the window resizes. One drawn in a
+  // hidden tab has no width, and showing the tab does not resize the window.
+  it('tells charts to resize when hidden output gets a width', async () => {
+    let watch
+    ctx.ResizeObserver = class { constructor(fn) { watch = (width) => fn([{ contentRect: { width } }]) } observe() {} disconnect() {} }
+    let resizes = 0
+    ctx.addEventListener('resize', () => { resizes += 1 })
+    await r.display({ 'text/html': '<div class="chart"></div><script>1</script>' }, {})
+    watch(0)
+    expect(resizes).toBe(0)
+    watch(600)
+    expect(resizes).toBe(1)
+    watch(500)
+    expect(resizes, 'the window did that itself').toBe(1)
+  })
+
   it('picks the richest mime', () => {
     expect(q.pickMime({ 'text/plain': 'a', 'image/png': 'b' })).toBe('image/png')
     expect(q.pickMime({ 'text/plain': 'a', 'text/html': 'b' })).toBe('text/html')

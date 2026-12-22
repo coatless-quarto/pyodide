@@ -20,6 +20,24 @@ test.describe('rich output', () => {
     await expect(cellOutput(page, 2).locator('.vega-embed').locator('canvas, svg').first()).toBeVisible()
   })
 
+  test('charts and tables use the width of the output', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await runCell(page, 2)
+    await runCell(page, 6)
+    const chart = cellOutput(page, 2).locator('.vega-embed :is(canvas, svg)').first()
+    await expect(chart).toBeVisible()
+    const width = async (locator) => (await locator.boundingBox()).width
+    expect(await width(chart), 'two bars used to be 40 px wide').toBeGreaterThan(500)
+    const overflow = (id) => cellOutput(page, id).locator('.qpyodide-output-html').evaluate((el) => el.scrollWidth - el.clientWidth)
+    expect(await overflow(2)).toBeLessThanOrEqual(0)
+    expect(await overflow(6), 'all eight columns of the penguins data').toBeLessThanOrEqual(0)
+
+    await page.setViewportSize({ width: 390, height: 800 })
+    await expect.poll(() => width(chart)).toBeLessThan(340)
+    expect(await overflow(2)).toBeLessThanOrEqual(0)
+  })
+
   test('altair chart.show() renders the chart', async ({ page }) => {
     await page.goto(fixture.url)
     await waitReady(page)

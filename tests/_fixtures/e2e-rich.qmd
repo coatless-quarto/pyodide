@@ -41,3 +41,11 @@ plot.vbar(x=[1, 2, 3], top=[3, 1, 2], width=0.5)
 show(plot)
 print("after show")
 ```
+
+```{pyodide-python}
+import pandas as pd
+pd.DataFrame({
+  "species": ["Adelie"] * 5, "island": ["Torgersen"] * 5, "bill_length_mm": [39.1] * 5, "bill_depth_mm": [18.7] * 5,
+  "flipper_length_mm": [181.0] * 5, "body_mass_g": [3750.0] * 5, "sex": ["female"] * 5, "year": [2007] * 5,
+})
+```

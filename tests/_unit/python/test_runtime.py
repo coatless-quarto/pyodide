@@ -439,21 +439,52 @@ class InputTests(unittest.TestCase):
 
 
 class HookTests(unittest.TestCase):
+    def fit(self, **spec):
+        view = {"continuousWidth": 300, "continuousHeight": 300}
+        return rt.fit_vega_width({"config": {"view": view}, **spec})
+
+    def test_a_chart_without_a_width_fills_the_output(self):
+        for spec in ({"mark": "bar"}, {"layer": [{"mark": "bar"}, {"mark": "text"}]}):
+            self.assertEqual(self.fit(**spec), {**self.fit(**spec), "width": "container"})
+            self.assertEqual(self.fit(**spec)["width"], "container")
+
+    def test_a_chart_keeps_the_size_its_author_chose(self):
+        self.assertEqual(self.fit(mark="bar", width=120)["width"], 120)
+        self.assertEqual(self.fit(mark="bar", width={"step": 40})["width"], {"step": 40})
+        self.assertNotIn("width", self.fit(layer=[{"mark": "bar", "width": 200}]))
+        for view in ({"continuousWidth": 500}, {"continuousWidth": 300, "discreteWidth": 90}, {"step": 12}):
+            self.assertNotIn("width", rt.fit_vega_width({"mark": "bar", "config": {"view": view}}))
+
+    def test_charts_vega_cannot_stretch_are_left_alone(self):
+        facet = {"encoding": {"column": {"field": "a"}}}
+        for spec in ({"hconcat": []}, {"facet": {}, "spec": {"mark": "bar"}}, {"mark": "bar", **facet}):
+            self.assertNotIn("width", self.fit(**spec))
+
     def test_altair_uses_the_standard_html_template(self):
         # The universal template loads vega only after its script returns, and
         # vega then registers with Monaco's AMD loader instead of creating its
         # globals. The standard template loads it with plain script tags.
         calls = []
+        renderers = {"html": lambda spec, **options: {"text/html": (spec, options)}}
 
         class Renderers:
             def enable(self, *args, **kwargs):
                 calls.append((args, kwargs))
 
+            def get(self):
+                return renderers["html"]
+
+            def register(self, name, renderer):
+                renderers[name] = renderer
+
         class Altair:
             renderers = Renderers()
 
         rt._hook_altair(Altair())
-        self.assertEqual(calls, [(("html",), {"template": "standard", "fullhtml": False})])
+        self.assertEqual(calls[0], (("html",), {"template": "standard", "fullhtml": False}))
+        self.assertEqual(calls[1], (("quarto-pyodide",), {}))
+        spec, options = renderers["quarto-pyodide"]({"mark": "bar"}, embed_options={})["text/html"]
+        self.assertEqual((spec["width"], options), ("container", {"embed_options": {}}))
 
     def test_altair_show_displays_the_chart(self):
         # altair's own show() imports IPython, which Pyodide does not have.
@@ -467,6 +498,12 @@ class HookTests(unittest.TestCase):
 
         class Renderers:
             def enable(self, *args, **kwargs):
+                pass
+
+            def get(self):
+                pass
+
+            def register(self, name, renderer):
                 pass
 
         class Altair:
