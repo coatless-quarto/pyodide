@@ -47,6 +47,9 @@ tap.eq(utils.isSupportedVersion("latest"), true, "version: unparseable is not wa
 tap.eq(utils.escapeForInlineScript('{"c":"</script><!--"}'), '{"c":"\\u003c/script>\\u003c!--"}',
        "escape: no raw <")
 
+-- escapeForHtml
+tap.eq(utils.escapeForHtml('a < b & "c" </pre>'), 'a &lt; b &amp; "c" &lt;/pre&gt;', "escape: code reads the same in HTML")
+
 -- removeEmptyLinesUntilContent
 tap.eq(utils.removeEmptyLinesUntilContent({ "", "  ", "code", "", "more" }),
        { "code", "", "more" }, "removeEmptyLines: strips leading blanks, keeps interior")

@@ -48,7 +48,7 @@
     const cells = (config.cells || []).map((cellData) => {
       const cell = qpyodide.createCell(cellData, engine)
       const location = doc.getElementById(`qpyodide-insertion-location-${cellData.id}`)
-      if (location) location.appendChild(cell.element)
+      location?.replaceChildren(cell.element)
       return cell
     })
     panel.watch(cells)

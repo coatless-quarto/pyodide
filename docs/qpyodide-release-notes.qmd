@@ -32,6 +32,7 @@ format:
 - Pages can use quarto-pyodide and [quarto-webr](https://github.com/coatless/quarto-webr) together. The two share one code editor, whichever filter comes first.
 - Pages whose only theme is dark get dark cells and readable output.
 - Python's status shows in the panel instead of under the page title. Pages without a panel, such as slides, keep the line under the title. Set `show-startup-message` to choose for yourself.
+- The code of interactive cells is part of the page, so it shows in blog feeds, in the site search and in browsers without JavaScript.
 - Pages show up sooner. The text no longer waits for the code editor and icons to arrive from other servers, and editors are built one at a time when the browser is idle.
 - The last expression of a cell shows its richest representation: HTML, Markdown, LaTeX, SVG, PNG, JPEG or plain text. pandas DataFrames show as tables. Long column names wrap so more columns fit, and a table that is still too wide fades at the edge and scrolls.
 - `display()` and `IPython.display` work. Their output keeps its place among printed lines.
