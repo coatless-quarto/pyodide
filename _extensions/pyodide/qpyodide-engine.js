@@ -203,6 +203,11 @@
         case 'loaded':
           handlers.onLoaded?.()
           break
+        case 'input':
+          handlers.onInput?.(message.prompt, (text) => {
+            if (this.active === record) this.worker.postMessage({ type: 'input', runId: record.id, text })
+          })
+          break
         case 'done': {
           const error = message.error || null
           this.finish(record, {
@@ -239,7 +244,7 @@
       if (this.interruptView) Atomics.store(this.interruptView, 0, 0)
       record.startedAt = this.now()
       record.handlers.onStart?.()
-      const { label = '', warning = true, figWidth = null, figHeight = null, dpi = null } = record.options
+      const { label = '', warning = true, figWidth = null, figHeight = null, dpi = null, input = false } = record.options
       this.worker.postMessage({
         type: 'run',
         runId: record.id,
@@ -250,6 +255,7 @@
         figHeight,
         dpi,
         pixelRatio: globalThis.devicePixelRatio || 1,
+        input,
       })
     }
 

@@ -198,7 +198,7 @@ describe('cells', () => {
   it('passes run options parsed from the cell options', () => {
     const cell = interactive({ label: 'fig', warning: 'false', 'fig-width': '4', 'fig-height': '3', dpi: '' })
     cell.run()
-    expect(engine.calls[0].options).toEqual({ label: 'fig', warning: false, figWidth: 4, figHeight: 3, dpi: null })
+    expect(engine.calls[0].options).toEqual({ label: 'fig', warning: false, figWidth: 4, figHeight: 3, dpi: null, input: true })
     expect(engine.calls[0].code).toBe('1 + 1')
   })
 
@@ -497,6 +497,69 @@ describe('cells', () => {
       await cell.ensureEditor()
       expect(() => editors[0][1].onChange('3')).not.toThrow()
       expect(() => cell.reset()).not.toThrow()
+    })
+  })
+
+  describe('input()', () => {
+    it('only interactive cells may ask', () => {
+      interactive().run()
+      expect(engine.calls[0].options.input).toBe(true)
+      q.createCell({ id: 4, code: 'x', options: { ...OPTIONS, context: 'output' } }, engine).runStartup()
+      expect(engine.calls[1].options.input).toBe(false)
+    })
+
+    it('shows Waiting for input until answered, then the running time', () => {
+      vi.useFakeTimers()
+      const cell = interactive()
+      ctx.document.body.appendChild(cell.element)
+      const replies = []
+      cell.run()
+      engine.calls[0].handlers.onStart()
+      engine.calls[0].handlers.onInput('Name? ', (text) => replies.push(text))
+      vi.advanceTimersByTime(3000)
+      expect($(cell, '.qpyodide-cell-status').textContent).toBe('Waiting for input')
+      const box = $(cell, '.qpyodide-output-input input')
+      expect(ctx.document.activeElement).toBe(box)
+      box.value = 'Ada'
+      $(cell, 'form').dispatchEvent(new ctx.Event('submit', { cancelable: true }))
+      expect(replies).toEqual(['Ada'])
+      expect($(cell, '.qpyodide-cell-status').textContent).toBe('Running… 3 s')
+    })
+
+    it('does not take focus from another part of the page, or at startup', () => {
+      const other = ctx.document.createElement('textarea')
+      const cell = interactive({ autorun: 'true' })
+      ctx.document.body.append(other, cell.element)
+      cell.runStartup()
+      engine.calls[0].handlers.onInput('', () => {})
+      expect(ctx.document.activeElement).toBe(ctx.document.body)
+      finish(engine.calls[0])
+      other.focus()
+      cell.run()
+      engine.calls[1].handlers.onInput('', () => {})
+      expect(ctx.document.activeElement).toBe(other)
+    })
+
+    // Safari gives a clicked button's focus to the nearest focusable parent,
+    // which on a Quarto page is <main>.
+    it('takes focus from an element the cell sits in', () => {
+      const main = ctx.document.createElement('main')
+      main.tabIndex = -1
+      const cell = interactive()
+      main.append(cell.element)
+      ctx.document.body.append(main)
+      main.focus()
+      cell.run()
+      engine.calls[0].handlers.onInput('', () => {})
+      expect(ctx.document.activeElement).toBe($(cell, '.qpyodide-output-input input'))
+    })
+
+    it('a stopped run takes its input box away', () => {
+      const cell = interactive()
+      cell.run()
+      engine.calls[0].handlers.onInput('Name? ', () => {})
+      finish(engine.calls[0], { ...OK, ok: false, stopped: true })
+      expect($(cell, 'form')).toBe(null)
     })
   })
 })

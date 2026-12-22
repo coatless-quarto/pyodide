@@ -53,3 +53,11 @@ for i in range(200000):
 import sympy
 print("sympy loaded")
 ```
+
+```{pyodide-python}
+def ask_age():
+    return int(input("Age? "))
+
+name = input("Name? ")
+print(f"{name} is {ask_age()}")
+```

@@ -41,10 +41,10 @@ import pyjokes
 print(pyjokes.get_joke())
 ```
 
-## input() is not available
+## input() asks in the output
 
-**Look for:** an error saying input() isn't available and to assign the value
-in code instead.
+**Look for:** a text box labelled "Your name?" under the cell and the status
+"Waiting for input". Enter keeps the answer next to the question.
 
 ```{pyodide-python}
 name = input("Your name? ")
