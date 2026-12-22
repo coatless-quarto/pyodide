@@ -208,7 +208,9 @@ test.describe('plain page', () => {
     const dialog = page.locator('#qpyodide-history-dialog')
     await expect(dialog).toBeVisible()
     // The setup cell ran when Python started.
-    await expect(dialog.locator('.qpyodide-history-label')).toHaveText(['unnamed-chunk-1', 'unnamed-chunk-8'])
+    await expect(dialog.locator('.qpyodide-run-number')).toHaveText(['Setup', 'Run [1]'])
+    await expect(dialog.locator('.qpyodide-history-label')).toHaveText(['cell 1', 'cell 8'])
+    await expect(dialog.locator('.qpyodide-cell-status')).toHaveText([/^Done in/, /^Done in/])
     const latest = dialog.locator('.qpyodide-history-run').last()
     await expect(latest.locator('pre')).toHaveText('1 + 1')
     // Coloured by the same tokenizer as the editors.
@@ -220,6 +222,13 @@ test.describe('plain page', () => {
     expect(download.suggestedFilename()).toMatch(/^python-history-.*\.py$/)
     await dialog.getByRole('button', { name: 'Close' }).click()
     await expect(dialog).toBeHidden()
+
+    // A run's name leads back to its cell.
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.locator('#qpyodide-view-history').click()
+    await latest.getByRole('link', { name: 'cell 8' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.locator(`#qpyodide-interactive-area-${PLAIN}`)).toBeInViewport()
   })
 
   test.describe('clipboard', () => {

@@ -20,8 +20,7 @@
     done: 'Done',
   }
 
-  /** What to call a cell: its label, or "cell 3" if the author gave it none. */
-  const nameOf = (cell) => cell.label.replace(/^unnamed-chunk-(\d+)$/, 'cell $1')
+  const nameOf = (cell) => qpyodide.cellName(cell.label)
 
   function element(tag, className, text) {
     const node = document.createElement(tag)

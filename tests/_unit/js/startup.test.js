@@ -307,6 +307,14 @@ describe('startup', () => {
     expect(header()).toBe("Couldn't start: Failed to fetch")
   })
 
+  it('a restart shows in the history', () => {
+    start([cell(1, 'setup')])
+    engine.emit('ready', INFO, { restarted: false })
+    engine.calls[0].handlers.onStart()
+    engine.emit('restarting')
+    expect(ctx.qpyodide.history.entries.map((entry) => Boolean(entry.restart))).toEqual([false, true])
+  })
+
   it('a restarting event shows Restarting Python… in the header', () => {
     start(DOC)
     engine.emit('restarting')
