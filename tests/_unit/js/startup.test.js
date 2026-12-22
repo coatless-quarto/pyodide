@@ -78,7 +78,7 @@ const cell = (id, context, extra = {}) => ({
 const BODY = (ids) => `
   <header id="title-block-header"><h1>Page</h1></header>
   <main id="quarto-document-content">
-    ${ids.map((id) => `<div id="qpyodide-insertion-location-${id}"></div>`).join('\n')}
+    ${ids.map((id) => `<div id="qpyodide-insertion-location-${id}"><pre>code</pre></div>`).join('\n')}
   </main>
   <script type="application/json" id="qpyodide-worker-source">  "WORKER\\nSOURCE \\u003c/script>"</script>
   <script type="application/json" id="qpyodide-python-runtime">
@@ -150,7 +150,7 @@ describe('startup', () => {
     expect(engine.started).toBe(1)
   })
 
-  it('puts each cell into its insertion location', () => {
+  it('puts each cell into its insertion location, in place of the plain code', () => {
     const { cells } = start(DOC)
     expect(cells).toHaveLength(5)
     for (const { id } of DOC) {

@@ -299,13 +299,27 @@ local function ensurePyodideSetup()
   quarto.doc.include_text("after-body", wrap(readTemplateFile("qpyodide-startup.js"), "module"))
 end
 
---- Where the page puts the cell, and what readers without JavaScript see.
+-- The note for readers without JavaScript is on the page.
+local saidHowToRun = false
+
+--- Where the page puts the cell. Until then, and wherever scripts don't run,
+--- such as feed readers and searches, it holds the plain code.
 ---@param counter integer
+---@param code string
+---@param options table<string, string>
 ---@return string
-local function qpyodideJSCellInsertionCode(counter)
-  local insertionLocation = '<div id="qpyodide-insertion-location-' .. counter .. '"></div>\n'
-  local noscriptWarning = '<noscript>Please enable JavaScript to experience the dynamic code cell content on this page.</noscript>'
-  return insertionLocation .. noscriptWarning
+local function qpyodideJSCellInsertionCode(counter, code, options)
+  local plain, note = "", ""
+  -- The other kinds of cells don't show their code.
+  if options["context"] == "interactive" then
+    local size = tonumber(options["editor-font-scale"]) or 1
+    plain = string.format('<pre class="qpyodide-static" style="font-size: %gem"><code>%s</code></pre>', size, utils.escapeForHtml(code))
+    if not saidHowToRun then
+      note = "\n<noscript>To run the code on this page, open it in a browser with JavaScript.</noscript>"
+      saidHowToRun = true
+    end
+  end
+  return '<div id="qpyodide-insertion-location-' .. counter .. '">' .. plain .. "</div>" .. note
 end
 
 --- Replace a `{pyodide-python}` code cell with an insertion point.
@@ -329,15 +343,16 @@ local function enablePyodideCodeCell(el)
   local cellCode, cellOptions = utils.extractCodeBlockOptions(el, qpyodideDefaultCellOptions)
   cellOptions = utils.resolveCellDefaults(cellOptions, qpyodideCounter)
 
+  local code = table.concat(cellCode, "\n")
   table.insert(qpyodideCapturedCodeBlocks, {
     id = qpyodideCounter,
-    code = table.concat(cellCode, "\n"),
+    code = code,
     options = cellOptions,
   })
 
   -- Plain is what pandoc would wrap a bare RawInline in; a RawBlock changes
   -- dashboard layout.
-  return pandoc.Plain({ pandoc.RawInline("html", qpyodideJSCellInsertionCode(qpyodideCounter)) })
+  return pandoc.Plain({ pandoc.RawInline("html", qpyodideJSCellInsertionCode(qpyodideCounter, code, cellOptions)) })
 end
 
 --- Add Pyodide to the page if it has at least one cell.

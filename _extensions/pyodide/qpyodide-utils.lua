@@ -115,6 +115,13 @@ function M.escapeForInlineScript(text)
   return (text:gsub("<", "\\u003c"))
 end
 
+--- Make code safe to place between HTML tags.
+---@param text string
+---@return string
+function M.escapeForHtml(text)
+  return (text:gsub("[&<>]", { ["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;" }))
+end
+
 --- Remove lines with only whitespace until the first non-whitespace character.
 ---@param codeLines string[] Modified in place
 ---@return string[]

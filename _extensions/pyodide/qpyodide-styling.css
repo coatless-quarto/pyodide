@@ -265,6 +265,25 @@ body:is(.quarto-dark, .qpyodide-dark),
   white-space: pre-wrap;
 }
 
+/* The code before its cell takes over. It leaves the room the bar will need. */
+.qpyodide-static {
+  margin: 1rem 0;
+  padding: calc(8px + var(--qpyodide-bar, 2.6rem)) 0 10px var(--qpyodide-gutter, 2.6rem);
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.5rem;
+  background: transparent;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.qpyodide-static code {
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  white-space: inherit;
+  background: transparent;
+}
+
 .qpyodide-editor-highlight-line {
   background-color: var(--qpyodide-highlight-line);
 }

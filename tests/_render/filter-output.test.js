@@ -31,6 +31,12 @@ describe('basic cell', () => {
     }])
   })
 
+  // Feed readers and searches never run the page's scripts.
+  it('basic: the code is part of the page', () => {
+    expect($('#qpyodide-insertion-location-1 pre').text()).toBe('1 + 1')
+    expect($('noscript').text()).toMatch(/JavaScript/)
+  })
+
   it('basic: default document settings', () => {
     expect(normalizeVersion(config(html).indexURL)).toBe('https://cdn.jsdelivr.net/pyodide/vX.Y.Z/full/')
     expect(config(html).indexURL).toBe('https://cdn.jsdelivr.net/pyodide/v314.0.8/full/')
@@ -108,6 +114,7 @@ describe('multiple cells', () => {
     const html = renderFixture('multiple-cells')
     const $ = cheerio.load(html)
     expect([1, 2, 3].map((id) => $(`#qpyodide-insertion-location-${id}`).length)).toEqual([1, 1, 1])
+    expect($('noscript'), 'said once').toHaveLength(1)
     expect(config(html).cells.map((c) => [c.id, c.code, c.options.label])).toEqual([
       [1, 'a = 1', 'unnamed-chunk-1'],
       [2, 'b = 2', 'unnamed-chunk-2'],
