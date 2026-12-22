@@ -1,0 +1,95 @@
+---
+title: "Test: Editor Options"
+format: html
+filters:
+  - pyodide
+---
+
+This page tests the editor options. Each section says what to look for.
+
+## Font scale
+
+**Look for:** the second editor's text is half the size of the first.
+
+```{pyodide-python}
+#| editor-font-scale: 1
+print("normal size")
+```
+
+```{pyodide-python}
+#| editor-font-scale: 0.5
+print("half size")
+```
+
+## Maximum height
+
+**Look for:** the editor stops growing at 100 px and scrolls.
+
+```{pyodide-python}
+#| editor-max-height: 100
+a = 1
+b = 2
+c = 3
+d = 4
+e = 5
+f = 6
+g = 7
+h = 8
+print(a + b + c + d + e + f + g + h)
+```
+
+## Word wrap
+
+**Look for:** the long line wraps in the first editor and scrolls sideways in
+the second.
+
+```{pyodide-python}
+#| editor-word-wrap: true
+print("This is a deliberately long line of code that keeps going so that it is wider than the editor and has to wrap onto the next line.")
+```
+
+```{pyodide-python}
+#| editor-word-wrap: false
+print("This is a deliberately long line of code that keeps going so that it is wider than the editor and has to scroll sideways instead.")
+```
+
+## Line highlights
+
+**Look for:** lines 1 and 3 to 4 are highlighted.
+
+```{pyodide-python}
+#| editor-code-line-numbers: 1,3-4
+a = 1
+b = 2
+c = 3
+d = 4
+```
+
+## Read-only
+
+**Look for:** typing does nothing, but Run and Copy still work.
+
+```{pyodide-python}
+#| read-only: true
+print("You can run me, but not edit me.")
+```
+
+## Quick suggestions
+
+**Look for:** typing `pri` shows a suggestion list.
+
+```{pyodide-python}
+#| editor-quick-suggestions: true
+x = [3, 1, 2]
+```
+
+## Keyboard shortcuts
+
+**Look for:** Shift+Enter runs the whole cell; Ctrl/Cmd+Enter runs the
+selection, or the current line and moves to the next one.
+
+```{pyodide-python}
+first = "line one"
+print(first)
+print("line three")
+```

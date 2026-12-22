@@ -1,96 +1,340 @@
+/* quarto-pyodide styles. Colours are custom properties so dark mode only has
+   to swap values; Quarto toggles `quarto-dark` on the body. */
+
+body {
+  --qpyodide-toolbar-bg: #eeeeee;
+  --qpyodide-border: #dee2e6;
+  --qpyodide-button-hover: #d9dce0;
+  --qpyodide-text: #212529;
+  --qpyodide-stdout: #111111;
+  --qpyodide-stderr: #b3261e;
+  --qpyodide-error-bg: #fdecea;
+  --qpyodide-error-border: #f1aeb5;
+  --qpyodide-muted: #6c757d;
+  --qpyodide-run: #0d7a20;
+  --qpyodide-stop: #b3261e;
+  --qpyodide-highlight-line: rgba(255, 213, 79, 0.35);
+  --qpyodide-placeholder-bg: rgba(250, 250, 250, 0.65);
+  --qpyodide-focus: #0d6efd;
+}
+
+body.quarto-dark {
+  --qpyodide-toolbar-bg: #2b2f33;
+  --qpyodide-border: #3d4247;
+  --qpyodide-button-hover: #3d4247;
+  --qpyodide-text: #e9ecef;
+  --qpyodide-stdout: #eeeeee;
+  --qpyodide-stderr: #ff8a80;
+  --qpyodide-error-bg: #3b1d1d;
+  --qpyodide-error-border: #7a2e2e;
+  --qpyodide-muted: #adb5bd;
+  --qpyodide-run: #5cd17a;
+  --qpyodide-stop: #ff8a80;
+  --qpyodide-highlight-line: rgba(255, 213, 79, 0.18);
+  --qpyodide-placeholder-bg: rgba(255, 255, 255, 0.04);
+  --qpyodide-focus: #6ea8fe;
+}
+
 .monaco-editor pre {
   background-color: unset !important;
+}
+
+/* ------------------------------------------------------------------ cells */
+
+.qpyodide-interactive-area {
+  margin: 1rem 0;
 }
 
 .qpyodide-editor-toolbar {
   width: 100%;
   display: flex;
   justify-content: space-between;
+  align-items: center;
   box-sizing: border-box;
-}
-
-.qpyodide-editor-toolbar-left-buttons, .qpyodide-editor-toolbar-right-buttons {
-  display: flex;
-}
-
-.qpyodide-non-interactive-loading-container.qpyodide-cell-needs-evaluation, .qpyodide-non-interactive-loading-container.qpyodide-cell-evaluated {
-  justify-content: center;
-  display: flex;
-  background-color: rgba(250, 250, 250, 0.65);
-  border: 1px solid rgba(233, 236, 239, 0.65);
-  border-radius: 0.5rem;
-  margin-top: 15px;
-  margin-bottom: 15px;
-}
-
-.qpyodide-r-project-logo {
-  color: #2767B0; /* R Project's blue color */
-}
-
-.qpyodide-icon-status-spinner {
-  color: #7894c4;
-}
-
-.qpyodide-icon-run-code {
-  color: #0d9c29
-}
-
-.qpyodide-output-code-stdout {
-  color: #111;
-}
-
-.qpyodide-output-code-stderr {
-  color: #db4133;
-}
-
-.qpyodide-editor {
-  border: 1px solid #EEEEEE;
-}
-
-.qpyodide-editor-toolbar {
-  background-color: #EEEEEE;
+  gap: 0.5rem;
   padding: 0.2rem 0.5rem;
+  background-color: var(--qpyodide-toolbar-bg);
+  border: 1px solid var(--qpyodide-border);
+  border-bottom: none;
+  border-radius: 0.375rem 0.375rem 0 0;
+}
+
+.qpyodide-editor-toolbar-left-buttons,
+.qpyodide-editor-toolbar-right-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
 }
 
 .qpyodide-button {
-  background-color: #EEEEEE;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   font-weight: 400;
   line-height: 1;
-  text-decoration: none;
-  text-align: center;
-  color: #000;
-  border-color: #dee2e6;
-  border: 1px solid rgba(0,0,0,0);
-  padding: 0.375rem 0.75rem;
-  font-size: .9rem;
+  color: var(--qpyodide-text);
+  background-color: transparent;
+  border: 1px solid transparent;
+  padding: 0.375rem 0.6rem;
+  font-size: 0.9rem;
   border-radius: 0.25rem;
-  transition: color .15s ease-in-out,background-color .15s ease-in-out,border-color .15s ease-in-out,box-shadow .15s ease-in-out;
+  cursor: pointer;
+  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out;
 }
 
 .qpyodide-button:hover {
-  color: #000;
-  background-color: #d9dce0;
-  border-color: #c8ccd0;
+  background-color: var(--qpyodide-button-hover);
+  border-color: var(--qpyodide-border);
 }
 
-.qpyodide-button:disabled,.qpyodide-button.disabled,fieldset:disabled .qpyodide-button {
-  pointer-events: none;
-  opacity: .65
+.qpyodide-button:focus-visible,
+.qpyodide-figure-download:focus-visible,
+.qpyodide-dialog button:focus-visible {
+  outline: 2px solid var(--qpyodide-focus);
+  outline-offset: 2px;
 }
 
-.qpyodide-button-reset {
-  color: #696969; /*#4682b4;*/
+.qpyodide-button:disabled {
+  cursor: default;
+  opacity: 0.55;
+  background-color: transparent;
+  border-color: transparent;
 }
 
+.qpyodide-button[hidden] {
+  display: none;
+}
+
+.qpyodide-icon-run-code {
+  color: var(--qpyodide-run);
+}
+
+.qpyodide-button-stop {
+  color: var(--qpyodide-stop);
+}
+
+.qpyodide-button-reset,
 .qpyodide-button-copy {
-  color: #696969;
+  color: var(--qpyodide-muted);
 }
 
+.qpyodide-cell-status {
+  color: var(--qpyodide-muted);
+  font-size: 0.85rem;
+  margin-left: 0.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-/* Custom styling for RevealJS Presentations*/
+.qpyodide-editor {
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0 0 0.375rem 0.375rem;
+  overflow: hidden;
+}
 
-/* Reset the style of the interactive area */
+/* The code shown until the editor is created, sized like the editor. */
+.qpyodide-editor-placeholder {
+  margin: 0;
+  padding: 0.25rem 0 0.25rem 64px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  white-space: pre-wrap;
+}
+
+.qpyodide-editor-highlight-line {
+  background-color: var(--qpyodide-highlight-line);
+}
+
+/* ----------------------------------------------------------------- output */
+
+.qpyodide-output {
+  margin-top: 0.5rem;
+}
+
+.qpyodide-output:empty {
+  margin-top: 0;
+}
+
+.qpyodide-output pre {
+  margin: 0 0 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: transparent;
+  border: none;
+}
+
+.qpyodide-output-stdout,
+.qpyodide-output-text {
+  color: var(--qpyodide-stdout);
+}
+
+.qpyodide-output-stderr {
+  color: var(--qpyodide-stderr);
+}
+
+.qpyodide-output-error {
+  color: var(--qpyodide-stderr);
+  background-color: var(--qpyodide-error-bg);
+  border: 1px solid var(--qpyodide-error-border);
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.qpyodide-output .qpyodide-output-error pre {
+  color: inherit;
+  margin: 0;
+  padding: 0;
+}
+
+.qpyodide-output-notice,
+.qpyodide-output-truncated {
+  color: var(--qpyodide-muted);
+  font-style: italic;
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.qpyodide-output-html,
+.qpyodide-output-markdown,
+.qpyodide-output-latex,
+.qpyodide-output-asis {
+  margin-bottom: 0.5rem;
+  overflow-x: auto;
+}
+
+.qpyodide-output img {
+  max-width: 100%;
+  height: auto;
+}
+
+.qpyodide-figure {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  margin: 0 0 0.5rem 0;
+}
+
+.qpyodide-figure figcaption {
+  color: var(--qpyodide-muted);
+  font-size: 0.9rem;
+  margin-top: 0.25rem;
+}
+
+.qpyodide-figure-download {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem;
+  color: var(--qpyodide-text);
+  background-color: var(--qpyodide-toolbar-bg);
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.25rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease-in-out;
+}
+
+.qpyodide-figure:hover .qpyodide-figure-download,
+.qpyodide-figure:focus-within .qpyodide-figure-download {
+  opacity: 1;
+}
+
+/* ------------------------------------------------- output and setup cells */
+
+.qpyodide-placeholder {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  margin: 1rem 0;
+  color: var(--qpyodide-muted);
+  background-color: var(--qpyodide-placeholder-bg);
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.5rem;
+}
+
+.qpyodide-icon-python {
+  color: #3776ab;
+  font-size: 1.25rem;
+}
+
+/* --------------------------------------------------------------- spinners */
+
+.qpyodide-icon-spinner {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  vertical-align: -0.1em;
+  border: 0.15em solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.7;
+  animation: qpyodide-spin 0.8s linear infinite;
+}
+
+@keyframes qpyodide-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qpyodide-icon-spinner {
+    animation: none;
+    border-right-color: currentColor;
+    opacity: 0.4;
+  }
+
+  .qpyodide-button,
+  .qpyodide-figure-download {
+    transition: none;
+  }
+}
+
+/* ----------------------------------------------------------------- dialog */
+
+.qpyodide-dialog {
+  width: min(48rem, 92vw);
+  max-height: 85vh;
+  color: var(--qpyodide-text);
+  background-color: var(--bs-body-bg, #ffffff);
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+}
+
+.qpyodide-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.45);
+}
+
+.qpyodide-dialog h2 {
+  margin-top: 0;
+  font-size: 1.3rem;
+}
+
+.qpyodide-history-code {
+  max-height: 55vh;
+  overflow: auto;
+  white-space: pre;
+}
+
+.qpyodide-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+/* ---------------------------------------------------------------- revealjs */
+
 .reveal div.qpyodide-interactive-area {
   display: block;
   box-shadow: none;
@@ -98,37 +342,33 @@
   max-height: 100%;
   margin: 0;
   padding: 0;
-} 
-
-/* Provide space to entries */
-.reveal div.qpyodide-output-code-area pre div {
-  margin: 1px 2px 1px 10px;
 }
 
-/* Collapse the inside code tags to avoid extra space between line outputs */
-.reveal pre div code.qpyodide-output-code-stdout, .reveal pre div code.qpyodide-output-code-stderr {
-  padding: 0;
-  display: contents;
+.reveal .qpyodide-button {
+  font-size: 0.5em;
 }
 
-.reveal pre div code.qpyodide-output-code-stdout {
-  color: #111;
+.reveal .qpyodide-cell-status {
+  font-size: 0.45em;
 }
 
-.reveal pre div code.qpyodide-output-code-stderr {
-  color: #db4133;
+.reveal div.qpyodide-output {
+  border: 1px solid var(--qpyodide-border);
+  border-top: none;
+  margin-top: 0;
+  font-size: 0.55em;
 }
 
-
-/* Create a border around console and output (does not effect graphs) */
-.reveal div.qpyodide-console-area {
-  border: 1px solid #EEEEEE;
-  box-shadow: 2px 2px 10px #EEEEEE;
+.reveal div.qpyodide-output:empty {
+  border: none;
 }
 
-/* Cap output height and allow text to scroll */
-/* TODO: Is there a better way to fit contents/max it parallel to the monaco editor size? */
-.reveal div.qpyodide-output-code-area pre {
+/* Cap output height and let it scroll inside the slide. */
+.reveal div.qpyodide-output pre {
   max-height: 400px;
-  overflow: scroll;
+  overflow: auto;
+}
+
+.reveal .qpyodide-placeholder {
+  font-size: 0.5em;
 }

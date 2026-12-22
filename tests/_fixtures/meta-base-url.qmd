@@ -1,0 +1,14 @@
+---
+title: Meta base-url
+format: html
+engine: markdown
+filters:
+  - pyodide
+pyodide:
+  base-url: pyodide/
+  build-variant: debug
+---
+
+```{pyodide-python}
+1
+```

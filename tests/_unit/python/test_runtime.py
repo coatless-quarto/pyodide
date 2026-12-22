@@ -1,0 +1,485 @@
+"""Unit tests for the Python runtime that runs inside the Pyodide worker.
+
+They run under plain CPython: everything that needs Pyodide itself (code
+evaluation, the virtual filesystem) is exercised by the browser tests.
+"""
+
+import asyncio
+import builtins
+import contextlib
+import io
+import json
+import os
+import sys
+import tempfile
+import types
+import warnings
+import unittest
+
+sys.path.insert(
+    0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "_extensions", "pyodide")
+)
+
+import qpyodide_runtime as rt  # noqa: E402
+
+try:
+    import matplotlib
+
+    matplotlib.use("agg")
+    import matplotlib.pyplot as plt
+
+    HAS_MPL = True
+except ImportError:  # pragma: no cover - depends on the machine
+    HAS_MPL = False
+
+
+class H:
+    def _repr_html_(self):
+        return "<b>x</b>"
+
+
+class M:
+    def _repr_mimebundle_(self, include=None, exclude=None):
+        return {"text/html": "a"}, {}
+
+    def _repr_html_(self):
+        return "b"
+
+
+class P:
+    def _repr_png_(self):
+        return b"\x89PNG"
+
+
+class N:
+    def _repr_html_(self):
+        return None
+
+
+class ML:
+    def _repr_markdown_(self):
+        return "**x**"
+
+    def _repr_latex_(self):
+        return "$x$"
+
+
+class RequiresIncludeExclude:
+    # rich's objects declare include and exclude without defaults, as
+    # IPython always passes them.
+    def _repr_mimebundle_(self, include, exclude, **kwargs):
+        return {"text/html": "<table></table>", "text/plain": "table"}
+
+
+class MimeBundleTests(unittest.TestCase):
+    def test_mimebundle_gets_include_and_exclude_like_ipython(self):
+        data, _ = rt.mime_bundle(RequiresIncludeExclude())
+        self.assertEqual(data["text/html"], "<table></table>")
+
+    def test_mimebundle_without_parameters_still_works(self):
+        class Old:
+            def _repr_mimebundle_(self):
+                return {"text/html": "old"}
+
+        data, _ = rt.mime_bundle(Old())
+        self.assertEqual(data["text/html"], "old")
+
+    def test_mime_bundle_plain(self):
+        self.assertEqual(rt.mime_bundle(42)[0], {"text/plain": "42"})
+
+    def test_mime_bundle_html(self):
+        data = rt.mime_bundle(H())[0]
+        self.assertEqual(data["text/html"], "<b>x</b>")
+        self.assertIn("text/plain", data)
+
+    def test_mimebundle_wins(self):
+        data = rt.mime_bundle(M())[0]
+        self.assertEqual(data["text/html"], "a")
+        self.assertIn("text/plain", data)
+
+    def test_png_bytes_are_base64(self):
+        self.assertEqual(rt.mime_bundle(P())[0]["image/png"], "iVBORw==")
+
+    def test_repr_returning_none_is_omitted(self):
+        self.assertNotIn("text/html", rt.mime_bundle(N())[0])
+
+    def test_markdown_and_latex(self):
+        self.assertEqual(
+            set(rt.mime_bundle(ML())[0]), {"text/markdown", "text/latex", "text/plain"}
+        )
+
+
+class DisplayTests(unittest.TestCase):
+    def test_display_emits_json(self):
+        out = []
+        rt.set_emit(out.append)
+        rt.display(H())
+        event = json.loads(out[0])
+        self.assertEqual(event["type"], "display")
+        self.assertEqual(event["data"]["text/html"], "<b>x</b>")
+
+    def test_display_none_emits_nothing(self):
+        out = []
+        rt.set_emit(out.append)
+        rt.display(None)
+        self.assertEqual(out, [])
+
+    def test_display_several_objects_in_order(self):
+        out = []
+        rt.set_emit(out.append)
+        rt.display(1, 2)
+        self.assertEqual([json.loads(e)["data"]["text/plain"] for e in out], ["1", "2"])
+
+
+class ErrorTests(unittest.TestCase):
+    def test_clean_traceback_keeps_only_cell_frames(self):
+        try:
+            exec(compile("def f():\n    1/0\nf()", "<cell-x>", "exec"), {})
+        except ZeroDivisionError as e:
+            tb = rt.clean_traceback(e, "cell-x")
+        self.assertIn('File "<cell-x>", line 2', tb)
+        self.assertIn("ZeroDivisionError", tb)
+        self.assertNotIn("test_runtime.py", tb)
+
+    def test_clean_traceback_syntax_error(self):
+        try:
+            compile("x = (", "<cell-x>", "exec")
+        except SyntaxError as e:
+            tb = rt.clean_traceback(e, "cell-x")
+        self.assertIn("SyntaxError", tb)
+        self.assertIn("<cell-x>", tb)
+        self.assertNotIn("test_runtime.py", tb)
+
+    def test_keyboard_interrupt_payload(self):
+        self.assertEqual(
+            rt.error_payload(KeyboardInterrupt(), "c"),
+            {
+                "name": "KeyboardInterrupt",
+                "message": "Execution interrupted.",
+                "traceback": "",
+                "interrupted": True,
+            },
+        )
+
+    def test_error_payload_for_an_ordinary_error(self):
+        try:
+            exec(compile("1/0", "<c>", "exec"), {})
+        except ZeroDivisionError as e:
+            payload = rt.error_payload(e, "c")
+        self.assertEqual(payload["name"], "ZeroDivisionError")
+        self.assertEqual(payload["message"], "division by zero")
+        self.assertFalse(payload["interrupted"])
+        self.assertIn('File "<c>", line 1', payload["traceback"])
+
+
+class StandInPyodide:
+    """Runs cells through rt.run() with a stand-in for Pyodide's eval_code_async."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.saved_modules = dict(sys.modules)
+        self.saved_path = list(sys.path)
+
+    def tearDown(self):
+        for name in set(sys.modules) - set(self.saved_modules):
+            del sys.modules[name]
+        sys.modules.update(self.saved_modules)
+        sys.path[:] = self.saved_path
+
+    def run_raw(self, code, label, **options):
+        async def eval_code_async(source, globals, filename, **kwargs):
+            exec(compile(source, filename, "exec"), globals)
+
+        pyodide = types.ModuleType("pyodide")
+        pyodide_code = types.ModuleType("pyodide.code")
+        pyodide_code.eval_code_async = eval_code_async
+        pyodide.code = pyodide_code
+        sys.modules["pyodide"] = pyodide
+        sys.modules["pyodide.code"] = pyodide_code
+        rt.set_emit(lambda event: None)
+        return asyncio.run(rt.run(code, label, **options))
+
+    def run_cell(self, code, label):
+        """Run `code` and return the traceback it raised."""
+        return json.loads(self.run_raw(code, label))["traceback"]
+
+
+class WarningOptionTests(StandInPyodide, unittest.TestCase):
+    CODE = "import warnings\nwarnings.warn('watch out')"
+
+    def stderr_of(self, **options):
+        stream = io.StringIO()
+        with contextlib.redirect_stderr(stream):
+            self.assertIsNone(self.run_raw(self.CODE, "warn", **options))
+        return stream.getvalue()
+
+    def test_warnings_show_by_default(self):
+        self.assertIn("UserWarning: watch out", self.stderr_of())
+
+    def test_warning_false_silences_them_for_that_run_only(self):
+        filters = list(warnings.filters)
+        self.assertEqual(self.stderr_of(warning=False), "")
+        self.assertEqual(warnings.filters, filters)
+
+
+class FigureOverrideTests(unittest.TestCase):
+    """fig-width, fig-height and dpi apply to one run and are then undone,
+    whether matplotlib was imported before the run or during it."""
+
+    DEFAULTS = {"figure.figsize": [6.4, 4.8], "figure.dpi": 100.0}
+
+    def setUp(self):
+        self.saved = sys.modules.get("matplotlib")
+        self.addCleanup(self.restore_module)
+        self.fake = types.ModuleType("matplotlib")
+        self.fake.rcParams = {key: (list(value) if isinstance(value, list) else value) for key, value in self.DEFAULTS.items()}
+
+    def restore_module(self):
+        if self.saved is None:
+            sys.modules.pop("matplotlib", None)
+        else:
+            sys.modules["matplotlib"] = self.saved
+        rt._pending_figure_override = None
+
+    def test_overrides_apply_and_are_undone_when_matplotlib_is_loaded(self):
+        sys.modules["matplotlib"] = self.fake
+        restore = rt._apply_figure_overrides(4, None, 50)
+        self.assertEqual(self.fake.rcParams, {"figure.figsize": [4, 4.8], "figure.dpi": 50})
+        restore()
+        self.assertEqual(self.fake.rcParams, self.DEFAULTS)
+
+    def test_overrides_wait_for_matplotlib_to_be_imported_in_the_run(self):
+        sys.modules.pop("matplotlib", None)
+        restore = rt._apply_figure_overrides(4, 3, None)
+        sys.modules["matplotlib"] = self.fake
+        rt._hook_matplotlib(self.fake)
+        self.assertEqual(self.fake.rcParams["figure.figsize"], [4, 3])
+        restore()
+        self.assertEqual(self.fake.rcParams, self.DEFAULTS)
+        self.assertIsNone(rt._pending_figure_override)
+
+
+class TracebackDetailTests(StandInPyodide, unittest.TestCase):
+    """What a reader needs from a traceback: the code line, every frame of
+    their own code, and the causes of a chained or grouped exception."""
+
+    def test_a_cell_frame_shows_its_source_line(self):
+        tb = self.run_cell("def f():\n    return 1 / 0\nf()", "source-line")
+        self.assertIn('File "<source-line>", line 2, in f\n    return 1 / 0', tb)
+
+    def test_frames_from_a_module_in_the_home_directory_are_kept(self):
+        home = os.path.join(self.tmp.name, "home", "pyodide")
+        os.makedirs(home)
+        with open(os.path.join(home, "helper_qpy.py"), "w") as handle:
+            handle.write("def boom():\n    raise ValueError('from helper')\n")
+        sys.path.insert(0, home)
+        tb = self.run_cell("import helper_qpy\nhelper_qpy.boom()", "home-module")
+        self.assertIn("helper_qpy.py", tb)
+        self.assertIn("ValueError: from helper", tb)
+
+    def test_frames_from_pyodide_internals_are_dropped(self):
+        internals = os.path.join(self.tmp.name, "_pyodide")
+        os.makedirs(internals)
+        with open(os.path.join(internals, "__init__.py"), "w") as handle:
+            handle.write("def call(function):\n    return function()\n")
+        sys.path.insert(0, self.tmp.name)
+        tb = self.run_cell("import _pyodide\ndef g():\n    1 / 0\n_pyodide.call(g)", "internals")
+        self.assertNotIn("_pyodide", tb.replace("import _pyodide", "").replace("_pyodide.call", ""))
+        self.assertIn('File "<internals>", line 3, in g', tb)
+
+    def test_a_chained_exception_keeps_its_cause(self):
+        code = (
+            "def f():\n    1 / 0\n"
+            "try:\n    f()\n"
+            "except ZeroDivisionError as error:\n    raise RuntimeError('wrapped') from error"
+        )
+        tb = self.run_cell(code, "chained")
+        self.assertIn("ZeroDivisionError: division by zero", tb)
+        self.assertIn("direct cause", tb)
+        self.assertTrue(tb.endswith("RuntimeError: wrapped"), tb)
+        self.assertNotIn("test_runtime.py", tb)
+
+    def test_an_exception_group_keeps_its_members(self):
+        tb = self.run_cell("raise ExceptionGroup('many', [ValueError('a'), TypeError('b')])", "group")
+        self.assertIn("ExceptionGroup: many", tb)
+        self.assertIn("ValueError: a", tb)
+        self.assertIn("TypeError: b", tb)
+        self.assertNotIn("test_runtime.py", tb)
+
+
+class UnbufferedStdioTests(unittest.TestCase):
+    """print("Working...", end="") must reach the page before a long
+    computation, as with `python -u`, not wait for the next newline."""
+
+    NAMES = ("stdout", "stderr", "__stdout__", "__stderr__")
+
+    def setUp(self):
+        saved = {name: getattr(sys, name) for name in self.NAMES}
+
+        def restore():
+            for name in ("stdout", "stderr"):
+                getattr(sys, name).close()
+            for name, value in saved.items():
+                setattr(sys, name, value)
+
+        self.pipes = {}
+        for name in ("stdout", "stderr"):
+            read_fd, write_fd = os.pipe()
+            os.set_blocking(read_fd, False)
+            self.addCleanup(os.close, read_fd)
+            self.pipes[name] = read_fd
+            stream = io.TextIOWrapper(io.BufferedWriter(io.FileIO(write_fd, "w")), encoding="utf-8", line_buffering=True)
+            setattr(sys, name, stream)
+            setattr(sys, f"__{name}__", stream)
+        self.addCleanup(restore)
+
+    def test_partial_lines_reach_the_device_at_once(self):
+        import gc
+
+        rt.unbuffer_stdio()
+        gc.collect()
+        print("partial", end="")
+        print("warn", end="", file=sys.stderr)
+        self.assertEqual(os.read(self.pipes["stdout"], 100), b"partial")
+        self.assertEqual(os.read(self.pipes["stderr"], 100), b"warn")
+        self.assertIs(sys.__stdout__, sys.stdout)
+
+
+class InputGuardTests(unittest.TestCase):
+    def setUp(self):
+        self.original_input = builtins.input
+
+    def tearDown(self):
+        builtins.input = self.original_input
+
+    def test_input_guard(self):
+        rt.install_input_guard()
+        with self.assertRaisesRegex(
+            RuntimeError,
+            r"^input\(\) isn't available in quarto-pyodide cells\. Assign the value in code instead\.$",
+        ):
+            input()
+
+
+class HookTests(unittest.TestCase):
+    def test_altair_uses_the_standard_html_template(self):
+        # The universal template loads vega only after its script returns, and
+        # vega then registers with Monaco's AMD loader instead of creating its
+        # globals. The standard template loads it with plain script tags.
+        calls = []
+
+        class Renderers:
+            def enable(self, *args, **kwargs):
+                calls.append((args, kwargs))
+
+        class Altair:
+            renderers = Renderers()
+
+        rt._hook_altair(Altair())
+        self.assertEqual(calls, [(("html",), {"template": "standard", "fullhtml": False})])
+
+    def test_altair_show_displays_the_chart(self):
+        # altair's own show() imports IPython, which Pyodide does not have.
+        class TopLevelMixin:
+            def show(self):
+                raise ModuleNotFoundError("No module named 'IPython'")
+
+        class Chart(TopLevelMixin):
+            def _repr_html_(self):
+                return "<div class='chart'></div>"
+
+        class Renderers:
+            def enable(self, *args, **kwargs):
+                pass
+
+        class Altair:
+            renderers = Renderers()
+
+        Altair.TopLevelMixin = TopLevelMixin
+        out = []
+        rt.set_emit(out.append)
+        rt._hook_altair(Altair())
+        Chart().show()
+        self.assertEqual(json.loads(out[0])["data"]["text/html"], "<div class='chart'></div>")
+
+
+class ImportHookTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.saved_path = list(sys.path)
+        self.saved_meta_path = list(sys.meta_path)
+        self.saved_modules = dict(sys.modules)
+
+    def tearDown(self):
+        sys.path[:] = self.saved_path
+        sys.meta_path[:] = self.saved_meta_path
+        for name in set(sys.modules) - set(self.saved_modules):
+            del sys.modules[name]
+
+    def test_hooked_loader_exposes_the_real_loaders_methods(self):
+        class Loader:
+            def create_module(self, spec):
+                return None
+
+            def exec_module(self, module):
+                pass
+
+            def get_resource_reader(self, name):
+                return "reader for " + name
+
+        hooked = rt._HookedLoader(Loader(), lambda module: None)
+        self.assertEqual(hooked.get_resource_reader("pkg"), "reader for pkg")
+
+    def test_hooked_loader_can_be_copied(self):
+        import copy
+
+        hooked = rt._HookedLoader(object(), lambda module: None)
+        self.assertIs(copy.copy(hooked)._loader, hooked._loader)
+
+    def test_finder_runs_the_hook_and_keeps_package_data_readable(self):
+        package = os.path.join(self.tmp.name, "qpy_hooked_pkg")
+        os.makedirs(package)
+        with open(os.path.join(package, "__init__.py"), "w") as handle:
+            handle.write("VALUE = 1\n")
+        with open(os.path.join(package, "data.txt"), "w") as handle:
+            handle.write("hello")
+        sys.path.insert(0, self.tmp.name)
+        hooked = []
+        sys.meta_path.insert(0, rt._PostImportFinder({"qpy_hooked_pkg": hooked.append}))
+
+        import importlib
+        import importlib.resources
+
+        module = importlib.import_module("qpy_hooked_pkg")
+        self.assertEqual(hooked, [module])
+        self.assertEqual(module.VALUE, 1)
+        text = importlib.resources.files("qpy_hooked_pkg").joinpath("data.txt").read_text()
+        self.assertEqual(text, "hello")
+
+
+@unittest.skipUnless(HAS_MPL, "matplotlib is not installed")
+class FigureTests(unittest.TestCase):
+    def tearDown(self):
+        plt.close("all")
+
+    def test_capture_figures_reports_logical_size(self):
+        out = []
+        rt.set_emit(out.append)
+        plt.figure(figsize=(4, 2), dpi=50)
+        rt.capture_figures(pixel_ratio=2)
+        event = json.loads(out[0])
+        self.assertEqual(event["metadata"], {"width": 200, "height": 100})
+        self.assertTrue(event["data"]["image/png"])
+        self.assertEqual(plt.get_fignums(), [])
+
+    def test_figure_as_a_value_becomes_png_and_closes(self):
+        fig = plt.figure()
+        data, _ = rt.mime_bundle(fig)
+        self.assertIn("image/png", data)
+        self.assertEqual(plt.get_fignums(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

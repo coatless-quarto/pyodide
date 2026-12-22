@@ -1,0 +1,13 @@
+---
+title: Meta old version
+format: html
+engine: markdown
+filters:
+  - pyodide
+pyodide:
+  version: 0.26.4
+---
+
+```{pyodide-python}
+1
+```

@@ -1,0 +1,534 @@
+"""Python side of quarto-pyodide.
+
+The page's worker writes this file into Pyodide's virtual filesystem and
+imports it once at startup as the module `_qpyodide`. It evaluates cell code
+in one shared namespace, turns values into MIME bundles, captures matplotlib
+figures as PNG images, and formats errors so they point at the cell rather
+than at Pyodide's internals.
+
+Everything that needs Pyodide is imported inside the function that uses it,
+so the module also imports under plain CPython for unit tests.
+"""
+
+import base64
+import builtins
+import contextlib
+import importlib.abc
+import importlib.util
+import io
+import json
+import linecache
+import logging
+import os
+import sys
+import traceback
+import warnings
+
+#: The namespace every cell on the page shares.
+GLOBALS = {"__name__": "__main__"}
+
+#: Settings of the run in progress, read by the figure backend's show().
+_RUN = {"pixel_ratio": 1.0, "dpi": None}
+
+BACKEND_DIR = "/tmp/qpyodide"
+BACKEND_MODULE = "_qpyodide_mpl_backend"
+
+INPUT_MESSAGE = (
+    "input() isn't available in quarto-pyodide cells. Assign the value in code instead."
+)
+INTERRUPT_MESSAGE = "Execution interrupted."
+
+# Packages whose traceback frames belong to Pyodide, not to the reader.
+INTERNAL_PACKAGES = ("pyodide", "_pyodide")
+
+# Repr methods in the order the page prefers them.
+_REPR_METHODS = (
+    ("text/html", "_repr_html_"),
+    ("text/markdown", "_repr_markdown_"),
+    ("text/latex", "_repr_latex_"),
+    ("image/svg+xml", "_repr_svg_"),
+    ("image/png", "_repr_png_"),
+    ("image/jpeg", "_repr_jpeg_"),
+)
+
+_BACKEND_SOURCE = """\
+# Written by quarto-pyodide: renders figures with Agg and hands them to the page.
+from matplotlib.backend_bases import FigureManagerBase
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+FigureCanvas = FigureCanvasAgg
+FigureManager = FigureManagerBase
+
+
+def show(*args, **kwargs):
+    import {runtime} as runtime
+
+    runtime.capture_figures(**runtime._RUN)
+"""
+
+_emit = None
+_pending_figure_override = None
+
+
+def set_emit(fn):
+    """Set the callable that receives each display event as a JSON string."""
+    global _emit
+    _emit = fn
+
+
+def _send(event):
+    if _emit is not None:
+        _emit(json.dumps(event))
+
+
+# --------------------------------------------------------------------------
+# Rich display
+
+
+def _encode(mime, value):
+    """Turn one repr result into the string the page expects for its type."""
+    if isinstance(value, tuple):
+        value = value[0]
+    if isinstance(value, (bytes, bytearray)):
+        if mime.startswith("image/") and mime != "image/svg+xml":
+            return base64.b64encode(bytes(value)).decode("ascii")
+        return bytes(value).decode("utf-8")
+    if isinstance(value, (dict, list)):
+        return json.dumps(value)
+    return str(value)
+
+
+def _plain_repr(obj):
+    try:
+        return repr(obj)
+    except Exception:
+        return object.__repr__(obj)
+
+
+def _is_matplotlib_figure(obj):
+    figure_module = sys.modules.get("matplotlib.figure")
+    return figure_module is not None and isinstance(obj, figure_module.Figure)
+
+
+def _figure_bundle(fig, pixel_ratio=1.0, dpi=None):
+    """PNG of a figure, with its logical size in CSS pixels."""
+    base_dpi = dpi or fig.dpi
+    width_in, height_in = fig.get_size_inches()
+    scale = min(max(float(pixel_ratio or 1.0), 1.0), 2.0)
+    buffer = io.BytesIO()
+    fig.savefig(buffer, format="png", dpi=base_dpi * scale)
+    data = {
+        "image/png": base64.b64encode(buffer.getvalue()).decode("ascii"),
+        "text/plain": _plain_repr(fig),
+    }
+    metadata = {"width": int(round(width_in * base_dpi)), "height": int(round(height_in * base_dpi))}
+    return data, metadata
+
+
+def mime_bundle(obj):
+    """Return (data, metadata) describing `obj` for display on the page."""
+    if _is_matplotlib_figure(obj):
+        bundle = _figure_bundle(obj, **_RUN)
+        pyplot = sys.modules.get("matplotlib.pyplot")
+        if pyplot is not None:
+            pyplot.close(obj)
+        return bundle
+
+    data, metadata = {}, {}
+    is_instance = not isinstance(obj, type)
+
+    method = getattr(obj, "_repr_mimebundle_", None) if is_instance else None
+    if callable(method):
+        # IPython passes include and exclude, and some libraries (rich)
+        # require them; older ones accept no arguments.
+        try:
+            result = method(include=None, exclude=None)
+        except TypeError:
+            try:
+                result = method()
+            except Exception:
+                result = None
+        except Exception:
+            result = None
+        if isinstance(result, tuple):
+            result, extra = result[0], (result[1] if len(result) > 1 else None)
+            if isinstance(extra, dict):
+                metadata.update(extra)
+        if isinstance(result, dict):
+            for mime, value in result.items():
+                if value is not None:
+                    data[mime] = _encode(mime, value)
+
+    if is_instance:
+        for mime, name in _REPR_METHODS:
+            if mime in data:
+                continue
+            method = getattr(obj, name, None)
+            if not callable(method):
+                continue
+            try:
+                value = method()
+            except Exception:
+                continue
+            if value is not None:
+                data[mime] = _encode(mime, value)
+
+    data.setdefault("text/plain", _plain_repr(obj))
+    return data, metadata
+
+
+def display(*objs, raw=False, **kwargs):
+    """Show each object in the cell's output, like IPython's display()."""
+    for obj in objs:
+        if obj is None:
+            continue
+        if raw:
+            data = {mime: _encode(mime, value) for mime, value in dict(obj).items()}
+            metadata = {}
+        else:
+            data, metadata = mime_bundle(obj)
+        _send({"type": "display", "data": data, "metadata": metadata})
+
+
+# --------------------------------------------------------------------------
+# Figures
+
+
+def capture_figures(pixel_ratio=1.0, dpi=None):
+    """Send every open matplotlib figure to the page, then close them all."""
+    pyplot = sys.modules.get("matplotlib.pyplot")
+    if pyplot is None:
+        return
+    from matplotlib._pylab_helpers import Gcf
+
+    for manager in Gcf.get_all_fig_managers():
+        data, metadata = _figure_bundle(manager.canvas.figure, pixel_ratio, dpi)
+        _send({"type": "display", "data": data, "metadata": metadata})
+    pyplot.close("all")
+
+
+def _apply_figure_overrides(fig_width, fig_height, dpi):
+    """Apply the cell's figure size for one run; return the function that undoes it."""
+    global _pending_figure_override
+    if fig_width is None and fig_height is None and dpi is None:
+        return lambda: None
+
+    saved = {}
+
+    def apply(matplotlib):
+        rc = matplotlib.rcParams
+        saved["figure.figsize"] = list(rc["figure.figsize"])
+        saved["figure.dpi"] = rc["figure.dpi"]
+        width, height = rc["figure.figsize"]
+        rc["figure.figsize"] = [
+            fig_width if fig_width is not None else width,
+            fig_height if fig_height is not None else height,
+        ]
+        if dpi is not None:
+            rc["figure.dpi"] = dpi
+
+    matplotlib = sys.modules.get("matplotlib")
+    if matplotlib is not None and hasattr(matplotlib, "rcParams"):
+        apply(matplotlib)
+    else:
+        _pending_figure_override = apply
+
+    def restore():
+        global _pending_figure_override
+        _pending_figure_override = None
+        matplotlib = sys.modules.get("matplotlib")
+        if saved and matplotlib is not None:
+            matplotlib.rcParams.update(saved)
+
+    return restore
+
+
+# --------------------------------------------------------------------------
+# Hooks that run after a library is imported
+
+
+def _hook_ipython_display(module):
+    module.display = display
+
+
+def _hook_matplotlib(module):
+    global _pending_figure_override
+    if _pending_figure_override is not None:
+        apply, _pending_figure_override = _pending_figure_override, None
+        apply(module)
+
+
+def _hook_altair(module):
+    # The default "universal" template loads vega only after its own script
+    # has returned; vega's UMD bundles then register with Monaco's AMD loader
+    # instead of creating their globals. "standard" loads them with plain
+    # script tags, which the page runs in order with `define.amd` hidden.
+    module.renderers.enable("html", template="standard", fullhtml=False)
+
+    # altair's own show() imports IPython, which Pyodide does not have.
+    # Skip quietly if the class moves: an error here would break the import.
+    def show(self, *args, **kwargs):
+        display(self)
+
+    mixin = getattr(module, "TopLevelMixin", None)
+    if mixin is not None:
+        mixin.show = show
+
+
+def _hook_plotly(module):
+    def _repr_mimebundle_(self, include=None, exclude=None, **kwargs):
+        return {"text/html": self.to_html(full_html=False, include_plotlyjs="cdn")}
+
+    def show(self, *args, **kwargs):
+        display(self)
+
+    module.BaseFigure._repr_mimebundle_ = _repr_mimebundle_
+    module.BaseFigure.show = show
+
+
+def _bokeh_show(obj, *args, **kwargs):
+    from bokeh.embed import components
+    from bokeh.resources import CDN
+
+    script, div = components(obj)
+    display({"text/html": CDN.render_js() + div + script}, raw=True)
+
+
+def _hook_bokeh(module):
+    module.show = _bokeh_show
+
+
+_IMPORT_HOOKS = {
+    "IPython.core.display_functions": _hook_ipython_display,
+    "IPython.core.display": _hook_ipython_display,
+    "IPython.display": _hook_ipython_display,
+    "matplotlib": _hook_matplotlib,
+    "altair": _hook_altair,
+    "plotly.basedatatypes": _hook_plotly,
+    "bokeh.io": _hook_bokeh,
+    "bokeh.plotting": _hook_bokeh,
+}
+
+
+class _HookedLoader(importlib.abc.Loader):
+    def __init__(self, loader, hook):
+        self._loader = loader
+        self._hook = hook
+
+    def __getattr__(self, name):
+        # Everything else (get_resource_reader, get_source, is_package, ...)
+        # is the real loader's, so importlib.resources and inspect still work.
+        if name == "_loader":
+            raise AttributeError(name)
+        return getattr(self._loader, name)
+
+    def create_module(self, spec):
+        return self._loader.create_module(spec)
+
+    def exec_module(self, module):
+        self._loader.exec_module(module)
+        try:
+            self._hook(module)
+        except Exception:
+            # A hook that fails must never break the reader's import.
+            pass
+
+
+class _PostImportFinder(importlib.abc.MetaPathFinder):
+    """Runs a hook right after selected modules finish importing."""
+
+    def __init__(self, hooks):
+        self._hooks = hooks
+        self._busy = set()
+
+    def find_spec(self, fullname, path, target=None):
+        if fullname not in self._hooks or fullname in self._busy:
+            return None
+        self._busy.add(fullname)
+        try:
+            spec = importlib.util.find_spec(fullname)
+        finally:
+            self._busy.discard(fullname)
+        if spec is None or spec.loader is None:
+            return None
+        spec.loader = _HookedLoader(spec.loader, self._hooks[fullname])
+        return spec
+
+
+def _install_import_hooks():
+    if not any(isinstance(finder, _PostImportFinder) for finder in sys.meta_path):
+        sys.meta_path.insert(0, _PostImportFinder(_IMPORT_HOOKS))
+    for name, hook in _IMPORT_HOOKS.items():
+        if name in sys.modules:
+            hook(sys.modules[name])
+
+
+# --------------------------------------------------------------------------
+# Errors and input
+
+
+def register_source(code, label):
+    """Let tracebacks show the cell's own lines, as they do for a file."""
+    filename = f"<{label}>"
+    # An mtime of None tells linecache.checkcache() to keep the entry.
+    linecache.cache[filename] = (len(code), None, code.splitlines(True), filename)
+
+
+def _internal_dirs():
+    """Folders of Pyodide's own packages and of this runtime, ending in a slash."""
+    dirs = [BACKEND_DIR + "/"]
+    for name in INTERNAL_PACKAGES:
+        module = sys.modules.get(name)
+        location = getattr(module, "__file__", None)
+        if location:
+            dirs.append(os.path.dirname(location) + "/")
+    return tuple(dirs)
+
+
+def _strip_internal_frames(summary, cell_filename, internal, seen):
+    """Drop frames before the cell and inside Pyodide, here and in every
+    exception this one is chained to or groups."""
+    if summary is None or id(summary) in seen:
+        return
+    seen.add(id(summary))
+    frames = list(summary.stack)
+    start = next(
+        (index for index, frame in enumerate(frames) if frame.filename == cell_filename),
+        len(frames),
+    )
+    summary.stack = traceback.StackSummary.from_list(
+        [frame for frame in frames[start:] if not frame.filename.startswith(internal)]
+    )
+    _strip_internal_frames(summary.__cause__, cell_filename, internal, seen)
+    _strip_internal_frames(summary.__context__, cell_filename, internal, seen)
+    for member in getattr(summary, "exceptions", None) or ():
+        _strip_internal_frames(member, cell_filename, internal, seen)
+
+
+def clean_traceback(exc, label):
+    """Format `exc` keeping only frames from cell code and the code it called."""
+    summary = traceback.TracebackException(type(exc), exc, exc.__traceback__)
+    _strip_internal_frames(summary, f"<{label}>", _internal_dirs(), set())
+    return "".join(summary.format()).rstrip("\n")
+
+
+def error_payload(exc, label):
+    """Describe an exception for the page."""
+    if isinstance(exc, KeyboardInterrupt):
+        return {
+            "name": "KeyboardInterrupt",
+            "message": INTERRUPT_MESSAGE,
+            "traceback": "",
+            "interrupted": True,
+        }
+    return {
+        "name": type(exc).__name__,
+        "message": str(exc),
+        "traceback": clean_traceback(exc, label),
+        "interrupted": False,
+    }
+
+
+def unbuffer_stdio():
+    """Make stdout and stderr write through, as `python -u` does, so
+    print("Working...", end="") reaches the page before the work starts."""
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name)
+        if not isinstance(stream, io.TextIOWrapper) or stream.write_through:
+            continue
+        encoding, errors = stream.encoding, stream.errors
+        # Detach rather than drop the old layers: collecting them would
+        # close the file descriptor underneath.
+        buffered = stream.detach()
+        raw = buffered.detach() if hasattr(buffered, "detach") else buffered
+        unbuffered = io.TextIOWrapper(raw, encoding=encoding, errors=errors, write_through=True)
+        setattr(sys, name, unbuffered)
+        setattr(sys, f"__{name}__", unbuffered)
+
+
+def _input_unavailable(prompt="", /):
+    raise RuntimeError(INPUT_MESSAGE)
+
+
+def install_input_guard():
+    """Make input() explain that cells cannot read from the keyboard."""
+    builtins.input = _input_unavailable
+
+
+# --------------------------------------------------------------------------
+# Startup and evaluation
+
+
+def setup(emit, home_dir):
+    """Prepare the interpreter once, right after Pyodide loads."""
+    set_emit(emit)
+
+    os.makedirs(BACKEND_DIR, exist_ok=True)
+    with open(os.path.join(BACKEND_DIR, BACKEND_MODULE + ".py"), "w") as handle:
+        handle.write(_BACKEND_SOURCE.format(runtime=__name__))
+    if BACKEND_DIR not in sys.path:
+        sys.path.insert(0, BACKEND_DIR)
+    os.environ["MPLBACKEND"] = "module://" + BACKEND_MODULE
+    # The first import of matplotlib announces that it is building a font cache.
+    logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
+
+    builtins.display = display
+    unbuffer_stdio()
+    install_input_guard()
+    _install_import_hooks()
+
+    os.makedirs(home_dir, exist_ok=True)
+    os.environ["HOME"] = home_dir
+    os.chdir(home_dir)
+
+    import micropip
+
+    GLOBALS["micropip"] = micropip
+
+    try:
+        import pyodide_http
+    except ImportError:
+        pass
+    else:
+        pyodide_http.patch_all()
+
+
+async def run(
+    code,
+    label,
+    warning=True,
+    fig_width=None,
+    fig_height=None,
+    dpi=None,
+    pixel_ratio=1.0,
+):
+    """Run one cell. Return None on success, or the error as a JSON string."""
+    from pyodide.code import eval_code_async
+
+    _RUN.update(pixel_ratio=pixel_ratio or 1.0, dpi=dpi)
+    register_source(code, label)
+    restore_figures = _apply_figure_overrides(fig_width, fig_height, dpi)
+    quiet = contextlib.nullcontext() if warning else warnings.catch_warnings()
+    try:
+        with quiet:
+            if not warning:
+                warnings.simplefilter("ignore")
+            result = await eval_code_async(
+                code,
+                GLOBALS,
+                filename=f"<{label}>",
+                return_mode="last_expr",
+                quiet_trailing_semicolon=True,
+            )
+            if result is not None:
+                display(result)
+        return None
+    except BaseException as exc:  # noqa: BLE001 - every failure goes to the page
+        return json.dumps(error_payload(exc, label))
+    finally:
+        try:
+            capture_figures(**_RUN)
+        except Exception:
+            pass
+        restore_figures()
+        _RUN.update(pixel_ratio=1.0, dpi=None)

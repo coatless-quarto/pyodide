@@ -1,0 +1,43 @@
+---
+title: E2E rich output
+format: html
+engine: markdown
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+from IPython.display import display, HTML, Markdown
+display(HTML("<b id='h'>hi</b>"))
+display(Markdown("**bold**"))
+```
+
+```{pyodide-python}
+import altair as alt
+import pandas as pd
+alt.Chart(pd.DataFrame({"a": ["x", "y"], "b": [3, 4]})).mark_bar().encode(x="a", y="b")
+```
+
+```{pyodide-python}
+import micropip
+await micropip.install("plotly")
+import pandas as pd
+import plotly.express as px
+px.bar(x=[1, 2], y=[3, 4])
+```
+
+```{pyodide-python}
+import altair as alt
+import pandas as pd
+chart = alt.Chart(pd.DataFrame({"a": ["x", "y"], "b": [3, 4]})).mark_bar().encode(x="a", y="b")
+chart.show()
+print("after show")
+```
+
+```{pyodide-python}
+from bokeh.plotting import figure, show
+plot = figure(width=300, height=200)
+plot.vbar(x=[1, 2, 3], top=[3, 1, 2], width=0.5)
+show(plot)
+print("after show")
+```

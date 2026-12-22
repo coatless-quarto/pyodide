@@ -1,0 +1,226 @@
+--- Pure helpers for the quarto-pyodide filter.
+---
+--- This module deliberately references no `quarto` and no `pandoc` global so
+--- that the test harness can load it directly. Anything format-dependent is
+--- passed in as a parameter by qpyodide.lua.
+local M = {}
+
+--- Where Pyodide releases live on jsDelivr.
+M.cdnBaseUrl = "https://cdn.jsdelivr.net/pyodide/"
+
+--- The oldest Pyodide release the worker engine is tested against.
+M.minimumVersion = { 0, 27, 0 }
+
+--- Options for one Pyodide cell: the defaults, overridden by
+--- `pyodide.cell-options` and then by the cell's `#|` lines. Values read from
+--- a document are strings. Unknown keys pass through.
+---@class QpyodideCellOptions: { [string]: string }
+
+--- Check if variable missing or an empty string
+---@param s any
+---@return boolean
+function M.isVariableEmpty(s)
+  return s == nil or s == ''
+end
+
+--- Check if variable is present
+---@param s any
+---@return boolean
+function M.isVariablePopulated(s)
+  return not M.isVariableEmpty(s)
+end
+
+--- Copy the top level value and its direct children
+---@generic T
+---@param original T
+---@return T
+function M.shallowcopy(original)
+  if type(original) ~= 'table' then
+    return original
+  end
+  local copy = {}
+  for key, value in pairs(original) do
+    copy[key] = value
+  end
+  return copy
+end
+
+--- Append a `/` unless the string already ends with one.
+---@param s string
+---@return string
+function M.ensureTrailingSlash(s)
+  if s:sub(-1) == "/" then
+    return s
+  end
+  return s .. "/"
+end
+
+--- Build the URL Pyodide is loaded from.
+--- A `base-url` replaces the versioned jsDelivr URL; the build variant is
+--- appended either way.
+---@param baseUrl string|nil
+---@param version string
+---@param buildVariant string
+---@return string
+function M.buildIndexUrl(baseUrl, version, buildVariant)
+  local base
+  if M.isVariablePopulated(baseUrl) then
+    base = M.ensureTrailingSlash(baseUrl)
+  else
+    base = M.cdnBaseUrl .. "v" .. version .. "/"
+  end
+  return base .. M.ensureTrailingSlash(buildVariant)
+end
+
+--- The Pyodide release a base-url names, if it names one: 0.26.4 in
+--- .../pyodide/v0.26.4/, .../npm/pyodide@0.26.4/ or .../pyodide/0.26.4/.
+---@param url string
+---@return string|nil
+function M.versionInUrl(url)
+  local text = tostring(url)
+  for _, pattern in ipairs({ "/v(%d+%.%d+%.%d+)[^/]*/", "@(%d+%.%d+%.%d+)[^/]*/", "/(%d+%.%d+%.%d+)[^/]*/" }) do
+    local version = text:match(pattern)
+    if version then
+      return version
+    end
+  end
+  return nil
+end
+
+--- Whether a version is at least the supported floor. A version that does
+--- not parse as major.minor.patch is given the benefit of the doubt.
+---@param version string
+---@return boolean
+function M.isSupportedVersion(version)
+  local major, minor, patch = tostring(version):match("^(%d+)%.(%d+)%.(%d+)")
+  if not major then
+    return true
+  end
+  local parts = { tonumber(major), tonumber(minor), tonumber(patch) }
+  for index, floor in ipairs(M.minimumVersion) do
+    if parts[index] ~= floor then
+      return parts[index] > floor
+    end
+  end
+  return true
+end
+
+--- Make JSON safe to place inside an inline <script> element.
+--- `<` only appears inside JSON strings, so `\u003c` keeps the data identical
+--- while cell code such as `</script>` or `<!-- <script>` can no longer end
+--- the element early or switch the HTML parser into a script-escape state.
+---@param text string
+---@return string
+function M.escapeForInlineScript(text)
+  return (text:gsub("<", "\\u003c"))
+end
+
+--- Remove lines with only whitespace until the first non-whitespace character.
+---@param codeLines string[] Modified in place
+---@return string[]
+function M.removeEmptyLinesUntilContent(codeLines)
+  while codeLines[1] and codeLines[1]:match("^%s*$") do
+    table.remove(codeLines, 1)
+  end
+  return codeLines
+end
+
+--- Build a fresh table of cell-option defaults.
+--- `isRevealJS` is passed in because qpyodide.lua owns the Quarto coupling.
+---@param isRevealJS boolean
+---@return QpyodideCellOptions
+function M.buildDefaultCellOptions(isRevealJS)
+  return {
+    ["context"] = "interactive",
+    ["autorun"] = "",
+    ["read-only"] = "false",
+    ["label"] = "",
+    ["classes"] = "",
+    ["results"] = "markup",
+    ["output"] = "true",
+    ["warning"] = "true",
+    ["message"] = "true",
+    ["comment"] = "",
+    ["fig-width"] = "",
+    ["fig-height"] = "",
+    ["dpi"] = "",
+    ["fig-cap"] = "",
+    ["out-width"] = "",
+    ["out-height"] = "",
+    ["editor-font-scale"] = isRevealJS and "0.5" or "1",
+    ["editor-max-height"] = "",
+    ["editor-quick-suggestions"] = "false",
+    ["editor-word-wrap"] = "true",
+    ["editor-code-line-numbers"] = "",
+  }
+end
+
+--- Merge local cell options over a defaults table.
+--- A matched pair of surrounding quotes is removed; quotes inside the value stay.
+---@param defaults QpyodideCellOptions
+---@param localOptions table<string, string>
+---@return QpyodideCellOptions
+function M.mergeCellOptions(defaults, localOptions)
+  local mergedOptions = M.shallowcopy(defaults)
+  for key, value in pairs(localOptions) do
+    if type(value) == "string" then
+      value = value:match('^"(.*)"$') or value:match("^'(.*)'$") or value
+    end
+    mergedOptions[key] = value
+  end
+  return mergedOptions
+end
+
+--- Extract Quarto code cell options from the block's text.
+---@param block { text: string } A pandoc.CodeBlock, or any table with its text
+---@param defaults QpyodideCellOptions
+---@return string[] code The code lines without `#|` option lines
+---@return QpyodideCellOptions options
+function M.extractCodeBlockOptions(block, defaults)
+  local cellOptions = {}
+  local codeLines = {}
+
+  for line in block.text:gmatch("([^\r\n]*)[\r\n]?") do
+    local key, value = line:match("^#|%s*(.-):%s*(.-)%s*$")
+    if key and value then
+      cellOptions[key] = value
+    else
+      table.insert(codeLines, line)
+    end
+  end
+
+  -- gmatch yields one empty match after the final line; drop trailing blanks
+  -- so the code ends where the author's code ends.
+  while #codeLines > 0 and codeLines[#codeLines]:match("^%s*$") do
+    table.remove(codeLines)
+  end
+
+  return M.removeEmptyLinesUntilContent(codeLines), M.mergeCellOptions(defaults, cellOptions)
+end
+
+--- Fill in the defaults that depend on the cell: its label and whether it
+--- runs on its own.
+---@param options QpyodideCellOptions
+---@param counter integer
+---@return QpyodideCellOptions
+function M.resolveCellDefaults(options, counter)
+  local resolved = M.shallowcopy(options)
+  if M.isVariableEmpty(resolved["label"]) then
+    resolved["label"] = "unnamed-chunk-" .. counter
+  end
+  if M.isVariableEmpty(resolved["autorun"]) then
+    resolved["autorun"] = resolved["context"] == "interactive" and "false" or "true"
+  end
+  return resolved
+end
+
+--- Check whether the output format can host Pyodide cells: HTML that runs
+--- JavaScript, or Markdown. EPUB counts as "html" but runs no scripts, so it
+--- keeps the plain code block.
+---@param isFormat fun(name: string): boolean
+---@return boolean
+function M.isPyodideFormat(isFormat)
+  return isFormat("html:js") or isFormat("markdown")
+end
+
+return M

@@ -5,7 +5,15 @@ subtitle: "Extension Test Suite"
 
 # Welcome
 
-Welcome to the test suite website for the [`quarto-pyodide`](https://github.com/coatless-quarto/pyodide). This website is meant to examine how different features of the extension are working or not working across different browsers. 
+Welcome to the test suite website for [`quarto-pyodide`](https://github.com/coatless-quarto/pyodide).
+These pages check by hand how the extension behaves in different browsers.
+Each page covers one feature and says what to look for.
+
+The automated tests live next to these pages, in `tests/_unit`, `tests/_render`
+and `tests/_e2e`; run them with `npm test` and `npm run test:e2e`.
+
+**Look for:** the header reaches "🟢 Ready", and running the cell prints the
+welcome line. While Python loads, the page scrolls and responds normally.
 
 ```{pyodide-python}
 print("Welcome to behind the scenes of quarto-pyodide!")

@@ -1,0 +1,20 @@
+---
+title: E2E slides
+format: revealjs
+engine: markdown
+filters:
+  - pyodide
+---
+
+## First
+
+Some text on the first slide.
+
+## Second
+
+Some text.
+
+```{pyodide-python}
+x = 1
+x + 1
+```

@@ -1,0 +1,11 @@
+---
+title: Script tag in code
+format: html
+engine: markdown
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+print("</script><!-- <script>")
+```

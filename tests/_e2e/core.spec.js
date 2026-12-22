@@ -1,0 +1,211 @@
+import { test, expect } from '@playwright/test'
+import { useFixture, waitReady, runCell, cellOutput, cellStatus, statusText, HEAVY_TEST, HEAVY_CELL } from './helpers.js'
+
+test.describe('core cells', () => {
+  const fixture = useFixture('e2e-core')
+
+  test('boots and runs 1 + 1', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await expect(statusText(page)).toHaveText('🟢 Ready (Python 3.14.2)')
+    await runCell(page, 1)
+    await expect(cellOutput(page, 1)).toHaveText('2')
+    await expect(cellStatus(page, 1)).toHaveText(/^Done in \d+\.\d s$/)
+  })
+
+  test('a run requested before ready waits, then runs', async ({ page }) => {
+    await page.goto(fixture.url)
+    await page.locator('#qpyodide-button-run-1').click()
+    await expect(cellStatus(page, 1)).toHaveText('Waiting for Python to start…')
+    await expect(cellOutput(page, 1)).toHaveText('2')
+    await expect(cellStatus(page, 1)).toHaveText(/^Done/)
+  })
+
+  test('streams stdout while the cell is still running', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await page.locator('#qpyodide-button-run-2').click()
+    await expect(cellOutput(page, 2)).toContainText('0')
+    await expect(cellStatus(page, 2)).toHaveText(/Running/)
+    await expect(cellOutput(page, 2)).not.toContainText('3')
+    await expect(cellStatus(page, 2)).toHaveText(/^Done/)
+    await expect(cellOutput(page, 2)).toHaveText('0\n1\n2\n3\n')
+  })
+
+  test('shows a print before a long synchronous computation finishes', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await page.locator('#qpyodide-button-run-9').click()
+    await expect(cellOutput(page, 9)).toHaveText('start\n', { timeout: 2000 })
+    await expect(cellStatus(page, 9)).toHaveText(/Running/)
+    await expect(cellStatus(page, 9)).toHaveText(/^Done/)
+    await expect(cellOutput(page, 9)).toHaveText('start\nend\n')
+  })
+
+  test('shows a partial line before a long synchronous computation finishes', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await page.locator('#qpyodide-button-run-10').click()
+    await expect(cellOutput(page, 10)).toHaveText('partial', { timeout: 2000 })
+    await expect(cellStatus(page, 10)).toHaveText(/^Done/)
+    await expect(cellOutput(page, 10)).toHaveText('partial done\n')
+  })
+
+  test('keeps prints and displays in order', async ({ page }) => {
+    await page.goto(fixture.url)
+    await runCell(page, 3)
+    const children = cellOutput(page, 3).locator(':scope > *')
+    await expect(children).toHaveCount(3)
+    expect(await children.evaluateAll((nodes) => nodes.map((n) => n.className))).toEqual([
+      'qpyodide-output-stdout', 'qpyodide-output-html', 'qpyodide-output-stdout',
+    ])
+    await expect(cellOutput(page, 3).locator('.qpyodide-output-html b.x')).toHaveText('x')
+  })
+
+  test('shows a DataFrame as an HTML table', async ({ page }) => {
+    await page.goto(fixture.url)
+    await runCell(page, 4)
+    await expect(cellOutput(page, 4).locator('.qpyodide-output-html table.dataframe')).toHaveCount(1)
+  })
+
+  test('shows a matplotlib figure without plt.show() and no stderr', async ({ page }) => {
+    test.setTimeout(HEAVY_TEST)
+    await page.goto(fixture.url)
+    await runCell(page, 5, { timeout: HEAVY_CELL })
+    await expect(cellOutput(page, 5).locator('figure.qpyodide-figure img[src^="data:image/png"]')).toHaveCount(1)
+    await expect(cellOutput(page, 5).locator('.qpyodide-output-stderr')).toHaveCount(0)
+    await expect(cellStatus(page, 5)).toHaveText(/^Done/)
+  })
+
+  test('fig-width and dpi size the image', async ({ page }) => {
+    test.setTimeout(HEAVY_TEST)
+    await page.goto(fixture.url)
+    await runCell(page, 6, { timeout: HEAVY_CELL })
+    const img = cellOutput(page, 6).locator('figure.qpyodide-figure img')
+    await expect(img).toHaveCount(1)
+    expect(await img.evaluate((node) => node.style.width)).toBe('200px')
+  })
+
+  test('cleans tracebacks', async ({ page }) => {
+    await page.goto(fixture.url)
+    await runCell(page, 7)
+    await expect(cellStatus(page, 7)).toHaveText('Error')
+    const error = cellOutput(page, 7).locator('.qpyodide-output-error')
+    await expect(error).toContainText('File "<unnamed-chunk-7>", line 2, in f\n    1/0')
+    await expect(error).toContainText('ZeroDivisionError')
+    await expect(error).not.toContainText('_pyodide')
+  })
+
+  test('input() explains itself', async ({ page }) => {
+    await page.goto(fixture.url)
+    await runCell(page, 8)
+    await expect(cellOutput(page, 8).locator('.qpyodide-output-error'))
+      .toContainText("input() isn't available in quarto-pyodide cells. Assign the value in code instead.")
+  })
+
+  test('does not download matplotlib until a cell plots', async ({ page }) => {
+    const requests = []
+    page.on('request', (request) => requests.push(request.url()))
+    await page.goto(fixture.url)
+    await waitReady(page)
+    expect(requests.filter((url) => /matplotlib/.test(url))).toEqual([])
+  })
+})
+
+test.describe('startup cells', () => {
+  const fixture = useFixture('e2e-contexts')
+
+  test('setup, output and autorun cells run at startup', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await expect(page.locator('#qpyodide-output-area-2 .qpyodide-output')).toHaveText('42\n')
+    await expect(page.locator('#qpyodide-output-area-2 .qpyodide-placeholder')).toHaveCount(0)
+    await expect(cellOutput(page, 3)).toHaveText('auto\n')
+    await expect(page.locator('#qpyodide-setup-area-1')).toBeHidden()
+  })
+})
+
+test.describe('document packages', () => {
+  const fixture = useFixture('e2e-packages')
+
+  test('installs document packages and reports failures', async ({ page }) => {
+    await page.goto(fixture.url)
+    await expect(statusText(page)).toHaveText(/Ready/)
+    await expect(statusText(page)).toHaveText(/Couldn't install: qpyodide-no-such-package$/)
+    await runCell(page, 1)
+    await expect(cellOutput(page, 1)).toContainText('hi')
+    await expect(cellStatus(page, 1)).toHaveText(/^Done/)
+  })
+})
+
+test.describe('startup failure', () => {
+  const fixture = useFixture('e2e-failure')
+
+  test('a startup failure is visible even with the startup message off', async ({ page }) => {
+    await page.goto(fixture.url)
+    await expect(statusText(page)).toHaveText(/^🔴 Python couldn't start/)
+    await runCell(page, 1)
+    await expect(cellStatus(page, 1)).toHaveText('Error')
+    await expect(cellOutput(page, 1).locator('.qpyodide-output-error')).toContainText("Python couldn't start")
+  })
+})
+
+test.describe('revealjs', () => {
+  const fixture = useFixture('e2e-revealjs')
+
+  test('revealjs cell on slide 2 has a sized editor', async ({ page }) => {
+    await page.goto(fixture.url)
+    await page.waitForFunction(() => globalThis.Reveal?.isReady?.())
+    await page.evaluate(() => globalThis.Reveal.slide(2))
+    const editor = page.locator('#qpyodide-editor-1 .monaco-editor')
+    await expect(editor).toHaveCount(1)
+    await expect.poll(() => editor.evaluate((node) => node.getBoundingClientRect().height)).toBeGreaterThan(0)
+    const sizes = await page.evaluate(() => {
+      const line = document.querySelector('#qpyodide-editor-1 .view-line')
+      const slideText = document.querySelector('.reveal .slides section.present p')
+      return { editor: parseFloat(getComputedStyle(line).fontSize), slide: parseFloat(getComputedStyle(slideText).fontSize) }
+    })
+    expect(sizes.editor).toBeGreaterThan(0)
+    expect(sizes.editor).toBeLessThan(sizes.slide)
+    await waitReady(page)
+    await runCell(page, 1)
+    await expect(cellOutput(page, 1)).toHaveText('2')
+  })
+})
+
+test.describe('oldest supported Pyodide', () => {
+  const fixture = useFixture('e2e-floor')
+
+  test('boots on Pyodide 0.27.2', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await runCell(page, 1)
+    await expect(cellOutput(page, 1)).toHaveText('(3, 12)')
+    await runCell(page, 2)
+    await expect(cellOutput(page, 2).locator('figure.qpyodide-figure img[src^="data:image/png"]')).toHaveCount(1)
+    await expect(cellOutput(page, 2).locator('.qpyodide-output-stderr')).toHaveCount(0)
+    await runCell(page, 3)
+    const error = cellOutput(page, 3).locator('.qpyodide-output-error')
+    await expect(error).toContainText('File "<unnamed-chunk-3>", line 2, in f\n    1/0')
+    await expect(error).toContainText('ZeroDivisionError: division by zero')
+    await expect(error).toContainText('direct cause')
+    await expect(error).toContainText('RuntimeError: wrapped')
+    await expect(error).not.toContainText('_pyodide')
+  })
+})
+
+test.describe('many cells', () => {
+  const fixture = useFixture('e2e-many-cells')
+
+  test('many cells create editors lazily', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await expect(page.locator('#qpyodide-editor-1 .monaco-editor')).toHaveCount(1)
+    expect(await page.locator('.monaco-editor').count()).toBeLessThan(40)
+    await expect(page.locator('#qpyodide-editor-40 .monaco-editor')).toHaveCount(0)
+    await page.locator('#qpyodide-interactive-area-40').scrollIntoViewIfNeeded()
+    await expect(page.locator('#qpyodide-editor-40 .monaco-editor')).toHaveCount(1)
+    await runCell(page, 40)
+    await expect(cellOutput(page, 40)).toHaveText('40\n')
+  })
+})

@@ -1,0 +1,28 @@
+---
+title: E2E floor
+format: html
+engine: markdown
+filters:
+  - pyodide
+pyodide:
+  version: 0.27.2
+---
+
+```{pyodide-python}
+import sys
+sys.version_info[:2]
+```
+
+```{pyodide-python}
+import matplotlib.pyplot as plt
+plt.plot([1, 2])
+```
+
+```{pyodide-python}
+def f():
+    1/0
+try:
+    f()
+except ZeroDivisionError as error:
+    raise RuntimeError("wrapped") from error
+```

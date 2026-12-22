@@ -1,0 +1,32 @@
+---
+title: "Test: Dark Mode"
+format:
+  html:
+    theme:
+      light: flatly
+      dark: darkly
+filters:
+  - pyodide
+---
+
+This page tests the light and dark themes.
+
+**Look for:** switching the page to dark mode with the toggle in the top bar
+turns the editors dark too, and output, errors and the toolbar stay readable.
+Switching back turns them light again.
+
+```{pyodide-python}
+print("Standard output")
+import warnings
+warnings.warn("A warning goes to standard error")
+```
+
+```{pyodide-python}
+1 / 0
+```
+
+```{pyodide-python}
+import matplotlib.pyplot as plt
+
+plt.plot([1, 3, 2])
+```

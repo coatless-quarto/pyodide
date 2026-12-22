@@ -1,0 +1,287 @@
+// quarto-pyodide engine client.
+//
+// Owns the worker that hosts Pyodide (qpyodide-worker.js): starts it, queues
+// cell runs and sends them one at a time, routes each run's output back to the
+// cell that asked for it, and stops a run either by interrupting Python (when
+// the page is cross-origin isolated) or by replacing the worker.
+(function () {
+  const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
+
+  /** Start the worker source as a module worker without a separate file. */
+  // Every restart starts a new worker from the same source, so each source
+  // gets one blob URL for the life of the page rather than one per restart.
+  const blobUrls = new Map()
+
+  qpyodide.createBlobWorker = function createBlobWorker(source) {
+    let url = blobUrls.get(source)
+    if (url === undefined) {
+      url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+      blobUrls.set(source, url)
+    }
+    return new Worker(url, { type: 'module', name: 'quarto-pyodide' })
+  }
+
+  const reasonOf = (error) => (error && error.message) || String(error)
+
+  const startupError = (reason) => ({ name: 'StartupError', message: reason, traceback: '', interrupted: false })
+
+  class PyodideEngine {
+    constructor({
+      indexURL,
+      homeDir,
+      packages = [],
+      workerSource,
+      runtimeSource,
+      createWorker = qpyodide.createBlobWorker,
+      isolated = globalThis.crossOriginIsolated === true,
+      now = () => performance.now(),
+    }) {
+      this.indexURL = indexURL
+      this.homeDir = homeDir
+      this.packages = packages
+      this.workerSource = workerSource
+      this.runtimeSource = runtimeSource
+      this.createWorker = createWorker
+      this.now = now
+      this.canInterrupt = isolated === true && typeof SharedArrayBuffer === 'function'
+
+      this.state = 'idle'
+      this.info = null
+      this.fatalReason = null
+
+      this.worker = null
+      this.generation = 0
+      this.interruptView = null
+
+      this.queue = []
+      this.active = null
+      this.nextId = 1
+      this.listeners = { status: [], ready: [], fatal: [], restarting: [] }
+    }
+
+    on(event, handler) {
+      this.listeners[event].push(handler)
+      return this
+    }
+
+    emit(event, ...args) {
+      for (const handler of this.listeners[event]) handler(...args)
+    }
+
+    start() {
+      this.spawn(false)
+    }
+
+    /** Replace the worker. A running cell is stopped; queued cells wait for the new one. */
+    restart() {
+      this.emit('restarting')
+      const active = this.active
+      this.terminateWorker()
+      if (active) {
+        this.finish(active, { ok: false, error: null, stopped: true, restarted: true })
+      }
+      this.spawn(true)
+    }
+
+    run(code, options = {}, handlers = {}, { front = false } = {}) {
+      const record = {
+        id: this.nextId++,
+        code,
+        options,
+        handlers,
+        front,
+        startedAt: null,
+        interruptRequested: false,
+        finished: false,
+      }
+      record.done = new Promise((resolve) => {
+        record.resolve = resolve
+      })
+      const handle = { id: record.id, stop: () => this.stop(record), done: record.done }
+
+      if (this.state === 'failed') {
+        this.finish(record, { ok: false, error: startupError(this.fatalReason), stopped: false, restarted: false })
+        return handle
+      }
+
+      if (front) {
+        const index = this.queue.findIndex((queued) => !queued.front)
+        this.queue.splice(index === -1 ? this.queue.length : index, 0, record)
+      } else {
+        this.queue.push(record)
+      }
+
+      this.pump()
+      if (record.startedAt === null && !record.finished) record.handlers.onQueued?.()
+      return handle
+    }
+
+    // ---------------------------------------------------------------------
+
+    spawn(restarted) {
+      this.generation += 1
+      const generation = this.generation
+      this.state = 'starting'
+      this.info = null
+
+      let worker
+      try {
+        worker = this.createWorker(this.workerSource)
+      } catch (error) {
+        this.failStartup(reasonOf(error))
+        return
+      }
+      this.worker = worker
+
+      const interruptBuffer = this.canInterrupt ? new SharedArrayBuffer(4) : null
+      this.interruptView = interruptBuffer ? new Int32Array(interruptBuffer) : null
+
+      worker.onmessage = (event) => {
+        if (generation === this.generation) this.handleMessage(event.data, restarted)
+      }
+      worker.onerror = (event) => {
+        if (generation !== this.generation || this.state !== 'starting') return
+        event.preventDefault?.()
+        this.failStartup(event.message || 'The Python worker could not be started.')
+      }
+
+      worker.postMessage({
+        type: 'init',
+        indexURL: this.indexURL,
+        homeDir: this.homeDir,
+        packages: this.packages,
+        runtimeSource: this.runtimeSource,
+        interruptBuffer,
+      })
+    }
+
+    terminateWorker() {
+      // Anything the old worker still sends carries an older generation.
+      this.generation += 1
+      if (this.worker) this.worker.terminate()
+      this.worker = null
+      this.interruptView = null
+    }
+
+    handleMessage(message, restarted) {
+      switch (message.type) {
+        case 'status':
+          this.emit('status', message.message)
+          break
+        case 'ready':
+          this.state = 'ready'
+          this.info = {
+            pyodideVersion: message.pyodideVersion,
+            pythonVersion: message.pythonVersion,
+            failedPackages: message.failedPackages || [],
+          }
+          this.emit('ready', this.info, { restarted })
+          this.pump()
+          break
+        case 'fatal':
+          this.failStartup(message.message)
+          break
+        default:
+          this.route(message)
+      }
+    }
+
+    route(message) {
+      const record = this.active
+      if (!record || message.runId !== record.id) return
+      const handlers = record.handlers
+      switch (message.type) {
+        case 'stream':
+          handlers.onStream?.(message.name, message.text)
+          break
+        case 'display':
+          handlers.onDisplay?.(message.data, message.metadata || {})
+          break
+        case 'packages':
+          handlers.onPackages?.(message.names)
+          break
+        case 'loaded':
+          handlers.onLoaded?.()
+          break
+        case 'done': {
+          const error = message.error || null
+          this.finish(record, {
+            ok: error === null,
+            error,
+            stopped: Boolean(error && error.interrupted),
+            restarted: false,
+          })
+          this.pump()
+          break
+        }
+      }
+    }
+
+    failStartup(reason) {
+      if (this.state === 'failed') return
+      this.terminateWorker()
+      this.state = 'failed'
+      this.fatalReason = reason
+      this.emit('fatal', reason)
+      const pending = [this.active, ...this.queue].filter(Boolean)
+      this.queue = []
+      for (const record of pending) {
+        this.finish(record, { ok: false, error: startupError(reason), stopped: false, restarted: false })
+      }
+    }
+
+    pump() {
+      if (this.state !== 'ready' || this.active || this.queue.length === 0) return
+      const record = this.queue.shift()
+      this.active = record
+      // A Stop that landed just as the previous run finished must not
+      // interrupt this one.
+      if (this.interruptView) Atomics.store(this.interruptView, 0, 0)
+      record.startedAt = this.now()
+      record.handlers.onStart?.()
+      const { label = '', warning = true, figWidth = null, figHeight = null, dpi = null } = record.options
+      this.worker.postMessage({
+        type: 'run',
+        runId: record.id,
+        code: record.code,
+        label,
+        warning,
+        figWidth,
+        figHeight,
+        dpi,
+        pixelRatio: globalThis.devicePixelRatio || 1,
+      })
+    }
+
+    stop(record) {
+      if (record.finished) return
+      if (record !== this.active) {
+        this.queue = this.queue.filter((queued) => queued !== record)
+        this.finish(record, { ok: false, error: null, stopped: true, restarted: false })
+        return
+      }
+      // Python checks for an interrupt between bytecodes. If it is stuck in
+      // native code or waiting on a download, a second Stop replaces the worker.
+      if (this.canInterrupt && this.interruptView && !record.interruptRequested) {
+        record.interruptRequested = true
+        Atomics.store(this.interruptView, 0, 2)
+        // The flag cannot stop Pyodide's package loader; the worker cancels a
+        // run that is still loading packages itself.
+        this.worker.postMessage({ type: 'cancel', runId: record.id })
+        return
+      }
+      this.restart()
+    }
+
+    finish(record, result) {
+      if (record.finished) return
+      record.finished = true
+      if (this.active === record) this.active = null
+      const full = { ...result, elapsedMs: record.startedAt === null ? 0 : this.now() - record.startedAt }
+      record.handlers.onDone?.(full)
+      record.resolve(full)
+    }
+  }
+
+  qpyodide.PyodideEngine = PyodideEngine
+})()

@@ -1,0 +1,74 @@
+---
+title: E2E core
+format: html
+engine: markdown
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+1 + 1
+```
+
+```{pyodide-python}
+import time
+for i in range(4):
+    print(i)
+    time.sleep(1)
+```
+
+```{pyodide-python}
+class X:
+    def _repr_html_(self):
+        return "<b class='x'>x</b>"
+
+print("before")
+display(X())
+print("after")
+```
+
+```{pyodide-python}
+import pandas as pd
+pd.DataFrame({"a": [1, 2], "b": [3, 4]})
+```
+
+```{pyodide-python}
+import matplotlib.pyplot as plt
+plt.plot([1, 2, 3])
+```
+
+```{pyodide-python}
+#| fig-width: 4
+#| fig-height: 3
+#| dpi: 50
+import matplotlib.pyplot as plt
+plt.plot([3, 2, 1])
+```
+
+```{pyodide-python}
+def f():
+    1/0
+f()
+```
+
+```{pyodide-python}
+input()
+```
+
+```{pyodide-python}
+import time
+print("start")
+begin = time.time()
+while time.time() - begin < 4:
+    pass
+print("end")
+```
+
+```{pyodide-python}
+import time
+print("partial", end="")
+begin = time.time()
+while time.time() - begin < 4:
+    pass
+print(" done")
+```

@@ -1,0 +1,196 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import { loadWorkerScript } from '../../_harness/load-globals.js'
+
+describe('worker source', () => {
+  let ctx
+  let posts
+  let t
+  let buf
+
+  beforeEach(() => {
+    posts = []
+    t = 0
+    ctx = loadWorkerScript('qpyodide-worker.js', {
+      postMessage: (message) => posts.push(message),
+      performance: { now: () => t },
+    })
+    buf = new ctx.qpyodideWorker.StreamBuffer((message) => posts.push(message), () => t)
+    buf.runId = 7
+  })
+
+  it('registers onmessage synchronously', () => {
+    expect(typeof ctx.onmessage).toBe('function')
+  })
+
+  // Synchronous Python code never yields to the worker's event loop, so no
+  // timer can flush between a print and the end of a long computation.
+  it('posts a write at once when nothing was posted in the last 50 ms', () => {
+    buf.write('stdout', 'start\n')
+    expect(posts).toEqual([{ type: 'stream', runId: 7, name: 'stdout', text: 'start\n' }])
+  })
+
+  it('posts a print that follows a long synchronous stretch at once', () => {
+    buf.write('stdout', 'step 0\n')
+    t += 1500
+    buf.write('stdout', 'step 1\n')
+    expect(posts.map((p) => p.text)).toEqual(['step 0\n', 'step 1\n'])
+  })
+
+  it('holds writes for 50 ms after a post and merges them', () => {
+    buf.write('stdout', 'a')
+    t += 10
+    buf.write('stdout', 'b')
+    buf.write('stdout', 'c')
+    expect(posts.map((p) => p.text)).toEqual(['a'])
+    buf.flush()
+    expect(posts).toEqual([
+      { type: 'stream', runId: 7, name: 'stdout', text: 'a' },
+      { type: 'stream', runId: 7, name: 'stdout', text: 'bc' },
+    ])
+  })
+
+  it('flushes when the stream name changes', () => {
+    buf.write('stdout', 'a')
+    t += 10
+    buf.write('stdout', 'b')
+    buf.write('stderr', 'c')
+    buf.flush()
+    expect(posts.map((p) => p.name)).toEqual(['stdout', 'stdout', 'stderr'])
+    expect(posts.map((p) => p.text)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('flushes once 50 ms have passed since the last post', () => {
+    buf.write('stdout', 'a')
+    t += 10
+    buf.write('stdout', 'b')
+    t += 40
+    buf.write('stdout', 'c')
+    expect(posts.map((p) => p.text)).toEqual(['a', 'bc'])
+  })
+
+  it('flushes at 65536 characters', () => {
+    buf.write('stdout', 'a')
+    buf.write('stdout', 'x'.repeat(65536))
+    expect(posts).toHaveLength(2)
+  })
+
+  it('flush with nothing buffered posts nothing', () => {
+    buf.flush()
+    expect(posts).toEqual([])
+  })
+
+  describe('runner', () => {
+    const INTERRUPTED = { name: 'KeyboardInterrupt', message: 'Execution interrupted.', traceback: '', interrupted: true }
+    let releasePackages
+    let packageOptions
+    let finishCode
+    let ran
+    let runner
+
+    beforeEach(() => {
+      ran = []
+      const pyodide = {
+        loadPackagesFromImports: (code, options) => {
+          packageOptions = options
+          return new Promise((resolve) => { releasePackages = resolve })
+        },
+      }
+      const runtime = {
+        run: {
+          callKwargs: (code) => {
+            ran.push(code)
+            return new Promise((resolve) => { finishCode = resolve })
+          },
+        },
+      }
+      runner = ctx.qpyodideWorker.createRunner({ pyodide, runtime, post: (message) => posts.push(message), buffer: buf })
+    })
+
+    const dones = () => posts.filter((message) => message.type === 'done')
+    const turn = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+    // Pyodide's package loader catches the KeyboardInterrupt the interrupt
+    // flag raises and carries on, so the flag alone cannot stop this phase.
+    it('cancelling while packages load reports the run interrupted at once and skips its code', async () => {
+      const finished = runner.run({ runId: 3, code: 'import matplotlib' })
+      runner.cancel(3)
+      expect(dones()).toEqual([{ type: 'done', runId: 3, error: INTERRUPTED }])
+      releasePackages()
+      await finished
+      expect(ran).toEqual([])
+      expect(dones()).toHaveLength(1)
+    })
+
+    // The interrupted loader prints a traceback after the run is over.
+    it('text left over from a cancelled run never reaches the next run', async () => {
+      const cancelled = runner.run({ runId: 3, code: 'import sympy' })
+      runner.cancel(3)
+      buf.write('stderr', 'Traceback')
+      buf.write('stderr', ' KeyboardInterrupt')
+      releasePackages()
+      await cancelled
+      const next = runner.run({ runId: 4, code: 'x + 1' })
+      releasePackages()
+      await turn()
+      finishCode(undefined)
+      await next
+      const streams = posts.filter((message) => message.type === 'stream')
+      expect(streams.map((message) => message.runId)).toEqual([3, 3])
+    })
+
+    it('cancel is ignored once the code runs: the interrupt flag stops Python there', async () => {
+      const finished = runner.run({ runId: 3, code: 'x = 1' })
+      releasePackages()
+      await turn()
+      expect(ran).toEqual(['x = 1'])
+      runner.cancel(3)
+      expect(dones()).toEqual([])
+      finishCode(undefined)
+      await finished
+      expect(dones()).toEqual([{ type: 'done', runId: 3, error: null }])
+    })
+
+    it('posts packages as they start loading and loaded once they have', async () => {
+      const finished = runner.run({ runId: 3, code: 'import numpy' })
+      packageOptions.messageCallback('Loading numpy, openblas')
+      expect(posts).toEqual([{ type: 'packages', runId: 3, names: ['numpy', 'openblas'] }])
+      releasePackages()
+      await turn()
+      expect(posts.at(-1)).toEqual({ type: 'loaded', runId: 3 })
+      finishCode(undefined)
+      await finished
+    })
+
+    it('posts no loaded message when the cell imports nothing new', async () => {
+      const finished = runner.run({ runId: 3, code: 'x = 1' })
+      releasePackages()
+      await turn()
+      finishCode(undefined)
+      await finished
+      expect(posts.map((message) => message.type)).toEqual(['done'])
+    })
+
+    it('cancel for a different run is ignored', async () => {
+      const finished = runner.run({ runId: 3, code: 'x = 1' })
+      runner.cancel(2)
+      releasePackages()
+      await turn()
+      finishCode(undefined)
+      await finished
+      expect(dones()).toEqual([{ type: 'done', runId: 3, error: null }])
+    })
+  })
+
+  // Pyodide 0.26+ turns a JS null into `jsnull`, not None, and matplotlib
+  // then rejects it as a figure size. undefined becomes None.
+  it('passes unset figure options to Python as undefined', () => {
+    const kwargs = ctx.qpyodideWorker.runKwargs({
+      label: 'cell-1', warning: true, figWidth: null, figHeight: 4, dpi: null, pixelRatio: 2,
+    })
+    expect(Object.keys(kwargs)).toEqual(['label', 'warning', 'fig_width', 'fig_height', 'dpi', 'pixel_ratio'])
+    expect(kwargs.fig_width).toBeUndefined()
+    expect(kwargs.dpi).toBeUndefined()
+    expect(kwargs.fig_height).toBe(4)
+    expect(kwargs.pixel_ratio).toBe(2)
+  })
+})

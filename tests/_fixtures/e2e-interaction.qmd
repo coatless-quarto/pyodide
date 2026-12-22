@@ -1,0 +1,55 @@
+---
+title: E2E interaction
+format:
+  html:
+    theme:
+      light: flatly
+      dark: darkly
+engine: markdown
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+#| context: setup
+s = 1
+```
+
+```{pyodide-python}
+import time
+start = time.time()
+while time.time() - start < 2:
+    pass
+print("busy done")
+```
+
+```{pyodide-python}
+while True:
+    pass
+```
+
+```{pyodide-python}
+x = 41
+```
+
+```{pyodide-python}
+x + 1
+```
+
+```{pyodide-python}
+s
+```
+
+```{pyodide-python}
+for i in range(200000):
+    print(i)
+```
+
+```{pyodide-python}
+1 + 1
+```
+
+```{pyodide-python}
+import sympy
+print("sympy loaded")
+```

@@ -1,0 +1,381 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import { loadBrowserScripts } from '../../_harness/load-globals.js'
+
+describe('output renderer', () => {
+  let ctx
+  let q
+  let c
+  let r
+  let frames
+  let opts
+  const schedule = (fn) => frames.push(fn)
+
+  const make = (options = {}, extra = {}) => {
+    opts = { label: 'cell-1', results: 'markup', output: 'true', message: 'true', comment: '', ...options }
+    r = new q.OutputRenderer(c, opts, { schedule, loadMarked: async () => ({ parse: (s) => `<p>${s}</p>` }), ...extra })
+    return r
+  }
+
+  beforeEach(() => {
+    frames = []
+    ctx = loadBrowserScripts(['qpyodide-output.js'], { bodyHtml: '<div id="out"></div>', runScripts: 'dangerously' })
+    q = ctx.qpyodide
+    c = ctx.document.getElementById('out')
+    make()
+  })
+
+  it('picks the richest mime', () => {
+    expect(q.pickMime({ 'text/plain': 'a', 'image/png': 'b' })).toBe('image/png')
+    expect(q.pickMime({ 'text/plain': 'a', 'text/html': 'b' })).toBe('text/html')
+    expect(q.pickMime({ 'text/plain': 'a', 'text/markdown': 'b', 'text/latex': 'c' })).toBe('text/markdown')
+    expect(q.pickMime({ 'application/x-unknown': 'a' })).toBe(null)
+    expect(q.pickMime({})).toBe(null)
+  })
+
+  it('escapes stdout', () => {
+    r.stream('stdout', '<b>x</b>')
+    r.flush()
+    expect(c.querySelector('b')).toBe(null)
+    expect(c.textContent).toBe('<b>x</b>')
+  })
+
+  it('waits for the scheduled frame', () => {
+    r.stream('stdout', 'a')
+    expect(c.textContent).toBe('')
+    frames.shift()()
+    expect(c.textContent).toBe('a')
+  })
+
+  it('schedules one frame for many chunks', () => {
+    r.stream('stdout', 'a')
+    r.stream('stdout', 'b')
+    expect(frames).toHaveLength(1)
+  })
+
+  it('merges same-stream chunks into one pre', () => {
+    r.stream('stdout', 'a')
+    r.flush()
+    r.stream('stdout', 'b')
+    r.flush()
+    expect(c.querySelectorAll('pre')).toHaveLength(1)
+    expect(c.textContent).toBe('ab')
+  })
+
+  it('keeps stdout, stderr, stdout as three blocks in order', () => {
+    r.stream('stdout', 'a')
+    r.stream('stderr', 'b')
+    r.stream('stdout', 'c')
+    r.flush()
+    expect([...c.children].map((e) => e.className)).toEqual([
+      'qpyodide-output-stdout', 'qpyodide-output-stderr', 'qpyodide-output-stdout',
+    ])
+    expect([...c.children].map((e) => e.textContent)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('truncates beyond maxLines', () => {
+    make({}, { maxLines: 3 })
+    r.stream('stdout', '1\n2\n3\n4\n5\n')
+    r.flush()
+    expect(c.querySelector('.qpyodide-output-stdout').textContent).toBe('1\n2\n3\n')
+    expect(c.querySelector('.qpyodide-output-truncated').textContent).toBe('Output truncated: 2 more lines not shown.')
+  })
+
+  it('keeps counting dropped lines across later chunks', () => {
+    make({}, { maxLines: 1 })
+    r.stream('stdout', 'a\nb\n')
+    r.flush()
+    r.stream('stderr', 'c\nd\n')
+    r.flush()
+    expect(c.querySelectorAll('.qpyodide-output-truncated')).toHaveLength(1)
+    expect(c.querySelector('.qpyodide-output-truncated').textContent).toBe('Output truncated: 3 more lines not shown.')
+    expect(c.querySelector('.qpyodide-output-stderr')).toBe(null)
+  })
+
+  it('truncates a long plain-text value by lines', async () => {
+    make({}, { maxLines: 2 })
+    await r.display({ 'text/plain': 'a\nb\nc\nd' }, {})
+    expect(c.querySelector('.qpyodide-output-text').textContent).toBe('a\nb\n')
+    expect(c.querySelector('.qpyodide-output-truncated').textContent).toBe('Output truncated: 2 more lines not shown.')
+  })
+
+  it('truncates a long single-line value by characters', async () => {
+    make({}, { maxChars: 5 })
+    await r.display({ 'text/plain': 'x'.repeat(1005) }, {})
+    expect(c.querySelector('.qpyodide-output-text').textContent).toBe('xxxxx')
+    expect(c.querySelector('.qpyodide-output-truncated').textContent).toBe('Output truncated: 1,000 more characters not shown.')
+  })
+
+  it('stops adding displays after maxDisplays and counts the rest', async () => {
+    make({}, { maxDisplays: 2 })
+    for (let i = 0; i < 5; i++) await r.display({ 'text/plain': String(i) }, {})
+    expect([...c.querySelectorAll('.qpyodide-output-text')].map((e) => e.textContent)).toEqual(['0', '1'])
+    expect(c.querySelectorAll('.qpyodide-output-truncated')).toHaveLength(1)
+    expect(c.querySelector('.qpyodide-output-truncated').textContent).toBe('Output truncated: 3 more outputs not shown.')
+    r.clear()
+    await r.display({ 'text/plain': 'again' }, {})
+    expect(c.textContent).toBe('again')
+  })
+
+  it('truncates beyond maxChars', () => {
+    make({}, { maxChars: 4 })
+    r.stream('stdout', 'abcdef\ngh\n')
+    r.flush()
+    expect(c.querySelector('.qpyodide-output-stdout').textContent).toBe('abcd')
+    expect(c.querySelector('.qpyodide-output-truncated').textContent).toBe('Output truncated: 2 more lines not shown.')
+  })
+
+  it('prefixes stdout lines with comment, across chunks', () => {
+    make({ comment: '## ' })
+    r.stream('stdout', 'a\nb')
+    r.stream('stdout', 'c\n')
+    r.flush()
+    expect(c.textContent).toBe('## a\n## bc\n')
+  })
+
+  it('does not prefix stderr with comment', () => {
+    make({ comment: '## ' })
+    r.stream('stderr', 'w\n')
+    r.flush()
+    expect(c.textContent).toBe('w\n')
+  })
+
+  it('hides stderr when message is false', () => {
+    make({ message: 'false' })
+    r.stream('stderr', 'warn')
+    r.stream('stdout', 'ok')
+    r.flush()
+    expect(c.textContent).toBe('ok')
+  })
+
+  it('hides streams and displays but not errors when results is hide', async () => {
+    make({ results: 'hide' })
+    r.stream('stdout', 'a')
+    r.flush()
+    await r.display({ 'text/plain': '2' }, {})
+    r.error({ name: 'ValueError', message: 'bad', traceback: 'Traceback\nValueError: bad', interrupted: false })
+    expect(c.querySelector('.qpyodide-output-stdout')).toBe(null)
+    expect(c.querySelector('.qpyodide-output-text')).toBe(null)
+    expect(c.querySelector('.qpyodide-output-error').textContent).toContain('ValueError: bad')
+  })
+
+  it('hides streams and displays when output is false', async () => {
+    make({ output: 'false' })
+    r.stream('stdout', 'a')
+    r.flush()
+    await r.display({ 'text/plain': '2' }, {})
+    expect(c.children).toHaveLength(0)
+  })
+
+  it('renders stdout as HTML when results is asis', () => {
+    make({ results: 'asis' })
+    r.stream('stdout', '<i>x')
+    r.stream('stdout', '</i>')
+    r.flush()
+    expect(c.querySelector('.qpyodide-output-asis i').textContent).toBe('x')
+  })
+
+  it('shows plain text displays escaped in a pre', async () => {
+    await r.display({ 'text/plain': '<b>2</b>' }, {})
+    expect(c.querySelector('pre.qpyodide-output-text').textContent).toBe('<b>2</b>')
+    expect(c.querySelector('b')).toBe(null)
+  })
+
+  it('flushes pending stream text before a display so order is kept', async () => {
+    r.stream('stdout', 'before')
+    await r.display({ 'text/plain': 'value' }, {})
+    r.stream('stdout', 'after')
+    r.flush()
+    expect([...c.children].map((e) => e.textContent)).toEqual(['before', 'value', 'after'])
+  })
+
+  it('runs html scripts in order', async () => {
+    await r.display({ 'text/html': '<div id="h"></div><script>window.o=[1]</script><script>window.o.push(2)</script>' }, {})
+    expect(ctx.window.o).toEqual([1, 2])
+    expect(c.querySelector('.qpyodide-output-html #h')).not.toBe(null)
+  })
+
+  it('waits for an external script to load or fail before running the next', async () => {
+    // jsdom fetches nothing, so play the browser: fail each external script
+    // on the next task, and record whether the inline one ran before that.
+    const order = []
+    new ctx.MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.tagName === 'SCRIPT' && node.hasAttribute('src')) {
+            setTimeout(() => {
+              if (!node.isConnected) return
+              order.push(`failed, after=${ctx.window.after}`)
+              node.dispatchEvent(new ctx.Event('error'))
+            }, 5)
+          }
+        }
+      }
+    }).observe(c, { childList: true, subtree: true })
+    await r.display({
+      'text/html': '<script src="https://example.invalid/missing.js"></script><script>window.after = true</script>',
+    }, {})
+    expect(order).toEqual(['failed, after=undefined'])
+    expect(ctx.window.after).toBe(true)
+  })
+
+  it('hides define.amd while scripts run and restores it', async () => {
+    const amd = {}
+    ctx.window.eval('window.define = function () {}')
+    ctx.window.define.amd = amd
+    await r.display({ 'text/html': '<script>window.seen = typeof define.amd</script>' }, {})
+    expect(ctx.window.seen).toBe('undefined')
+    expect(ctx.window.define.amd).toBe(amd)
+  })
+
+  it('clearing output mid-load stops its scripts and restores define.amd', async () => {
+    // jsdom never loads the external script, like a slow CDN; the reader
+    // re-runs the cell before it arrives.
+    const amd = {}
+    ctx.window.eval('window.define = function () {}')
+    ctx.window.define.amd = amd
+    const shown = r.display({
+      'text/html': '<script src="https://example.invalid/slow.js"></script><script>window.ranAfterClear = true</script>',
+    }, {})
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(ctx.window.define.amd).toBe(undefined)
+    r.clear()
+    await Promise.race([shown, new Promise((resolve) => setTimeout(resolve, 200))])
+    expect(ctx.window.define.amd).toBe(amd)
+    expect(ctx.window.ranAfterClear).toBe(undefined)
+  })
+
+  it('shows png in a figure with logical width and a download button', async () => {
+    await r.display({ 'image/png': 'AAAA' }, { width: 320, height: 240 })
+    const img = c.querySelector('figure.qpyodide-figure img')
+    expect(img.getAttribute('src')).toBe('data:image/png;base64,AAAA')
+    expect(img.style.width).toBe('320px')
+    const button = c.querySelector('.qpyodide-figure-download')
+    expect(button.getAttribute('aria-label')).toBe('Download image')
+    expect(button.tagName).toBe('BUTTON')
+  })
+
+  it('downloads the image as <label>-<index>.<ext>', async () => {
+    await r.display({ 'image/png': 'AAAA' }, {})
+    await r.display({ 'image/jpeg': 'BBBB' }, {})
+    const clicked = []
+    ctx.HTMLAnchorElement.prototype.click = function () {
+      clicked.push([this.download, this.getAttribute('href')])
+    }
+    c.querySelectorAll('.qpyodide-figure-download').forEach((button) => button.click())
+    expect(clicked).toEqual([
+      ['cell-1-1.png', 'data:image/png;base64,AAAA'],
+      ['cell-1-2.jpg', 'data:image/jpeg;base64,BBBB'],
+    ])
+  })
+
+  it('out-width overrides the logical width', async () => {
+    make({ 'out-width': '50%', 'out-height': '200px' })
+    await r.display({ 'image/png': 'AAAA' }, { width: 320, height: 240 })
+    const img = c.querySelector('img')
+    expect(img.style.width).toBe('50%')
+    expect(img.style.height).toBe('200px')
+  })
+
+  it('adds fig-cap as figcaption', async () => {
+    make({ 'fig-cap': 'A <plot>' })
+    await r.display({ 'image/png': 'AAAA' }, {})
+    expect(c.querySelector('figure figcaption').textContent).toBe('A <plot>')
+    expect(c.querySelector('img').getAttribute('alt')).toBe('A <plot>')
+  })
+
+  it('uses fig-alt for the alt text, keeping fig-cap as the caption', async () => {
+    make({ 'fig-cap': 'Squares', 'fig-alt': 'Bars rising from left to right' })
+    await r.display({ 'image/png': 'AAAA' }, {})
+    expect(c.querySelector('img').getAttribute('alt')).toBe('Bars rising from left to right')
+    expect(c.querySelector('figure figcaption').textContent).toBe('Squares')
+  })
+
+  it('shows svg as a base64 data url, including non-ASCII text', async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><text>π → ✓</text></svg>'
+    await r.display({ 'image/svg+xml': svg }, {})
+    const src = c.querySelector('img').getAttribute('src')
+    expect(src.startsWith('data:image/svg+xml;base64,')).toBe(true)
+    const decoded = Buffer.from(src.slice('data:image/svg+xml;base64,'.length), 'base64').toString('utf8')
+    expect(decoded).toBe(svg)
+  })
+
+  it('renders markdown with loadMarked', async () => {
+    await r.display({ 'text/markdown': '**b**', 'text/plain': 'x' }, {})
+    expect(c.querySelector('.qpyodide-output-markdown p').textContent).toBe('**b**')
+  })
+
+  it('falls back to the markdown source when marked cannot load', async () => {
+    make({}, { loadMarked: () => Promise.reject(new Error('offline')) })
+    await r.display({ 'text/markdown': '**b**' }, {})
+    expect(c.querySelector('.qpyodide-output-markdown').textContent).toBe('**b**')
+  })
+
+  it('typesets latex when MathJax exists, else shows text', async () => {
+    await r.display({ 'text/latex': '$x^2$' }, {})
+    expect(c.querySelector('.qpyodide-output-latex').textContent).toBe('$x^2$')
+    const typeset = []
+    ctx.MathJax = { typesetPromise: async (elements) => { typeset.push(...elements) } }
+    await r.display({ 'text/latex': '$y$' }, {})
+    expect(typeset).toEqual([c.querySelectorAll('.qpyodide-output-latex')[1]])
+  })
+
+  it('hands MathJax the TeX delimiters it reads by default', async () => {
+    // MathJax's default inline delimiter is \\( \\), not $, and Quarto loads it
+    // with no configuration; IPython's Latex() output usually uses $.
+    const seen = []
+    ctx.MathJax = { typesetPromise: async (elements) => { seen.push(...elements.map((e) => e.textContent)) } }
+    await r.display({ 'text/latex': '$a$ and $$b$$, \\$5 and \\(c\\)' }, {})
+    expect(seen).toEqual(['\\(a\\) and \\[b\\], \\$5 and \\(c\\)'])
+  })
+
+  it('renders an error traceback in a pre', () => {
+    r.error({ name: 'ZeroDivisionError', message: 'division by zero', traceback: 'Traceback (most recent call last):\nZeroDivisionError: division by zero', interrupted: false })
+    const box = c.querySelector('.qpyodide-output-error')
+    expect(box.querySelector('pre').textContent).toBe('Traceback (most recent call last):\nZeroDivisionError: division by zero')
+  })
+
+  it('renders an error without a traceback as name and message', () => {
+    r.error({ name: 'Error', message: 'worker crashed', traceback: '', interrupted: false })
+    expect(c.querySelector('.qpyodide-output-error').textContent).toBe('worker crashed')
+  })
+
+  it('renders a startup error as Python couldn\'t start', () => {
+    r.error({ name: 'StartupError', message: 'Failed to fetch', traceback: '', interrupted: false })
+    expect(c.querySelector('.qpyodide-output-error').textContent).toBe("Python couldn't start: Failed to fetch")
+  })
+
+  it('renders an interrupted error as the short line only', () => {
+    r.error({ name: 'KeyboardInterrupt', message: 'Execution interrupted.', traceback: '', interrupted: true })
+    expect(c.querySelector('.qpyodide-output-error').textContent).toBe('Execution interrupted.')
+  })
+
+  it('flushes pending stream text before an error', () => {
+    r.stream('stdout', 'partial')
+    r.error({ name: 'E', message: 'm', traceback: 'tb', interrupted: false })
+    expect([...c.children].map((e) => e.className)).toEqual(['qpyodide-output-stdout', 'qpyodide-output-error'])
+  })
+
+  it('notice adds a status line', () => {
+    r.notice('Stopped.')
+    expect(c.querySelector('.qpyodide-output-notice').textContent).toBe('Stopped.')
+  })
+
+  it('clear empties the container and resets truncation', () => {
+    make({}, { maxLines: 1 })
+    r.stream('stdout', 'a\nb\n')
+    r.flush()
+    r.clear()
+    expect(c.children).toHaveLength(0)
+    r.stream('stdout', 'c\n')
+    r.flush()
+    expect(c.textContent).toBe('c\n')
+    expect(c.querySelector('.qpyodide-output-truncated')).toBe(null)
+  })
+
+  it('clear drops stream text still waiting for a frame', () => {
+    r.stream('stdout', 'stale')
+    r.clear()
+    frames.forEach((fn) => fn())
+    expect(c.textContent).toBe('')
+  })
+})

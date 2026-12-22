@@ -27,9 +27,10 @@ After the installation process is finished, the extension will be readily availa
 
 ## Usage
 
-For each document, place the `pyodide` filter in the document's header:
+For each document, place the `pyodide` filter in the document's header. `engine: markdown` stops Quarto from starting Jupyter to render the page, since the Python cells run in the reader's browser:
 
 ```yaml
+engine: markdown
 filters:
   - pyodide
 ```
@@ -40,6 +41,7 @@ Then, place the Python code for `Pyodide` in a code block marked with `{pyodide-
 ---
 title: Pyodide in Quarto HTML Documents
 format: html
+engine: markdown
 filters:
   - pyodide
 ---
@@ -57,6 +59,8 @@ print('Blastoff!')
 ````
 
 The rendered document can be viewed online [here](https://quarto.thecoatlessprofessor.com/pyodide/examples/readme).
+
+Python runs in a Web Worker, so the page keeps scrolling and responding while Pyodide loads and while a cell runs. Each cell has Run Code and Stop buttons and shows tables, figures and interactive altair, plotly and bokeh charts. Editors follow Quarto's dark mode. The [cell options](https://quarto.thecoatlessprofessor.com/pyodide/qpyodide-cell-options.html) and [document options](https://quarto.thecoatlessprofessor.com/pyodide/qpyodide-document-options.html) pages list what you can configure.
 
 For help setting up other use cases, please see our [Templates](https://quarto.thecoatlessprofessor.com/pyodide/qpyodide-deployment-templates.html) collection.
 

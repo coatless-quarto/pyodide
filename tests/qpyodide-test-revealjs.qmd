@@ -1,0 +1,35 @@
+---
+title: "Test: Slides"
+format: revealjs
+filters:
+  - pyodide
+---
+
+## What to look for
+
+The cells on the next slides have editors sized to their code, with text at
+half the slide's font size. Output scrolls inside the slide instead of running
+off it. The "View Python history" and "Restart Python" items are in the slide
+menu (press `m`, then Tools).
+
+## A cell on slide 2
+
+```{pyodide-python}
+values = [1, 2, 3]
+sum(values)
+```
+
+## A figure on slide 3
+
+```{pyodide-python}
+import matplotlib.pyplot as plt
+
+plt.plot([1, 4, 2, 3])
+```
+
+## Long output on slide 4
+
+```{pyodide-python}
+for i in range(100):
+    print(f"line {i}")
+```
