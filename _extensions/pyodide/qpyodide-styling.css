@@ -665,6 +665,13 @@ body:is(.quarto-dark, .qpyodide-dark) {
   border-bottom: 1px solid var(--qpyodide-border);
 }
 
+.qpyodide-dialog h2 small {
+  margin-left: 0.35rem;
+  color: var(--qpyodide-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
 .qpyodide-dialog-actions {
   display: flex;
   justify-content: flex-end;
@@ -702,13 +709,22 @@ body:is(.quarto-dark, .qpyodide-dark) {
 
 .qpyodide-history-run header {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  padding: 0.3rem 0.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.15rem 0.25rem 0.15rem 0.75rem;
   font-size: 0.85rem;
   background-color: var(--qpyodide-toolbar-bg);
   border-bottom: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-history-run header :is(.qpyodide-run-number, .qpyodide-cell-status) {
+  flex: none;
+  margin-left: 0;
+}
+
+.qpyodide-history-context {
+  font-family: inherit;
+  font-size: inherit;
 }
 
 .qpyodide-history-label {
@@ -716,10 +732,50 @@ body:is(.quarto-dark, .qpyodide-dark) {
   overflow-wrap: anywhere;
 }
 
-.qpyodide-history-run time {
+.qpyodide-history-label a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--qpyodide-button-border);
+  text-underline-offset: 0.2em;
+}
+
+.qpyodide-history-label a:hover {
+  text-decoration-color: currentColor;
+}
+
+.qpyodide-history-list time {
   flex: none;
   color: var(--qpyodide-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.qpyodide-history-run time {
+  margin-left: auto;
+}
+
+/* Runs after this line could not use anything from before it. */
+.qpyodide-history-restart {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--qpyodide-muted);
+  font-size: 0.85rem;
+}
+
+.qpyodide-history-restart::before,
+.qpyodide-history-restart::after {
+  flex: 1;
+  border-top: 1px solid var(--qpyodide-border);
+  content: "";
+}
+
+.qpyodide-history-restart::before {
+  margin-right: 0.4rem;
+}
+
+.qpyodide-history-restart::after {
+  margin-left: 0.4rem;
 }
 
 .qpyodide-history-run pre {

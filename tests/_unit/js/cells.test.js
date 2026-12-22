@@ -364,7 +364,9 @@ describe('cells', () => {
     expect(q.history.entries).toHaveLength(0)
     engine.calls[0].handlers.onStart()
     expect(q.history.entries).toHaveLength(1)
-    expect(q.history.entries[0]).toMatchObject({ label: 'demo', code: '1 + 1' })
+    expect(q.history.entries[0]).toMatchObject({ label: 'demo', code: '1 + 1', number: 1, context: 'interactive', target: 'qpyodide-interactive-area-3', result: null })
+    finish(engine.calls[0], OK)
+    expect(q.history.entries[0].result).toMatchObject({ elapsedMs: OK.elapsedMs })
   })
 
   it('renders stream and display output and an error', async () => {

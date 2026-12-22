@@ -103,6 +103,7 @@
     })
     engine.on('restarting', () => {
       generation += 1
+      qpyodide.history.restarted()
       progress('Restarting Python…')
       panel.restarting()
     })

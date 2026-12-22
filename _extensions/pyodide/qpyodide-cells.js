@@ -38,6 +38,21 @@
     return { text: `Installing ${listNames(shown)}`, detail }
   }
 
+  /** How a run ended, as cells and the history say it. */
+  qpyodide.describeResult = function describeResult({ stopped, error, elapsedMs }) {
+    if (stopped) return { phase: 'stopped', text: 'Stopped' }
+    if (error) return { phase: 'error', text: 'Error', iconClass: 'fa-solid fa-xmark' }
+    return { phase: 'done', text: qpyodide.formatDuration(elapsedMs), iconClass: 'fa-solid fa-check', hiddenPrefix: 'Done in ' }
+  }
+
+  qpyodide.fillStatus = function fillStatus(node, { text, iconClass, hiddenPrefix, title = '' }) {
+    node.replaceChildren()
+    if (iconClass) node.append(icon(iconClass))
+    if (hiddenPrefix) node.append(element('span', { className: 'qpyodide-visually-hidden', text: hiddenPrefix }))
+    node.append(text)
+    node.title = title
+  }
+
   /** The options the engine's run() takes, from a cell's string options. */
   qpyodide.runOptionsFor = function runOptionsFor(options) {
     const number = (value) => {
@@ -186,6 +201,8 @@
       this.options = options
       this.engine = engine
       this.pending = null
+      // Which run on the page was this cell's last, for cells readers run.
+      this.number = null
     }
 
     get label() {
@@ -209,14 +226,19 @@
         this.renderer.clear()
       }
 
+      let entry = null
       const handlers = {
         onQueued: (ahead) => hooks.onQueued?.(ahead),
         onPackages: (names, wanted) => hooks.onPackages?.(names, wanted),
         onLoaded: () => hooks.onLoaded?.(),
         onStart: () => {
           clear()
-          qpyodide.history?.log(this.label, code)
           hooks.onStart?.()
+          entry = qpyodide.history?.log(this.label, code, {
+            number: this.number,
+            context: this.options.context,
+            target: this.element?.id,
+          })
           onStart?.()
         },
         onInput: (prompt, reply) => hooks.onInput?.(prompt, reply),
@@ -231,6 +253,7 @@
           this.renderer.endInput()
           if (result.error) this.renderer.error(result.error)
           if (result.restarted) this.renderer.notice(qpyodide.RESTART_NOTICE)
+          if (entry) qpyodide.history.finish(entry, result)
           hooks.onDone?.(result)
         },
       }
@@ -349,6 +372,7 @@
 
     /** Number the cell's last run, as Jupyter does. */
     showNumber(count) {
+      this.number = count
       this.runNumber.title = count ? `Run ${count} since Python started` : ''
       this.runNumber.replaceChildren(...(count
         ? [element('span', { className: 'qpyodide-visually-hidden', text: 'Run ' }), `[${count}]`]
@@ -386,12 +410,8 @@
     }
 
     /** The short note next to Copy: how the last run went. */
-    setStatus(text, { iconClass, hiddenPrefix, title = '' } = {}) {
-      this.status.replaceChildren()
-      if (iconClass) this.status.append(icon(iconClass))
-      if (hiddenPrefix) this.status.append(element('span', { className: 'qpyodide-visually-hidden', text: hiddenPrefix }))
-      this.status.append(text)
-      this.status.title = title
+    setStatus(text) {
+      qpyodide.fillStatus(this.status, { text })
     }
 
     /** What the line under the code says. */
@@ -514,19 +534,13 @@
       }, { front, onStart })
     }
 
-    showResult({ stopped, error, restarted, elapsedMs, installMs = 0 }) {
-      const title = installMs ? `Installing packages took another ${qpyodide.formatDuration(installMs)}` : ''
-      if (stopped) {
-        const skipped = this.phase === 'queued' && !error && !restarted
-        this.setStatus(skipped ? 'Not run' : 'Stopped')
-        this.setPhase(skipped ? 'skipped' : 'stopped')
-      } else if (error) {
-        this.setStatus('Error', { iconClass: 'fa-solid fa-xmark', title })
-        this.setPhase('error')
-      } else {
-        this.setStatus(qpyodide.formatDuration(elapsedMs), { iconClass: 'fa-solid fa-check', hiddenPrefix: 'Done in ', title })
-        this.setPhase('done')
-      }
+    showResult(result) {
+      const { stopped, error, restarted, installMs = 0 } = result
+      const skipped = stopped && this.phase === 'queued' && !error && !restarted
+      const outcome = skipped ? { phase: 'skipped', text: 'Not run' } : qpyodide.describeResult(result)
+      const title = installMs && !stopped ? `Installing packages took another ${qpyodide.formatDuration(installMs)}` : ''
+      qpyodide.fillStatus(this.status, { ...outcome, title })
+      this.setPhase(outcome.phase)
     }
 
     stop() {
