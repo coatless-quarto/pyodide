@@ -78,5 +78,17 @@ export async function countFrames(page) {
 
 export const frames = (page) => page.evaluate(() => ({ count: globalThis.__qpyodideFrames, at: performance.now() }))
 
+export const frameRate = (before, after) => (after.count - before.count) / ((after.at - before.at) / 1000)
+
+/**
+ * The page's frame rate with nothing running. It varies widely between
+ * machines and with their load, so compare a busy page against this.
+ */
+export async function idleFrameRate(page) {
+  const before = await frames(page)
+  await page.waitForTimeout(2000)
+  return frameRate(before, await frames(page))
+}
+
 /** The current code of the cell with this id, from its editor if it has one. */
 export const cellCode = (page, id) => page.evaluate((cellId) => globalThis.qpyodide.page.cells.find((c) => c.id === cellId).code, id)

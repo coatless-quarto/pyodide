@@ -55,7 +55,7 @@ tap.eq(utils.removeEmptyLinesUntilContent({ "", "  " }), {}, "removeEmptyLines: 
 -- buildDefaultCellOptions
 local defaults = utils.buildDefaultCellOptions(false)
 tap.eq(defaults, {
-  ["context"] = "interactive", ["autorun"] = "", ["read-only"] = "false", ["label"] = "",
+  ["context"] = "interactive", ["autorun"] = "", ["read-only"] = "false", ["save-edits"] = "true", ["label"] = "",
   ["classes"] = "", ["results"] = "markup", ["output"] = "true", ["warning"] = "true",
   ["message"] = "true", ["comment"] = "", ["fig-width"] = "", ["fig-height"] = "", ["dpi"] = "",
   ["fig-cap"] = "", ["out-width"] = "", ["out-height"] = "", ["editor-font-scale"] = "1",

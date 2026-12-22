@@ -86,10 +86,11 @@ describe('cells', () => {
       value: { writeText: async (text) => { clipboard.push(text) } },
     })
     q = ctx.qpyodide
-    q.createEditor = async (container, { code, onRunAll }) => {
+    q.createEditor = async (container, { code, onRunAll, onChange }) => {
       const editor = {
         value: code,
         onRunAll,
+        onChange,
         getValue() { return this.value },
         setValue(value) { this.value = value },
       }
@@ -434,5 +435,68 @@ describe('cells', () => {
     await vi.advanceTimersByTimeAsync(1)
     expect(copy.querySelector('.fa-check')).toBe(null)
     expect(copy.querySelector('.fa-copy')).not.toBe(null)
+  })
+
+  describe('saved edits', () => {
+    const KEY = 'quarto-pyodide:/docs/page.html:unnamed-chunk-1'
+    const stored = () => ctx.localStorage.getItem(KEY)
+    const save = (code, original = '1 + 1') => ctx.localStorage.setItem(KEY, JSON.stringify({ original, code }))
+
+    it('saves an edit and restores it in the editor, the placeholder and runs', async () => {
+      const first = interactive()
+      await first.ensureEditor()
+      editors[0][1].onChange('2 + 2')
+      expect(JSON.parse(stored())).toEqual({ original: '1 + 1', code: '2 + 2' })
+
+      const again = interactive()
+      expect(again.element.querySelector('.qpyodide-editor-placeholder').textContent).toBe('2 + 2')
+      expect(again.element.querySelector('.qpyodide-cell-status').textContent).toBe('Showing your saved edits')
+      again.run()
+      expect(engine.calls.at(-1).code).toBe('2 + 2')
+      await again.ensureEditor()
+      expect(editors[1][1].getValue()).toBe('2 + 2')
+    })
+
+    it('ignores edits made to code the author has since changed', () => {
+      save('2 + 2', 'old code')
+      const cell = interactive()
+      expect(cell.code).toBe('1 + 1')
+      expect(cell.element.querySelector('.qpyodide-cell-status').textContent).toBe('')
+    })
+
+    it('Reset brings back the original and forgets the edit, before the editor exists too', () => {
+      save('2 + 2')
+      const cell = interactive()
+      cell.element.querySelector('.qpyodide-button-reset').click()
+      expect(cell.code).toBe('1 + 1')
+      expect(cell.element.querySelector('.qpyodide-editor-placeholder').textContent).toBe('1 + 1')
+      expect(cell.element.querySelector('.qpyodide-cell-status').textContent).toBe('')
+      expect(stored()).toBe(null)
+    })
+
+    it('keeps nothing once the code is back to the original', async () => {
+      const cell = interactive()
+      await cell.ensureEditor()
+      editors[0][1].onChange('2')
+      editors[0][1].onChange('1 + 1')
+      expect(stored()).toBe(null)
+    })
+
+    it.each([{ 'save-edits': 'false' }, { 'read-only': 'true' }])('neither saves nor restores with %o', async (options) => {
+      save('2 + 2')
+      const cell = interactive(options)
+      expect(cell.code).toBe('1 + 1')
+      await cell.ensureEditor()
+      editors[0][1].onChange('3')
+      expect(JSON.parse(stored()).code).toBe('2 + 2')
+    })
+
+    it('still works when the browser blocks storage', async () => {
+      Object.defineProperty(ctx, 'localStorage', { configurable: true, get() { throw new Error('blocked') } })
+      const cell = interactive()
+      await cell.ensureEditor()
+      expect(() => editors[0][1].onChange('3')).not.toThrow()
+      expect(() => cell.reset()).not.toThrow()
+    })
   })
 })

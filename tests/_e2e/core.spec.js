@@ -68,7 +68,7 @@ test.describe('core cells', () => {
     await expect(cellOutput(page, 4).locator('.qpyodide-output-html table.dataframe')).toHaveCount(1)
   })
 
-  test('shows a matplotlib figure without plt.show() and no stderr', async ({ page }) => {
+  test('shows a matplotlib figure without plt.show() and no stderr', { tag: '@firefox' }, async ({ page }) => {
     test.setTimeout(HEAVY_TEST)
     await page.goto(fixture.url)
     await runCell(page, 5, { timeout: HEAVY_CELL })

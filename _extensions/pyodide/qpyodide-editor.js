@@ -46,7 +46,7 @@
   }
 
   /** Create the Monaco editor for one cell inside `container`. */
-  qpyodide.createEditor = async function createEditor(container, { code, options, onRunAll, onRunSelection }) {
+  qpyodide.createEditor = async function createEditor(container, { code, options, onRunAll, onRunSelection, onChange }) {
     const monaco = await qpyodide.loadMonaco()
     const editor = monaco.editor.create(container, {
       value: code,
@@ -65,6 +65,8 @@
 
     // Windows line endings would reach Python as `\r\n`.
     editor.getModel().setEOL(monaco.editor.EndOfLineSequence.LF)
+
+    editor.onDidChangeModelContent(() => onChange?.(editor.getValue()))
 
     // Grow with the code, up to editor-max-height. The extra 2 px keeps a
     // vertical scroll bar from appearing.

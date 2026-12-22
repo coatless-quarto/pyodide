@@ -33,6 +33,7 @@ class FakeEditor {
   setPosition(position) { this.position = position }
   executeEdits(source, edits) { this.edits.push(...edits) }
   addCommand(keybinding, handler) { this.commands.set(keybinding, handler) }
+  onDidChangeModelContent(handler) { this.changeHandler = handler }
   onDidFocusEditorText(handler) { this.focusHandlers.push(handler) }
   onDidContentSizeChange(handler) { this.sizeHandlers.push(handler) }
   getContentHeight() { return this.contentHeight }
