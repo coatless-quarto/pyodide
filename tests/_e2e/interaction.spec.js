@@ -135,6 +135,17 @@ test.describe('plain page', () => {
     await expect(cellOutput(page, PLAIN)).toHaveText('2')
   })
 
+  test('the Python links fit on a page without a table of contents', async ({ page }) => {
+    await page.goto(fixture.url)
+    for (const width of [1280, 800]) {
+      await page.setViewportSize({ width, height: 700 })
+      const lines = await page.locator('#qpyodide-history-link').evaluate((link) =>
+        [...link.getClientRects()].map((line) => Math.round(line.right)))
+      expect(lines.length, `lines at ${width}px`).toBe(1)
+      expect(lines[0]).toBeLessThanOrEqual(width)
+    }
+  })
+
   test('Stop ends a cell that is waiting for input', async ({ page }) => {
     await page.goto(fixture.url)
     await waitReady(page)

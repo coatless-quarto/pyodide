@@ -272,6 +272,11 @@ local function ensurePyodideSetup()
     quarto.doc.include_text("in-header", wrap(readTemplateFile(file), "module"))
   end
 
+  -- Quarto leaves almost no right margin on a page with nothing to put there,
+  -- and it can't know about the Python links. Ask for the usual margin before
+  -- the page is first drawn, so the text doesn't move.
+  quarto.doc.include_text("before-body", '<script>document.body.classList.remove("fullcontent")</script>')
+
   quarto.doc.include_file("before-body", "qpyodide-monaco-editor-init.html")
 
   quarto.doc.include_text("after-body", wrap(readTemplateFile("qpyodide-startup.js"), "module"))

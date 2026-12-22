@@ -41,6 +41,8 @@
     sidebar.style.maxHeight = 'calc(0px + 100vh)'
     const content = document.getElementById('quarto-document-content')
     if (content) {
+      // A full-width page would run its text underneath the links.
+      if (content.classList.contains('column-page')) content.classList.replace('column-page', 'column-page-left')
       content.before(sidebar)
     } else {
       document.body.appendChild(sidebar)
