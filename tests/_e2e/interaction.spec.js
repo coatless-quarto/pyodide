@@ -235,6 +235,24 @@ test.describe('plain page', () => {
   })
 })
 
+test.describe('a dark page with another extension that has its own editor', () => {
+  const fixture = useFixture('e2e-shared-page')
+
+  test('shows both editors, in the dark theme, and runs Python', async ({ page }) => {
+    const errors = []
+    page.on('pageerror', (error) => errors.push(String(error)))
+    await page.goto(fixture.url)
+    await expect(page.locator('#other-editor .view-line')).toHaveText('x <- 1')
+    await expect(editorOf(page, 1)).toHaveClass(/vs-dark/)
+    await expect(page.locator('#other-editor .monaco-editor')).toHaveClass(/vs-dark/)
+    await waitReady(page)
+    await runCell(page, 1)
+    await expect(cellOutput(page, 1)).toHaveText('2')
+    await expect(cellOutput(page, 1).locator('pre, code').first()).toHaveCSS('color', 'rgb(238, 238, 238)')
+    expect(errors).toEqual([])
+  })
+})
+
 test.describe('the whole page', () => {
   const fixture = useFixture('e2e-run-all')
   const FIRST = 2

@@ -1,0 +1,30 @@
+---
+title: E2E shared page
+format:
+  html:
+    theme: darkly
+engine: markdown
+filters:
+  - pyodide
+include-before-body:
+  text: |
+    <!-- What quarto-webr puts on a page to load its own editor. -->
+    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.47.0/min/vs/loader.js"></script>
+    <script type="module">
+      require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.47.0/min/vs' } })
+    </script>
+include-after-body:
+  text: |
+    <script type="module">
+      require(['vs/editor/editor.main'], () => {
+        monaco.editor.create(document.getElementById('other-editor'), { value: 'x <- 1', language: 'r', theme: 'vs-light' })
+      })
+    </script>
+---
+
+::: {#other-editor style="height: 3rem"}
+:::
+
+```{pyodide-python}
+1 + 1
+```

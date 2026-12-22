@@ -163,7 +163,9 @@ describe('the Python panel', () => {
     panel.ready('3.14.2')
     expect(headline()).toBe('Ready')
     expect($('#qpyodide-page-status').dataset.phase).toBe('ready')
-    expect(text('#qpyodide-page-status .qpyodide-page-time')).toBe('Python 3.14.2')
+    // The version is there for whoever looks for it, but takes no room.
+    expect(text('#qpyodide-page-status .qpyodide-page-time')).toBe('')
+    expect($('#qpyodide-page-status .qpyodide-page-headline').title).toBe('Python 3.14.2')
     expect(text('#qpyodide-float summary')).toBe('Python is ready')
     panel.fatal('blocked')
     expect(detail()).toBe('blocked')

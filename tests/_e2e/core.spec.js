@@ -8,7 +8,7 @@ test.describe('core cells', () => {
     await page.goto(fixture.url)
     await waitReady(page)
     await expect(statusText(page)).toHaveText('Ready')
-    await expect(page.locator('#qpyodide-page-status .qpyodide-page-time')).toHaveText('Python 3.14.2')
+    await expect(page.locator('#qpyodide-page-status .qpyodide-page-time')).toHaveText('')
     await runCell(page, 1)
     await expect(cellOutput(page, 1)).toHaveText('2')
     await expect(cellStatus(page, 1)).toHaveText(/^Done in (\d+ ms|\d+\.\d s)$/)

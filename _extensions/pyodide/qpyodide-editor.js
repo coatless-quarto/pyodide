@@ -56,7 +56,14 @@
 
   let monacoPromise = null
 
-  async function fetchMonaco() {
+  /**
+   * Whether something else on the page, such as quarto-webr, has set up Monaco.
+   * A page can only have one, so theirs has to do: pointing the loader at
+   * another version while theirs loads breaks the editors of both.
+   */
+  const hasMonacoLoader = () => Boolean(globalThis.require?.getConfig?.()?.paths?.vs)
+
+  async function fetchMonacoLoader() {
     const loader = Object.assign(document.createElement('script'), { src: `${MONACO}/loader.js` })
     const ready = arrived(loader).then(() => qpyodide.noticeAmdLoader?.())
     document.head.append(loader)
@@ -64,8 +71,17 @@
     const styled = qpyodide.loadStylesheet(`${MONACO}/editor/editor.main.css`).catch((error) => console.warn(`quarto-pyodide: ${error.message}`))
     await Promise.all([ready, styled])
     require.config({ paths: { vs: MONACO } })
+  }
+
+  async function fetchMonaco() {
+    if (!hasMonacoLoader()) await fetchMonacoLoader()
     return new Promise((resolve, reject) => {
-      require(['vs/editor/editor.main'], () => resolve(globalThis.monaco), reject)
+      require(['vs/editor/editor.main'], () => {
+        const { monaco } = globalThis
+        // All editors share one theme, so one made elsewhere can change ours.
+        monaco.editor.onDidCreateEditor?.(() => monaco.editor.setTheme(qpyodide.monacoTheme()))
+        resolve(monaco)
+      }, reject)
     })
   }
 

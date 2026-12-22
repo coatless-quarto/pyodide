@@ -131,9 +131,10 @@
       this.root.append(this.status, bar)
     }
 
-    render({ phase, headline, cell, time = '', detail = '', busy }) {
+    render({ phase, headline, title = '', cell, time = '', detail = '', busy }) {
       this.status.dataset.phase = phase
       this.headline.textContent = headline
+      this.headline.title = title
       if (cell) this.headline.href = `#${cell.element.id}`
       else this.headline.removeAttribute('href')
       this.time.textContent = time
@@ -304,7 +305,7 @@
       if (!cell) {
         const waiting = busy ? `${plural(pending.length, 'cell')} waiting` : ''
         if (this.message) return { phase: 'starting', headline: this.message, detail: waiting, busy }
-        return { phase: 'ready', headline: 'Ready', time: `Python ${this.version}`, detail: waiting || this.idleNote(), busy }
+        return { phase: 'ready', headline: 'Ready', title: `Python ${this.version}`, detail: waiting || this.idleNote(), busy }
       }
       const others = pending.length - 1
       const waiting = others ? `${plural(others, 'cell')} waiting` : ''
