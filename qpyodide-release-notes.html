@@ -389,15 +389,16 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <h2 class="anchored" data-anchor-id="features">Features</h2>
 <ul>
 <li>Python runs in a Web Worker. The page keeps scrolling and responding while Pyodide loads and while a cell runs. You can edit other cells in the meantime.</li>
-<li>Cells have a new look: the code, its output and what the cell is doing share one card. While a cell is busy, a line under the code says whether it is queued, installing packages, running or waiting for an answer, with a Stop button. Afterwards the cell shows how long your code took, leaving out installs, and a number such as <code>[3]</code> for the third run, as in Jupyter. On a cross-origin isolated page Stop interrupts Python and keeps your variables. Elsewhere it restarts Python and runs the setup cells again. See the <a href="./qpyodide-faq.html#what-does-the-stop-button-do">FAQ</a>.</li>
-<li>A Python panel in the page margin shows what Python is doing across the whole page. From there you can run every cell in order, stop them all, or restart Python. The table of contents marks the sections whose cells are running, queued, done or failed. On narrow screens the panel is behind a button in the corner, and in revealjs its controls are in the slide menu. The new <code>panel</code> document option moves it to the corner everywhere or leaves it out.</li>
+<li>Cells have a new look: the code, its output and what the cell is doing share one card. While a cell is busy, a line under the code says whether it is queued, installing packages, running or waiting for an answer, with a Stop button. Afterwards the cell shows a number next to Run, such as <code>[3]</code> for the third run as in Jupyter, and how long your code took, leaving out installs. Stop interrupts Python and keeps your variables. Where the browser doesn’t allow that, it restarts Python and runs the setup cells again. See the <a href="./qpyodide-faq.html#what-does-the-stop-button-do">FAQ</a>.</li>
+<li>A Python panel in the page margin shows what Python is doing across the whole page. From there you can run every cell in order, stop them all, or restart Python. The table of contents marks the sections whose cells are running, queued, done or failed. On narrow screens the panel is behind a button in the corner. In revealjs the slide menu has all of it: the marks are in its list of slides, and the status and controls are under Tools. The new <code>panel</code> document option moves it to the corner everywhere or leaves it out.</li>
 <li>Pages can use quarto-pyodide and <a href="https://github.com/coatless/quarto-webr">quarto-webr</a> together. The two share one code editor, whichever filter comes first.</li>
 <li>Pages whose only theme is dark get dark cells and readable output.</li>
 <li>Python’s status shows in the panel instead of under the page title. Pages without a panel, such as slides, keep the line under the title. Set <code>show-startup-message</code> to choose for yourself.</li>
+<li>The code of interactive cells is part of the page, so it shows in blog feeds, in the site search and in browsers without JavaScript.</li>
 <li>Pages show up sooner. The text no longer waits for the code editor and icons to arrive from other servers, and editors are built one at a time when the browser is idle.</li>
-<li>The last expression of a cell shows its richest representation: HTML, Markdown, LaTeX, SVG, PNG, JPEG or plain text. pandas DataFrames show as tables.</li>
+<li>The last expression of a cell shows its richest representation: HTML, Markdown, LaTeX, SVG, PNG, JPEG or plain text. pandas DataFrames show as tables. Long column names wrap so more columns fit, and a table that is still too wide fades at the edge and scrolls.</li>
 <li><code>display()</code> and <code>IPython.display</code> work. Their output keeps its place among printed lines.</li>
-<li>Charts from altair, plotly and bokeh render as interactive charts.</li>
+<li>Charts from altair, plotly and bokeh render as interactive charts. An altair chart fills the width of the output unless you give it a width.</li>
 <li>Tracebacks are trimmed to the frames from your own cell and name the cell’s label.</li>
 <li>A cell that imports packages for the first time names them while they install, as in “Installing matplotlib and 9 packages it needs”.</li>
 <li>Printed text appears while a cell runs, including a partial line from <code>print("Working...", end="")</code>.</li>
@@ -407,10 +408,11 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <li>New <code>version</code> document option to pick the Pyodide release. Quarto warns when the release, from <code>version</code> or named in <code>base-url</code>, is older than 0.27.</li>
 <li>New <code>cell-options</code> document option to set defaults for every cell in a document.</li>
 <li>New <code>show-header-message</code> document option. It adds a line under the page title saying whether Stop can interrupt Python.</li>
+<li>Stop keeps variables on hosts such as GitHub Pages too, without any setup. The first page with Python cells that a reader opens reloads once for this. The new <code>cross-origin-isolation</code> document option turns it off, or on for pages with embedded videos or comments.</li>
 <li>New <code>fig-alt</code> cell option for the alt text of figures.</li>
 <li>New editor cell options: <code>editor-font-scale</code>, <code>editor-max-height</code>, <code>editor-quick-suggestions</code>, <code>editor-word-wrap</code> and <code>editor-code-line-numbers</code>.</li>
 <li>Cells without a <code>label</code> are named <code>unnamed-chunk-1</code>, <code>unnamed-chunk-2</code> and so on, as in quarto-webr.</li>
-<li>“View Python history” lists every run with its time, label and highlighted code, and downloads the lot as a <code>.py</code> file.</li>
+<li>“View Python history” lists every run with its number, cell, result, time and highlighted code, and shows where Python restarted. It downloads the lot as a <code>.py</code> file that editors such as VS Code and Spyder split into cells.</li>
 <li>Editors follow Quarto’s light and dark mode toggle.</li>
 <li>Figures have a download button.</li>
 <li>Updated the version of Pyodide from 0.26.2 to 0.27.2 (<a href="https://github.com/coatless-quarto/pyodide/pull/26">#26</a>)</li>

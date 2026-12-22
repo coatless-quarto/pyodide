@@ -11,7 +11,7 @@
     "href": "posts/post-with-code/index.html",
     "title": "Post With Interactive Code",
     "section": "",
-    "text": "This is a post with interactive code on a Quarto Blog through the quarto-pyodide extension. The configuration setup for the quarto-pyodide extension is taken care of in the _quarto.yml file to avoid needing to re-specify options multiple times.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page."
+    "text": "This is a post with interactive code on a Quarto Blog through the quarto-pyodide extension. The configuration setup for the quarto-pyodide extension is taken care of in the _quarto.yml file to avoid needing to re-specify options multiple times.\nprint(\"Hello {quarto-pyodide} blog world!\")\nTo run the code on this page, open it in a browser with JavaScript."
   },
   {
     "objectID": "about.html",
