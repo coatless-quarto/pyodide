@@ -85,6 +85,44 @@
     lazyObserver.observe(target)
   }
 
+  const RESTORED_STATUS = 'Showing your saved edits'
+
+  /**
+   * Keeps a reader's edits to one cell in the browser, by page and label.
+   * The author's code is stored alongside: once it changes, the old edit no
+   * longer applies and is ignored. Browsers can block or fill up storage;
+   * the cell then works without saving.
+   */
+  class SavedEdit {
+    constructor(label, original, enabled) {
+      const page = location.pathname.replace(/\/index\.html$/, '/')
+      this.key = `quarto-pyodide:${page}:${label}`
+      this.original = original
+      this.enabled = enabled
+    }
+
+    load() {
+      if (!this.enabled) return null
+      try {
+        const saved = JSON.parse(localStorage.getItem(this.key))
+        return saved && saved.original === this.original && typeof saved.code === 'string' ? saved.code : null
+      } catch {
+        return null
+      }
+    }
+
+    save(code) {
+      if (!this.enabled) return
+      try {
+        // Running the last line adds an empty one below it; not an edit.
+        if (code.trimEnd() === this.original.trimEnd()) localStorage.removeItem(this.key)
+        else localStorage.setItem(this.key, JSON.stringify({ original: this.original, code }))
+      } catch {
+        // Not saved.
+      }
+    }
+  }
+
   /** What every kind of cell shares: options, an output area and a run helper. */
   class Cell {
     constructor({ id, code, options }, engine) {
@@ -139,7 +177,16 @@
       this.editor = null
       this.editorPromise = null
       this.ticker = null
+      this.savedEdit = new SavedEdit(
+        this.label,
+        this.originalCode,
+        this.options['save-edits'] !== 'false' && this.options['read-only'] !== 'true',
+      )
+      const restored = this.savedEdit.load()
+      // What the cell holds until its editor exists.
+      this.initialCode = restored ?? this.originalCode
       this.build()
+      if (restored !== null) this.setStatus(RESTORED_STATUS)
       whenNearViewport(this.editorArea, () => this.ensureEditor())
     }
 
@@ -184,7 +231,7 @@
       toolbar.append(left, right)
 
       this.editorArea = element('div', { id: `qpyodide-editor-${id}`, className: 'qpyodide-editor' })
-      this.editorPlaceholder = element('pre', { className: 'qpyodide-editor-placeholder', text: this.originalCode })
+      this.editorPlaceholder = element('pre', { className: 'qpyodide-editor-placeholder', text: this.initialCode })
       this.editorArea.appendChild(this.editorPlaceholder)
 
       this.output = element('div', {
@@ -202,8 +249,9 @@
       if (this.editorPromise) return this.editorPromise
       this.editorPromise = Promise.resolve()
         .then(() => qpyodide.createEditor(this.editorArea, {
-          code: this.originalCode,
+          code: this.initialCode,
           options: this.options,
+          onChange: (code) => this.savedEdit.save(code),
           onRunAll: (code) => this.run(code),
           onRunSelection: (code) => this.run(code),
         }))
@@ -213,7 +261,7 @@
           return editor
         })
         .catch((error) => {
-          // Without Monaco the cell still runs its original code.
+          // Without Monaco the cell still runs the code it shows.
           console.warn(`quarto-pyodide: the editor for ${this.label} could not be created.`, error)
           return null
         })
@@ -221,7 +269,7 @@
     }
 
     get code() {
-      return this.editor ? this.editor.getValue() : this.originalCode
+      return this.editor ? this.editor.getValue() : this.initialCode
     }
 
     setStatus(text) {
@@ -283,7 +331,11 @@
     }
 
     reset() {
+      this.initialCode = this.originalCode
+      this.editorPlaceholder.textContent = this.originalCode
       this.editor?.setValue(this.originalCode)
+      this.savedEdit.save(this.originalCode)
+      if (this.status.textContent === RESTORED_STATUS) this.setStatus('')
     }
 
     copy() {

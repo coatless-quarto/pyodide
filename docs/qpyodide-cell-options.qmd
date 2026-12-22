@@ -32,6 +32,7 @@ quarto-pyodide supports the options in the tables below. Other Quarto cell optio
 | `context` | `interactive` | `interactive` shows an editor with a Run Code button. `setup` runs when Python starts and shows nothing unless it fails. `output` runs when Python starts and shows only its output. |
 | `autorun` | `false` | Run an `interactive` cell when Python starts. Setup and output cells always run at startup. |
 | `read-only` | `false` | Stop readers from changing the code. They can still run and copy it. |
+| `save-edits` | `true` | Save a reader's edits in their browser and bring them back after a refresh. |
 | `label` | `unnamed-chunk-N` | The cell's name in tracebacks and in the Python history. |
 | `classes` | `""` | Space-separated classes added to the cell's container. |
 
@@ -134,6 +135,27 @@ print("Run me, but you can't edit me.")
 #| read-only: true
 print("Run me, but you can't edit me.")
 ```
+
+## `save-edits`
+
+A reader's edits to a cell are saved in their own browser as they type and come back when they return to the page. The Reset code button brings back your original. Change the code below, then refresh the page:
+
+```{pyodide-python}
+#| label: saved-edits-demo
+name = "world"
+print(f"Hello, {name}!")
+```
+
+Edits are stored by page and by the cell's `label`, so give a cell a label if you expect to add cells above it later. When you change a cell's code, readers see your new version instead of their old edit. Variables and output are not saved.
+
+To turn saving off for a cell:
+
+````md
+```{pyodide-python}
+#| save-edits: false
+print("Back to the original after a refresh.")
+```
+````
 
 ## `label`
 

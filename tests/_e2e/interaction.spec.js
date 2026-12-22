@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import {
-  useFixture, waitReady, runCell, cellOutput, cellStatus, statusText, countFrames, frames, cellCode,
+  useFixture, waitReady, runCell, cellOutput, cellStatus, statusText, countFrames, frames, frameRate, idleFrameRate, cellCode,
 } from './helpers.js'
 
 // Cells in e2e-interaction.qmd
@@ -25,6 +25,7 @@ test.describe('plain page', () => {
     await page.locator(`#qpyodide-interactive-area-${PLAIN}`).scrollIntoViewIfNeeded()
     await expect(editorOf(page, PLAIN)).toHaveCount(1)
 
+    const idle = await idleFrameRate(page)
     const before = await frames(page)
     await page.locator(`#qpyodide-button-run-${BUSY}`).click()
 
@@ -37,7 +38,7 @@ test.describe('plain page', () => {
 
     await expect(cellStatus(page, BUSY)).toHaveText(/^Done/)
     const after = await frames(page)
-    expect(after.count - before.count).toBeGreaterThanOrEqual(90)
+    expect(frameRate(before, after)).toBeGreaterThanOrEqual(idle / 2)
     await expect(cellOutput(page, BUSY)).toHaveText('busy done\n')
   })
 
@@ -45,16 +46,16 @@ test.describe('plain page', () => {
     await countFrames(page)
     await page.goto(fixture.url)
     await waitReady(page)
+    const idle = await idleFrameRate(page)
     const before = await frames(page)
     await runCell(page, FLOOD)
     const after = await frames(page)
-    const seconds = (after.at - before.at) / 1000
-    expect((after.count - before.count) / seconds).toBeGreaterThanOrEqual(30)
+    expect(frameRate(before, after)).toBeGreaterThanOrEqual(idle / 2)
     await expect(cellOutput(page, FLOOD).locator('.qpyodide-output-truncated')).toHaveText(/^Output truncated: \d+ more lines not shown\.$/)
     await expect(cellStatus(page, FLOOD)).toHaveText(/^Done/)
   })
 
-  test('Stop restarts Python on a plain page', async ({ page }) => {
+  test('Stop restarts Python on a plain page', { tag: '@firefox' }, async ({ page }) => {
     await page.goto(fixture.url)
     await waitReady(page)
     expect(await page.evaluate(() => globalThis.crossOriginIsolated)).toBe(false)
@@ -95,6 +96,25 @@ test.describe('plain page', () => {
     await page.locator('.quarto-color-scheme-toggle').first().click()
     await expect(page.locator('body')).toHaveClass(/quarto-dark/)
     await expect(editorOf(page, BUSY)).toHaveClass(/vs-dark/)
+  })
+
+  test('edits survive a reload until Reset', { tag: '@firefox' }, async ({ page }) => {
+    await page.goto(fixture.url)
+    await editorOf(page, PLAIN).locator('.view-line').first().click()
+    await page.keyboard.press('End')
+    await page.keyboard.type(' + 40')
+    await expect.poll(() => cellCode(page, PLAIN)).toBe('1 + 1 + 40')
+
+    await page.reload()
+    await expect(cellStatus(page, PLAIN)).toHaveText('Showing your saved edits')
+    await expect(editorOf(page, PLAIN)).toContainText('40')
+    await runCell(page, PLAIN)
+    await expect(cellOutput(page, PLAIN)).toHaveText('42')
+
+    await page.locator(`#qpyodide-button-reset-${PLAIN}`).click()
+    await page.reload()
+    await expect(editorOf(page, PLAIN)).toHaveCount(1)
+    expect(await cellCode(page, PLAIN)).toBe('1 + 1')
   })
 
   test('history lists runs and downloads a .py file', async ({ page }) => {

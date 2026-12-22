@@ -134,6 +134,7 @@ function M.buildDefaultCellOptions(isRevealJS)
     ["context"] = "interactive",
     ["autorun"] = "",
     ["read-only"] = "false",
+    ["save-edits"] = "true",
     ["label"] = "",
     ["classes"] = "",
     ["results"] = "markup",
