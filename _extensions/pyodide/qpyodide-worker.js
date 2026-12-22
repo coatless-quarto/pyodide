@@ -106,6 +106,9 @@ function createRunner({ pyodide, runtime, post, buffer }) {
       const { runId, code } = message
       const state = { runId, loading: true, cancelled: false }
       current = state
+      // Post anything a cancelled run left behind under its own id, which the
+      // page ignores, rather than as this run's output.
+      buffer.flush()
       buffer.runId = runId
       let error = null
       try {

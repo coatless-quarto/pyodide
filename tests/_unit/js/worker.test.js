@@ -121,6 +121,23 @@ describe('worker source', () => {
       expect(dones()).toHaveLength(1)
     })
 
+    // The interrupted loader prints a traceback after the run is over.
+    it('text left over from a cancelled run never reaches the next run', async () => {
+      const cancelled = runner.run({ runId: 3, code: 'import sympy' })
+      runner.cancel(3)
+      buf.write('stderr', 'Traceback')
+      buf.write('stderr', ' KeyboardInterrupt')
+      releasePackages()
+      await cancelled
+      const next = runner.run({ runId: 4, code: 'x + 1' })
+      releasePackages()
+      await turn()
+      finishCode(undefined)
+      await next
+      const streams = posts.filter((message) => message.type === 'stream')
+      expect(streams.map((message) => message.runId)).toEqual([3, 3])
+    })
+
     it('cancel is ignored once the code runs: the interrupt flag stops Python there', async () => {
       const finished = runner.run({ runId: 3, code: 'x = 1' })
       releasePackages()
