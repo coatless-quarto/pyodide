@@ -400,6 +400,15 @@ describe('output renderer', () => {
       expect(c.lastElementChild.textContent).toBe('after\n')
     })
 
+    it('has an Enter button and marks the answer apart from the question', () => {
+      r.input('Name? ', () => {})
+      const button = c.querySelector('form button')
+      expect(button.type).toBe('submit')
+      expect(button.textContent.trim()).toBe('Enter')
+      submit('Ada')
+      expect(c.querySelector('.qpyodide-output-input-answer').textContent).toBe('Ada')
+    })
+
     it('names the box when there is no prompt', () => {
       r.input('', () => {})
       expect(c.querySelector('input').getAttribute('aria-label')).toBe('Input for Python')

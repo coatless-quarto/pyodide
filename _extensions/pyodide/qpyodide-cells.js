@@ -276,8 +276,14 @@
       return this.editor ? this.editor.getValue() : this.initialCode
     }
 
-    setStatus(text) {
+    setStatus(text, { waiting = false } = {}) {
       this.status.textContent = text
+      this.status.classList.toggle('qpyodide-cell-status-waiting', waiting)
+    }
+
+    onScreen() {
+      const { top, bottom } = this.element.getBoundingClientRect()
+      return bottom > 0 && top < window.innerHeight
     }
 
     stopTicker() {
@@ -322,17 +328,20 @@
         },
         onInput: (prompt, reply) => {
           waiting = true
-          this.setStatus('Waiting for input')
+          this.setStatus('Waiting for input', { waiting: true })
           // Go to the box, unless the reader is busy elsewhere on the page or
           // did not start this run.
           const active = document.activeElement
           const focus = !startup && (!active || active.contains(this.element) || this.element.contains(active))
-          this.renderer.input(prompt, (text) => {
+          const line = this.renderer.input(prompt, (text) => {
             waiting = false
             this.setStatus('')
             if (started !== null) showElapsed()
             reply(text)
           }, { focus })
+          // The question can be below the fold, under a long cell. Slides stay
+          // put: scrolling inside one shifts the whole deck.
+          if (focus && this.onScreen() && !this.element.closest('.reveal')) line.scrollIntoView?.({ block: 'nearest' })
         },
         onDone: (result) => {
           this.stopTicker()
