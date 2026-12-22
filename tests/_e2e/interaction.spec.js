@@ -12,8 +12,20 @@ const SETUP_VALUE = 6
 const FLOOD = 7
 const PLAIN = 8
 const IMPORT_PACKAGE = 9
+const INPUT = 10
 
 const editorOf = (page, id) => page.locator(`#qpyodide-editor-${id} .monaco-editor`)
+
+/** Run the input() cell and press Stop at its second question. */
+async function stopWhileAsking(page) {
+  await page.locator(`#qpyodide-button-run-${INPUT}`).click()
+  await cellOutput(page, INPUT).getByLabel('Name?').fill('Ada')
+  await page.keyboard.press('Enter')
+  await expect(cellOutput(page, INPUT).getByLabel('Age?')).toBeFocused()
+  await page.locator(`#qpyodide-button-stop-${INPUT}`).click()
+  await expect(cellStatus(page, INPUT)).toHaveText('Stopped')
+  await expect(cellOutput(page, INPUT).locator('form')).toHaveCount(0)
+}
 
 test.describe('plain page', () => {
   const fixture = useFixture('e2e-interaction')
@@ -98,6 +110,31 @@ test.describe('plain page', () => {
     await expect(editorOf(page, BUSY)).toHaveClass(/vs-dark/)
   })
 
+  test('input() asks in the output and returns the answer', { tag: '@firefox' }, async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await page.locator(`#qpyodide-button-run-${INPUT}`).click()
+    await expect(cellOutput(page, INPUT).getByLabel('Name?')).toBeFocused()
+    await expect(cellStatus(page, INPUT)).toHaveText('Waiting for input')
+    await page.locator(`#qpyodide-button-run-${PLAIN}`).click()
+    await expect(cellStatus(page, PLAIN)).toHaveText('Queued')
+    await cellOutput(page, INPUT).getByLabel('Name?').fill('Ada')
+    await page.keyboard.press('Enter')
+    await cellOutput(page, INPUT).getByLabel('Age?').fill('36')
+    await page.keyboard.press('Enter')
+    await expect(cellStatus(page, INPUT)).toHaveText(/^Done/)
+    await expect(cellOutput(page, INPUT)).toHaveText('Name? AdaAge? 36Ada is 36\n')
+    await expect(cellOutput(page, PLAIN)).toHaveText('2')
+  })
+
+  test('Stop ends a cell that is waiting for input', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await stopWhileAsking(page)
+    await runCell(page, PLAIN)
+    await expect(cellOutput(page, PLAIN)).toHaveText('2')
+  })
+
   test('edits survive a reload until Reset', { tag: '@firefox' }, async ({ page }) => {
     await page.goto(fixture.url)
     await editorOf(page, PLAIN).locator('.view-line').first().click()
@@ -165,6 +202,16 @@ test.describe('cross-origin isolated page', () => {
     await expect(cellStatus(page, LOOP)).toHaveText('Stopped')
     await expect(cellOutput(page, LOOP).locator('.qpyodide-output-error')).toHaveText('Execution interrupted.')
     await expect(cellOutput(page, LOOP).locator('.qpyodide-output-notice')).toHaveCount(0)
+    await runCell(page, X_PLUS_1)
+    await expect(cellOutput(page, X_PLUS_1)).toHaveText('42')
+  })
+
+  test('Stop on an isolated page ends the wait for input and keeps variables', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await runCell(page, SET_X)
+    await stopWhileAsking(page)
+    await expect(cellOutput(page, INPUT).locator('.qpyodide-output-error')).toHaveText('Execution interrupted.')
     await runCell(page, X_PLUS_1)
     await expect(cellOutput(page, X_PLUS_1)).toHaveText('42')
   })

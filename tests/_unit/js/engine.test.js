@@ -392,4 +392,19 @@ describe('PyodideEngine', () => {
     ctx2.qpyodide.createBlobWorker('other')
     expect(made).toEqual(['blob:1', 'blob:1', 'blob:2'])
   })
+
+  it('routes an input request to its run and posts the reply while it is active', () => {
+    const engine = readyEngine()
+    const asked = []
+    const handle = engine.run('input()', { ...OPTIONS, input: true }, { onInput: (prompt, reply) => asked.push([prompt, reply]) })
+    expect(workers[0].runs()[0].input).toBe(true)
+    workers[0].emit({ type: 'input', runId: handle.id, prompt: 'Name? ' })
+    expect(asked[0][0]).toBe('Name? ')
+    asked[0][1]('Ada')
+    expect(workers[0].posted.at(-1)).toEqual({ type: 'input', runId: handle.id, text: 'Ada' })
+    workers[0].emit({ type: 'done', runId: handle.id, error: null })
+    const count = workers[0].posted.length
+    asked[0][1]('late')
+    expect(workers[0].posted).toHaveLength(count)
+  })
 })

@@ -7,6 +7,7 @@
 //   page -> worker  {type: "init", indexURL, homeDir, packages, runtimeSource, interruptBuffer}
 //                   {type: "run", runId, code, label, warning, figWidth, figHeight, dpi, pixelRatio}
 //                   {type: "cancel", runId}
+//                   {type: "input", runId, text}
 //   worker -> page  {type: "status", message}
 //                   {type: "ready", pyodideVersion, pythonVersion, failedPackages}
 //                   {type: "fatal", message}
@@ -14,6 +15,7 @@
 //                   {type: "display", runId, data, metadata}
 //                   {type: "packages", runId, names}
 //                   {type: "loaded", runId}
+//                   {type: "input", runId, prompt}
 //                   {type: "done", runId, error}
 //
 // The file is also evaluated as a classic script by the unit tests, so it
@@ -75,7 +77,7 @@ class StreamBuffer {
  * Pyodide converts undefined to None but null to `jsnull`, which Python code
  * comparing against None does not expect.
  */
-function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio }) {
+function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input }) {
   const value = (option) => (option === null ? undefined : option)
   return {
     label,
@@ -84,6 +86,7 @@ function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio }) {
     fig_height: value(figHeight),
     dpi: value(dpi),
     pixel_ratio: value(pixelRatio),
+    allow_input: input === true,
   }
 }
 
@@ -96,15 +99,16 @@ const INTERRUPTED = { name: 'KeyboardInterrupt', message: 'Execution interrupted
  * interrupt flag, which stops Python code. While Pyodide is still loading the
  * packages a cell imports, its loader catches that KeyboardInterrupt and
  * carries on, so Stop also sends `cancel`: during that phase the run reports
- * itself interrupted at once and its code never runs.
+ * itself interrupted at once and its code never runs. Python paused in
+ * input() does not see the flag either; `cancel` ends the wait.
  */
-function createRunner({ pyodide, runtime, post, buffer }) {
+function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {} }) {
   let current = null
 
   return {
     async run(message) {
       const { runId, code } = message
-      const state = { runId, loading: true, cancelled: false }
+      const state = { runId, loading: true, cancelled: false, answer: null }
       current = state
       // Post anything a cancelled run left behind under its own id, which the
       // page ignores, rather than as this run's output.
@@ -138,10 +142,36 @@ function createRunner({ pyodide, runtime, post, buffer }) {
 
     cancel(runId) {
       const state = current
-      if (!state || state.runId !== runId || !state.loading || state.cancelled) return
+      if (!state || state.runId !== runId || state.cancelled) return
+      if (state.answer) {
+        // The missing answer raises KeyboardInterrupt. The flag would raise a
+        // second one while the first is being handled.
+        clearInterrupt()
+        state.answer(undefined)
+        state.answer = null
+        return
+      }
+      if (!state.loading) return
       state.cancelled = true
       buffer.flush()
       post({ type: 'done', runId, error: INTERRUPTED })
+    },
+
+    /** Ask the page for a line of input: a promise of the text, or undefined after Stop. */
+    ask(prompt) {
+      const state = current
+      buffer.flush()
+      return new Promise((resolve) => {
+        state.answer = resolve
+        post({ type: 'input', runId: state.runId, prompt })
+      })
+    },
+
+    answer(runId, text) {
+      const state = current
+      if (!state || state.runId !== runId || !state.answer) return
+      state.answer(text)
+      state.answer = null
     },
   }
 }
@@ -190,6 +220,7 @@ async function installPackages(packages) {
 }
 
 async function init({ indexURL, homeDir, packages = [], runtimeSource, interruptBuffer }) {
+  let interruptView = null
   try {
     const { loadPyodide } = await import(indexURL + 'pyodide.mjs')
     pyodide = await loadPyodide({ indexURL, env: { HOME: homeDir } })
@@ -197,7 +228,8 @@ async function init({ indexURL, homeDir, packages = [], runtimeSource, interrupt
     pyodide.setStderr(streamWriter('stderr'))
     pyodide.setStdin({ error: true })
     if (interruptBuffer) {
-      pyodide.setInterruptBuffer(new Int32Array(interruptBuffer))
+      interruptView = new Int32Array(interruptBuffer)
+      pyodide.setInterruptBuffer(interruptView)
     }
 
     post({ type: 'status', message: 'Starting Python…' })
@@ -212,8 +244,11 @@ async function init({ indexURL, homeDir, packages = [], runtimeSource, interrupt
       buffer.flush()
       post({ ...JSON.parse(json), runId: buffer.runId })
     }
-    runtime.setup(emit, homeDir)
-    runner = createRunner({ pyodide, runtime, post, buffer })
+    runtime.setup(emit, homeDir, (prompt) => runner.ask(prompt))
+    const clearInterrupt = () => {
+      if (interruptView) Atomics.store(interruptView, 0, 0)
+    }
+    runner = createRunner({ pyodide, runtime, post, buffer, clearInterrupt })
 
     let failedPackages = []
     if (packages.length > 0) {
@@ -242,6 +277,9 @@ self.onmessage = (event) => {
   } else if (message.type === 'cancel') {
     // Handled at once, not queued: the run it names may be awaiting packages.
     runner?.cancel(message.runId)
+  } else if (message.type === 'input') {
+    // Also at once: the run is paused until this arrives.
+    runner?.answer(message.runId, message.text)
   } else if (message.type === 'run') {
     // Runs wait for startup and then go one at a time, in the order sent.
     const startup = ready ?? Promise.reject(new Error('Python has not been started.'))

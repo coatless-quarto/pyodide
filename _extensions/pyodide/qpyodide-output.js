@@ -217,6 +217,7 @@
       this.displays = 0
       this.droppedDisplays = 0
       this.displayNote = null
+      this.inputLine = null
       // Scripts still running from the previous output stop with it.
       this.scriptsAbort?.abort()
       this.scriptsAbort = new AbortController()
@@ -342,6 +343,48 @@
         text: value.slice(0, cut),
         note: `Output truncated: ${count.toLocaleString('en-US')} more ${plural} not shown.`,
       }
+    }
+
+    /**
+     * Show `prompt` with a text box. Enter calls `onAnswer` with the text and
+     * leaves prompt and answer in the output, as a terminal does.
+     */
+    input(prompt, onAnswer, { focus = false } = {}) {
+      this.flush()
+      this.current = null
+      this.endInput()
+      this.atLineStart = true
+      const line = this.append('div', 'qpyodide-output-input')
+      const form = document.createElement('form')
+      const label = document.createElement('label')
+      const box = document.createElement('input')
+      box.type = 'text'
+      box.id = `${this.container.id || 'qpyodide-output'}-input`
+      box.autocomplete = 'off'
+      box.spellcheck = false
+      box.setAttribute('autocapitalize', 'off')
+      if (!prompt.trim()) box.setAttribute('aria-label', 'Input for Python')
+      label.htmlFor = box.id
+      label.textContent = prompt
+      form.append(label, box)
+      form.addEventListener('submit', (event) => {
+        event.preventDefault()
+        const text = box.value
+        this.endInput(text)
+        onAnswer(text)
+      })
+      line.appendChild(form)
+      this.inputLine = { line, prompt }
+      if (focus) box.focus({ preventScroll: true })
+    }
+
+    /** Replace the text box, if there is one, with what was asked and answered. */
+    endInput(text = '') {
+      if (!this.inputLine) return
+      const { line, prompt } = this.inputLine
+      this.inputLine = null
+      if (this.hidden) line.remove()
+      else line.textContent = prompt + text
     }
 
     error(error) {

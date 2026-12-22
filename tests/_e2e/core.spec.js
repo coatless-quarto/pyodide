@@ -96,11 +96,10 @@ test.describe('core cells', () => {
     await expect(error).not.toContainText('_pyodide')
   })
 
-  test('input() explains itself', async ({ page }) => {
+  test('input() explains itself in a cell without an editor', async ({ page }) => {
     await page.goto(fixture.url)
-    await runCell(page, 8)
     await expect(cellOutput(page, 8).locator('.qpyodide-output-error'))
-      .toContainText("input() isn't available in quarto-pyodide cells. Assign the value in code instead.")
+      .toContainText("input() only works in interactive cells. Assign the value in code instead.")
   })
 
   test('does not download matplotlib until a cell plots', async ({ page }) => {

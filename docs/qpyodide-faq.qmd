@@ -114,6 +114,17 @@ On any other page Stop has no way to interrupt Python, so it restarts Python ins
 
 Turn on [`show-header-message`](qpyodide-document-options.qmd#show-header-message) to see which case applies to a page. Not every host lets you set response headers. `require-corp` also blocks content from other sites that doesn't opt in to being embedded, so check the rest of your site still loads after you add them. Pressing Stop on a cell that is only queued removes it from the queue in either case.
 
+### Can my code ask for input?
+
+Yes. `input()` shows its question and a text box in the cell's output. Python waits until you type an answer and press Enter:
+
+```{pyodide-python}
+name = input("What's your name? ")
+print(f"Hello there {name}")
+```
+
+Other cells wait too, so press Stop if you don't want to answer. `input()` only works in cells with an editor, because setup and output cells run on their own. It also needs a current version of Chrome, Edge, Firefox or Safari. An older browser shows an error that says so.
+
 ### Is my code still there after a refresh?
 
 Yes. Changes you make to a cell are saved in your browser and come back when you return to the page. They stay on that browser and device. Python itself starts fresh, so run your cells again to get the variables back. Press Reset code to return to the author's version. Authors can turn this off with the [`save-edits`](qpyodide-cell-options.qmd#save-edits) cell option.

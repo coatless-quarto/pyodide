@@ -346,20 +346,48 @@ class UnbufferedStdioTests(unittest.TestCase):
         self.assertIs(sys.__stdout__, sys.stdout)
 
 
-class InputGuardTests(unittest.TestCase):
+class InputTests(unittest.TestCase):
     def setUp(self):
-        self.original_input = builtins.input
+        self.saved = (builtins.input, rt._ask, rt._run_sync, rt._allow_input)
+        self.asked = []
+        rt.install_input(self.ask)
+        rt._run_sync = lambda answer: answer
+        rt._allow_input = True
+        self.answer = "Ada"
 
     def tearDown(self):
-        builtins.input = self.original_input
+        builtins.input, rt._ask, rt._run_sync, rt._allow_input = self.saved
 
-    def test_input_guard(self):
-        rt.install_input_guard()
-        with self.assertRaisesRegex(
-            RuntimeError,
-            r"^input\(\) isn't available in quarto-pyodide cells\. Assign the value in code instead\.$",
-        ):
+    def ask(self, prompt):
+        self.asked.append(prompt)
+        return self.answer
+
+    def test_input_returns_the_answer(self):
+        self.assertEqual(input("Name? "), "Ada")
+        self.assertEqual(input(), "Ada")
+        self.assertEqual(input(3), "Ada")
+        self.assertEqual(self.asked, ["Name? ", "", "3"])
+
+    def test_an_empty_answer_is_an_empty_string(self):
+        self.answer = ""
+        self.assertEqual(input(), "")
+
+    def test_stop_while_waiting_interrupts(self):
+        self.answer = None
+        with self.assertRaises(KeyboardInterrupt):
             input()
+
+    def test_cells_without_a_place_to_type_explain(self):
+        rt._allow_input = False
+        with self.assertRaisesRegex(RuntimeError, r"^input\(\) only works in interactive cells\."):
+            input()
+        self.assertEqual(self.asked, [])
+
+    def test_browsers_that_cannot_pause_python_explain(self):
+        rt._run_sync = None
+        with self.assertRaisesRegex(RuntimeError, r"^input\(\) needs a newer browser\."):
+            input()
+        self.assertEqual(self.asked, [])
 
 
 class HookTests(unittest.TestCase):

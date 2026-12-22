@@ -33,8 +33,11 @@ _RUN = {"pixel_ratio": 1.0, "dpi": None}
 BACKEND_DIR = "/tmp/qpyodide"
 BACKEND_MODULE = "_qpyodide_mpl_backend"
 
-INPUT_MESSAGE = (
-    "input() isn't available in quarto-pyodide cells. Assign the value in code instead."
+INPUT_CELL_MESSAGE = (
+    "input() only works in interactive cells. Assign the value in code instead."
+)
+INPUT_BROWSER_MESSAGE = (
+    "input() needs a newer browser. Update this one, or assign the value in code instead."
 )
 INTERRUPT_MESSAGE = "Execution interrupted."
 
@@ -67,6 +70,12 @@ def show(*args, **kwargs):
 """
 
 _emit = None
+# Whether the run in progress may call input().
+_allow_input = False
+# Asks the page a question; returns a promise of the answer.
+_ask = None
+# Pyodide's run_sync, or None when this browser cannot pause Python.
+_run_sync = None
 _pending_figure_override = None
 
 
@@ -446,20 +455,45 @@ def unbuffer_stdio():
         setattr(sys, f"__{name}__", unbuffered)
 
 
-def _input_unavailable(prompt="", /):
-    raise RuntimeError(INPUT_MESSAGE)
+def _find_run_sync():
+    """Pyodide's run_sync if Python can pause here, which takes a browser with
+    WebAssembly stack switching (JSPI)."""
+    try:
+        from pyodide.ffi import run_sync
+
+        try:
+            from pyodide.ffi import can_run_sync
+        except ImportError:
+            from pyodide.webloop import can_run_sync
+    except ImportError:
+        return None
+    return run_sync if can_run_sync() else None
 
 
-def install_input_guard():
-    """Make input() explain that cells cannot read from the keyboard."""
-    builtins.input = _input_unavailable
+def _input(prompt="", /):
+    """Pause Python and ask the reader in the cell's output."""
+    if not _allow_input:
+        raise RuntimeError(INPUT_CELL_MESSAGE)
+    if _run_sync is None:
+        raise RuntimeError(INPUT_BROWSER_MESSAGE)
+    answer = _run_sync(_ask(str(prompt)))
+    if answer is None:
+        raise KeyboardInterrupt
+    return answer
+
+
+def install_input(ask):
+    """Make input() ask on the page through `ask`."""
+    global _ask
+    _ask = ask
+    builtins.input = _input
 
 
 # --------------------------------------------------------------------------
 # Startup and evaluation
 
 
-def setup(emit, home_dir):
+def setup(emit, home_dir, ask=None):
     """Prepare the interpreter once, right after Pyodide loads."""
     set_emit(emit)
 
@@ -474,7 +508,7 @@ def setup(emit, home_dir):
 
     builtins.display = display
     unbuffer_stdio()
-    install_input_guard()
+    install_input(ask)
     _install_import_hooks()
 
     os.makedirs(home_dir, exist_ok=True)
@@ -501,11 +535,15 @@ async def run(
     fig_height=None,
     dpi=None,
     pixel_ratio=1.0,
+    allow_input=False,
 ):
     """Run one cell. Return None on success, or the error as a JSON string."""
     from pyodide.code import eval_code_async
 
+    global _run_sync, _allow_input
+    _run_sync = _find_run_sync()
     _RUN.update(pixel_ratio=pixel_ratio or 1.0, dpi=dpi)
+    _allow_input = bool(allow_input)
     register_source(code, label)
     restore_figures = _apply_figure_overrides(fig_width, fig_height, dpi)
     quiet = contextlib.nullcontext() if warning else warnings.catch_warnings()
@@ -532,3 +570,4 @@ async def run(
             pass
         restore_figures()
         _RUN.update(pixel_ratio=1.0, dpi=None)
+        _allow_input = False
