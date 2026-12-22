@@ -299,6 +299,34 @@ describe('createEditor', () => {
     expect([...calls[1]]).toEqual(['vs/editor/editor.main'])
   })
 
+  it('uses the editor another extension set up, since a page can only have one', async () => {
+    // quarto-webr loads its own version. Moving `vs` while that is under way
+    // left the page without any editors.
+    const calls = []
+    ctx.require = (deps, callback) => {
+      calls.push([...deps])
+      callback()
+    }
+    ctx.require.config = (config) => calls.push(config)
+    ctx.require.getConfig = () => ({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.47.0/min/vs' } })
+    expect(await q.loadMonaco()).toBe(monaco)
+    expect(downloads).toEqual([])
+    expect(calls).toEqual([['vs/editor/editor.main']])
+  })
+
+  it('keeps the theme when the other extension adds an editor of its own', async () => {
+    // Editors share one theme, and quarto-webr starts each of its own in light.
+    ctx.document.body.classList.add('quarto-dark')
+    let added
+    const themes = []
+    monaco.editor.onDidCreateEditor = (handler) => { added = handler }
+    monaco.editor.setTheme = (theme) => themes.push(theme)
+    ctx.require.getConfig = () => ({ paths: { vs: 'https://example.test/vs' } })
+    await q.loadMonaco()
+    added()
+    expect(themes).toEqual(['vs-dark'])
+  })
+
   it('our styles still win over the ones that arrive later', async () => {
     ctx.document.head.innerHTML = '<style id="qpyodide-styles"></style>'
     await q.loadStylesheet('https://example.test/late.css', { integrity: 'sha512-x', crossOrigin: 'anonymous' })
