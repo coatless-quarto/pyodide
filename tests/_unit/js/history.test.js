@@ -45,49 +45,6 @@ describe('python history', () => {
     expect(blobs[0].type).toBe('text/x-python')
   })
 
-  it('mountLinks adds both links to a new margin sidebar', () => {
-    const ctx = load()
-    ctx.qpyodide.history.mountLinks({ onRestart: () => {} })
-    const sidebar = ctx.document.getElementById('quarto-margin-sidebar')
-    expect(sidebar).not.toBe(null)
-    expect(sidebar.nextElementSibling.id).toBe('quarto-document-content')
-    const links = sidebar.querySelector('.quarto-code-links')
-    expect(links.querySelector('h2').textContent).toBe('Python')
-    expect(ctx.document.getElementById('qpyodide-history-link').textContent.trim()).toBe('View Python history')
-    expect(ctx.document.getElementById('qpyodide-restart-link').textContent.trim()).toBe('Restart Python')
-  })
-
-  // `page-layout: full` runs the text under the right margin when Quarto has
-  // nothing to put there.
-  it('mountLinks makes room for the links on a full-width page', () => {
-    const ctx = load(PAGE.replace('<main ', '<main class="content column-page" '))
-    ctx.qpyodide.history.mountLinks({ onRestart: () => {} })
-    expect(ctx.document.querySelector('main').className).toBe('content column-page-left')
-  })
-
-  it('mountLinks reuses an existing margin sidebar', () => {
-    const ctx = load('<div id="quarto-margin-sidebar"><nav id="TOC"></nav></div><main id="quarto-document-content"></main>')
-    ctx.qpyodide.history.mountLinks({ onRestart: () => {} })
-    expect(ctx.document.querySelectorAll('#quarto-margin-sidebar')).toHaveLength(1)
-    expect(ctx.document.querySelector('#quarto-margin-sidebar #TOC')).not.toBe(null)
-    expect(ctx.document.querySelector('#quarto-margin-sidebar #qpyodide-history-link')).not.toBe(null)
-  })
-
-  it('the restart link calls onRestart', () => {
-    const ctx = load()
-    let restarts = 0
-    ctx.qpyodide.history.mountLinks({ onRestart: () => { restarts += 1 } })
-    ctx.document.getElementById('qpyodide-restart-link').click()
-    expect(restarts).toBe(1)
-  })
-
-  it('the history link opens the dialog', () => {
-    const ctx = load()
-    ctx.qpyodide.history.mountLinks({ onRestart: () => {} })
-    ctx.document.getElementById('qpyodide-history-link').click()
-    expect(ctx.document.getElementById('qpyodide-history-dialog').open).toBe(true)
-  })
-
   it('the dialog shows the empty copy, then entries', () => {
     const ctx = load()
     const h = ctx.qpyodide.history
@@ -161,31 +118,5 @@ describe('python history', () => {
     const pre = ctx.qpyodide.history.openDialog().querySelector('pre')
     await new Promise((resolve) => setTimeout(resolve))
     expect(pre.textContent).toBe('x = 1')
-  })
-
-  it('in revealjs, adds both items to the tools menu once Reveal is ready', () => {
-    const ready = []
-    const ctx = load(
-      '<div class="reveal"><div class="slides"></div></div>' +
-        '<div data-panel="Custom0"><ul class="slide-menu-items"><li class="slide-tool-item" data-item="0"><a>Tool</a></li></ul></div>',
-      { Reveal: { isReady: () => false, on: (event, handler) => ready.push([event, handler]) } },
-    )
-    ctx.qpyodide.history.mountLinks({ onRestart: () => {} })
-    expect(ctx.document.querySelectorAll('.slide-menu-items li')).toHaveLength(1)
-    expect(ready.map(([event]) => event)).toEqual(['ready'])
-    ready[0][1]()
-    const items = [...ctx.document.querySelectorAll('.slide-menu-items li')]
-    expect(items.map((li) => li.dataset.item)).toEqual(['0', '1', '2'])
-    expect(items[1].querySelector('#qpyodide-history-link').textContent.trim()).toBe('View Python history')
-    expect(items[2].querySelector('#qpyodide-restart-link').textContent.trim()).toBe('Restart Python')
-    expect(ctx.document.getElementById('quarto-margin-sidebar')).toBe(null)
-  })
-
-  it('in revealjs without a tools menu, skips silently', () => {
-    const ctx = load('<div class="reveal"><div class="slides"></div></div>', {
-      Reveal: { isReady: () => true, on: () => {} },
-    })
-    expect(() => ctx.qpyodide.history.mountLinks({ onRestart: () => {} })).not.toThrow()
-    expect(ctx.document.getElementById('qpyodide-history-link')).toBe(null)
   })
 })

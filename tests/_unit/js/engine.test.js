@@ -135,6 +135,25 @@ describe('PyodideEngine', () => {
     expect(calls).toEqual(['start'])
   })
 
+  it('tells queued runs how many are ahead of them, each time that changes', () => {
+    const engine = readyEngine()
+    const heard = []
+    const run = (name, extra) => engine.run(name, OPTIONS, { onQueued: (ahead) => heard.push([name, ahead]) }, extra)
+    run('a')
+    const b = run('b')
+    run('c')
+    expect(heard).toEqual([['b', 1], ['c', 2]])
+    heard.length = 0
+    run('first', { front: true })
+    expect(heard).toEqual([['first', 1], ['b', 2], ['c', 3]])
+    heard.length = 0
+    b.stop()
+    expect(heard).toEqual([['c', 2]])
+    heard.length = 0
+    workers[0].emit({ type: 'done', runId: workers[0].runs()[0].runId, error: null })
+    expect(heard).toEqual([['c', 1]])
+  })
+
   it('runs one at a time in FIFO order', () => {
     const engine = readyEngine()
     const first = engine.run('a', OPTIONS)
@@ -242,6 +261,16 @@ describe('PyodideEngine', () => {
     expect(await handle.done).toMatchObject({ stopped: true, restarted: true })
   })
 
+  it('a restart counts runs from the start again', () => {
+    const engine = readyEngine()
+    expect(engine.runCount).toBe(0)
+    engine.runCount = 5
+    const seen = []
+    engine.on('restarting', () => seen.push(engine.runCount))
+    engine.restart()
+    expect(seen).toEqual([0])
+  })
+
   it('stop on a running run when not isolated terminates the worker, starts a new one and resolves {stopped: true, restarted: true}', async () => {
     const engine = readyEngine()
     const readies = []
@@ -335,6 +364,34 @@ describe('PyodideEngine', () => {
     t = 3500
     workers[0].emit({ type: 'done', runId: handle.id, error: null })
     expect((await handle.done).elapsedMs).toBe(2500)
+  })
+
+  it('elapsedMs leaves out installing packages and waiting for input', async () => {
+    const engine = readyEngine()
+    let reply = null
+    const handle = engine.run('x', { ...OPTIONS, input: true }, { onInput: (prompt, answer) => { reply = answer } })
+    const { runId } = workers[0].runs()[0]
+    t = 100
+    workers[0].emit({ type: 'packages', runId, names: ['numpy'], wanted: ['numpy'] })
+    t = 5100
+    workers[0].emit({ type: 'loaded', runId })
+    t = 5300
+    workers[0].emit({ type: 'input', runId, prompt: '' })
+    t = 9300
+    reply('hi')
+    t = 9400
+    workers[0].emit({ type: 'done', runId, error: null })
+    expect(await handle.done).toMatchObject({ elapsedMs: 400, installMs: 5000 })
+  })
+
+  it('a run stopped while installing counts only the install', async () => {
+    const engine = readyEngine()
+    const handle = engine.run('x', OPTIONS)
+    const { runId } = workers[0].runs()[0]
+    workers[0].emit({ type: 'packages', runId, names: ['numpy'], wanted: ['numpy'] })
+    t = 3000
+    handle.stop()
+    expect(await handle.done).toMatchObject({ stopped: true, elapsedMs: 0, installMs: 3000 })
   })
 
   it('onDone receives the same result the done promise resolves to', async () => {

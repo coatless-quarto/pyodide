@@ -1,8 +1,9 @@
 /* quarto-pyodide styles. Colours are custom properties so dark mode only has
-   to swap values; Quarto toggles `quarto-dark` on the body. */
+   to swap values; Quarto toggles `quarto-dark` on the body, and our script
+   adds `qpyodide-dark` to pages whose only theme is dark. */
 
 body {
-  --qpyodide-toolbar-bg: #eeeeee;
+  --qpyodide-toolbar-bg: #f6f7f8;
   --qpyodide-border: #dee2e6;
   --qpyodide-button-hover: #d9dce0;
   --qpyodide-text: #212529;
@@ -11,7 +12,9 @@ body {
   --qpyodide-error-bg: #fdecea;
   --qpyodide-error-border: #f1aeb5;
   --qpyodide-muted: #6c757d;
-  --qpyodide-run: #0d7a20;
+  --qpyodide-ready: #0d7a20;
+  --qpyodide-button-bg: #ffffff;
+  --qpyodide-button-border: #c9ced4;
   --qpyodide-stop: #b3261e;
   --qpyodide-highlight-line: rgba(255, 213, 79, 0.35);
   --qpyodide-placeholder-bg: rgba(250, 250, 250, 0.65);
@@ -26,7 +29,7 @@ body {
   --qpyodide-code-tag: #800000;
 }
 
-body.quarto-dark {
+body:is(.quarto-dark, .qpyodide-dark) {
   --qpyodide-toolbar-bg: #2b2f33;
   --qpyodide-border: #3d4247;
   --qpyodide-button-hover: #3d4247;
@@ -36,7 +39,9 @@ body.quarto-dark {
   --qpyodide-error-bg: #3b1d1d;
   --qpyodide-error-border: #7a2e2e;
   --qpyodide-muted: #adb5bd;
-  --qpyodide-run: #5cd17a;
+  --qpyodide-ready: #5cd17a;
+  --qpyodide-button-bg: #363b40;
+  --qpyodide-button-border: #545b62;
   --qpyodide-stop: #ff8a80;
   --qpyodide-highlight-line: rgba(255, 213, 79, 0.18);
   --qpyodide-placeholder-bg: rgba(255, 255, 255, 0.04);
@@ -56,8 +61,14 @@ body.quarto-dark {
 
 /* ------------------------------------------------------------------ cells */
 
+/* One card: the buttons, the code, what the cell is doing, and its output. */
 .qpyodide-interactive-area {
   margin: 1rem 0;
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  /* Links from the Python panel land below a fixed navbar. */
+  scroll-margin-top: 5rem;
 }
 
 .qpyodide-editor-toolbar {
@@ -67,11 +78,9 @@ body.quarto-dark {
   align-items: center;
   box-sizing: border-box;
   gap: 0.5rem;
-  padding: 0.2rem 0.5rem;
+  padding: 0.3rem 0.4rem;
   background-color: var(--qpyodide-toolbar-bg);
-  border: 1px solid var(--qpyodide-border);
-  border-bottom: none;
-  border-radius: 0.375rem 0.375rem 0 0;
+  border-bottom: 1px solid var(--qpyodide-border);
 }
 
 .qpyodide-editor-toolbar-left-buttons,
@@ -98,6 +107,12 @@ body.quarto-dark {
   transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out;
 }
 
+/* Room for the icon before its font has loaded. */
+.qpyodide-button i {
+  min-width: 0.85em;
+  min-height: 1em;
+}
+
 .qpyodide-button:hover {
   background-color: var(--qpyodide-button-hover);
   border-color: var(--qpyodide-border);
@@ -121,11 +136,24 @@ body.quarto-dark {
   display: none;
 }
 
-.qpyodide-icon-run-code {
-  color: var(--qpyodide-run);
+/* The buttons that do something to Python look pressable; the rest are quiet. */
+.qpyodide-button-run,
+.qpyodide-button-stop {
+  background-color: var(--qpyodide-button-bg);
+  border-color: var(--qpyodide-button-border);
 }
 
-.qpyodide-button-stop {
+.qpyodide-button-run:not(:disabled):hover,
+.qpyodide-button-stop:hover {
+  border-color: var(--qpyodide-muted);
+}
+
+.qpyodide-button-run i,
+.qpyodide-button-stop i {
+  font-size: 0.8em;
+}
+
+.qpyodide-button-stop i {
   color: var(--qpyodide-stop);
 }
 
@@ -134,32 +162,104 @@ body.quarto-dark {
   color: var(--qpyodide-muted);
 }
 
+/* Which run was the cell's last, counted across the page. */
+.qpyodide-run-number {
+  margin-left: 0.35rem;
+  color: var(--qpyodide-muted);
+  font-family: var(--bs-font-monospace, monospace);
+  font-size: 0.8rem;
+}
+
 .qpyodide-cell-status {
   color: var(--qpyodide-muted);
   font-size: 0.85rem;
-  margin-left: 0.25rem;
+  margin-right: 0.25rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
 }
 
-.qpyodide-cell-status-waiting {
-  color: var(--qpyodide-focus);
+.qpyodide-cell-status i {
+  margin-right: 0.35rem;
+}
+
+[data-phase="error"] .qpyodide-cell-status {
+  color: var(--qpyodide-stderr);
+}
+
+.qpyodide-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .qpyodide-editor {
-  border: 1px solid var(--qpyodide-border);
-  border-radius: 0 0 0.375rem 0.375rem;
   overflow: hidden;
+}
+
+.qpyodide-editor .monaco-editor {
+  --vscode-editorLineNumber-foreground: var(--qpyodide-muted);
+}
+
+/* What the cell is doing, between its code and its output. */
+.qpyodide-activity {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.85rem;
+  color: var(--qpyodide-text);
+  font-size: 0.875rem;
+  background-color: var(--qpyodide-input-bg);
+  border-top: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-activity[hidden] {
+  display: none;
+}
+
+.qpyodide-activity .qpyodide-icon-spinner {
+  flex: none;
+  color: var(--qpyodide-focus);
+}
+
+/* In line, but not working: a still ring. */
+[data-phase="queued"] .qpyodide-activity .qpyodide-icon-spinner,
+[data-phase="waiting"] .qpyodide-activity .qpyodide-icon-spinner {
+  animation: none;
+  border-right-color: currentColor;
+}
+
+.qpyodide-activity-message {
+  min-width: 0;
+}
+
+.qpyodide-activity-message small,
+.qpyodide-activity-time {
+  color: var(--qpyodide-muted);
+  font-size: inherit;
+}
+
+.qpyodide-activity-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.qpyodide-activity .qpyodide-button-stop {
+  margin-left: auto;
 }
 
 /* The code shown until the editor is created, sized like the editor. */
 .qpyodide-editor-placeholder {
   margin: 0;
-  padding: 0.25rem 0 0.25rem 64px;
+  padding: 8px 0 10px var(--qpyodide-gutter, 2.6rem);
   border: none;
   border-radius: 0;
   background: transparent;
+  line-height: 1.5;
   white-space: pre-wrap;
 }
 
@@ -168,6 +268,36 @@ body.quarto-dark {
 }
 
 /* ----------------------------------------------------------------- output */
+
+/* pandas tables come with a plain black border and no spacing. */
+.qpyodide-output table.dataframe {
+  margin: 0.35rem 0;
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+  border: none;
+  border-collapse: collapse;
+}
+
+.qpyodide-output table.dataframe :is(th, td) {
+  padding: 0.25rem 0.75rem;
+  text-align: right;
+  white-space: nowrap;
+  border: none;
+  border-bottom: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-output table.dataframe :is(th, td):first-child {
+  padding-left: 0;
+}
+
+.qpyodide-output table.dataframe tbody th {
+  color: var(--qpyodide-muted);
+  font-weight: 400;
+}
+
+.qpyodide-output table.dataframe tbody tr:last-child > * {
+  border-bottom: none;
+}
 
 .qpyodide-output {
   margin-top: 0.5rem;
@@ -184,6 +314,51 @@ body.quarto-dark {
   word-break: break-word;
   background: transparent;
   border: none;
+}
+
+/* Output belongs to the card and starts where the code does. */
+.qpyodide-interactive-area .qpyodide-output {
+  margin-top: 0;
+  --qpyodide-output-left: var(--qpyodide-gutter, 2.6rem);
+}
+
+.qpyodide-interactive-area .qpyodide-output:not(:empty) {
+  padding: 0.35rem 0;
+  border-top: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-interactive-area .qpyodide-output > * {
+  margin-bottom: 0;
+  padding-left: var(--qpyodide-output-left);
+  padding-right: 0.75rem;
+}
+
+/* Errors and questions fill the card from edge to edge. */
+.qpyodide-interactive-area .qpyodide-output > .qpyodide-output-error {
+  border-width: 1px 0;
+  border-radius: 0;
+}
+
+.qpyodide-interactive-area .qpyodide-output > .qpyodide-output-error:first-child,
+.qpyodide-interactive-area .qpyodide-output > .qpyodide-output-input:first-child form {
+  margin-top: -0.35rem;
+  border-top: none;
+}
+
+.qpyodide-interactive-area .qpyodide-output > .qpyodide-output-error:last-child {
+  margin-bottom: -0.35rem;
+  border-bottom: none;
+}
+
+.qpyodide-interactive-area .qpyodide-output > .qpyodide-figure {
+  display: block;
+  padding-top: 0.35rem;
+}
+
+@media (max-width: 575.98px) {
+  .qpyodide-interactive-area .qpyodide-output {
+    --qpyodide-output-left: 0.75rem;
+  }
 }
 
 /* input(): a panel while Python waits, then one line of output. */
@@ -221,11 +396,11 @@ body.quarto-dark {
   align-items: center;
   gap: 0.375rem 0.75rem;
   /* Out to the edges of the cell; the text stays where it was. */
-  margin: 0.375rem -0.75rem 0;
-  padding: 0.5rem calc(0.75rem - 1px);
+  margin: 0.375rem -0.75rem 0 calc(-1 * var(--qpyodide-output-left, 0.75rem));
+  padding: 0.5rem 0.75rem 0.5rem var(--qpyodide-output-left, 0.75rem);
   background-color: var(--qpyodide-input-bg);
   border: 1px solid var(--qpyodide-border);
-  border-radius: 0.375rem;
+  border-width: 1px 0;
 }
 
 .qpyodide-output-input:first-child form {
@@ -408,6 +583,11 @@ body.quarto-dark {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .qpyodide-mark,
+  .qpyodide-toc-mark {
+    animation: none !important;
+  }
+
   .qpyodide-icon-spinner {
     animation: none;
     border-right-color: currentColor;
@@ -417,6 +597,13 @@ body.quarto-dark {
   .qpyodide-button,
   .qpyodide-figure-download {
     transition: none;
+  }
+}
+
+/* Touch screens have no pointer to bring the button up. */
+@media (hover: none) {
+  .qpyodide-figure-download {
+    opacity: 1;
   }
 }
 
@@ -539,6 +726,277 @@ body.quarto-dark {
   color: var(--qpyodide-code-tag);
 }
 
+/* On slides the window sits outside `.reveal`, which is what sets the fonts
+   and styles the buttons there. */
+.reveal-viewport .qpyodide-dialog {
+  font-family: var(--r-main-font, sans-serif);
+}
+
+.reveal-viewport .qpyodide-dialog h2 {
+  font-family: var(--r-heading-font, inherit);
+}
+
+.reveal-viewport .qpyodide-dialog pre {
+  font-family: var(--r-code-font, monospace);
+}
+
+.reveal-viewport .qpyodide-dialog .btn {
+  padding: 0.375rem 0.75rem;
+  color: inherit;
+  font: inherit;
+  background-color: transparent;
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.reveal-viewport .qpyodide-dialog .btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+/* ------------------------------------------------------ the Python panel */
+
+/* Quarto and the theme style the heading and the links, as they do for "Edit
+   this page". The rest is what they don't know about. */
+.qpyodide-panel {
+  margin-top: 1rem;
+}
+
+.qpyodide-panel > h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.qpyodide-panel > h2 .qpyodide-mark {
+  width: 0.55rem;
+  height: 0.55rem;
+}
+
+.qpyodide-panel a[role="button"]:focus-visible,
+.qpyodide-page-status a:focus-visible {
+  outline: 2px solid var(--qpyodide-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Drawn smaller than the other icons. */
+.qpyodide-panel .bi-play::before {
+  transform: scale(1.35);
+}
+
+.qpyodide-panel .bi-stop-fill {
+  color: var(--qpyodide-stop);
+}
+
+.qpyodide-page-status {
+  margin-bottom: 0.2rem;
+  font-size: 0.8rem;
+  line-height: 1.1rem;
+  color: var(--qpyodide-muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.qpyodide-page-status a {
+  padding: 0;
+  color: inherit;
+  font-weight: inherit;
+}
+
+.qpyodide-page-status a[href] {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* The reason can be long. */
+.qpyodide-page-status[data-phase="failed"] .qpyodide-page-detail {
+  display: block;
+}
+
+/* A dot for the page's state: still when idle, turning while busy. */
+.qpyodide-mark,
+.qpyodide-toc-mark {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 0.65rem;
+  height: 0.65rem;
+  border: 2px solid var(--qpyodide-muted);
+  border-radius: 50%;
+}
+
+/* Next to text of any size, down to a title slide's. */
+#qpyodide-status-message-text .qpyodide-mark {
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.15em;
+  border-width: 0.12em;
+  vertical-align: 0.05em;
+}
+
+.qpyodide-toc-mark {
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-left: 0.4rem;
+}
+
+/* Finished sections are the ones that matter least. */
+.qpyodide-toc-mark[data-phase="done"] {
+  width: 0.4rem;
+  height: 0.4rem;
+  vertical-align: 0.05rem;
+  opacity: 0.75;
+}
+
+[data-phase="ready"] > .qpyodide-mark,
+.qpyodide-toc-mark[data-phase="done"] {
+  background-color: var(--qpyodide-ready);
+  border-color: var(--qpyodide-ready);
+}
+
+[data-phase="starting"] > .qpyodide-mark,
+[data-phase="running"] > .qpyodide-mark,
+.qpyodide-toc-mark[data-phase="running"] {
+  border-color: var(--qpyodide-focus);
+  border-right-color: transparent;
+  animation: qpyodide-spin 0.8s linear infinite;
+}
+
+[data-phase="waiting"] > .qpyodide-mark,
+.qpyodide-toc-mark[data-phase="waiting"] {
+  background-color: var(--qpyodide-focus);
+  border-color: var(--qpyodide-focus);
+}
+
+[data-phase="failed"] > .qpyodide-mark,
+.qpyodide-toc-mark[data-phase="error"] {
+  background-color: var(--qpyodide-stop);
+  border-color: var(--qpyodide-stop);
+  border-radius: 2px;
+}
+
+/* Quarto hides the margin on narrow screens; this takes its place there, and
+   everywhere with `panel: corner`. */
+.qpyodide-float {
+  display: none;
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1000;
+  font-size: 0.875rem;
+}
+
+.qpyodide-float-always {
+  display: block;
+}
+
+@media (max-width: 767.98px) {
+  .qpyodide-float {
+    display: block;
+  }
+}
+
+.qpyodide-float summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  max-width: calc(100vw - 2rem);
+  margin-left: auto;
+  padding: 0.5rem 0.85rem;
+  color: var(--qpyodide-text);
+  list-style: none;
+  background-color: var(--bs-body-bg, #ffffff);
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 2rem;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+}
+
+.qpyodide-float summary::-webkit-details-marker {
+  display: none;
+}
+
+.qpyodide-float summary:focus-visible {
+  outline: 2px solid var(--qpyodide-focus);
+  outline-offset: 2px;
+}
+
+.qpyodide-float-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.qpyodide-float .qpyodide-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.5rem);
+  box-sizing: border-box;
+  width: min(15rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.35rem;
+  color: var(--qpyodide-text);
+  background-color: var(--bs-body-bg, #ffffff);
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2);
+}
+
+/* The button below it carries the name and the dot. */
+.qpyodide-float .qpyodide-panel > h2 {
+  display: none;
+}
+
+.qpyodide-float .qpyodide-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Room for a thumb. */
+.qpyodide-float .qpyodide-panel a[role="button"]:not([hidden]) {
+  display: block;
+  padding: 0.5rem 0.6rem;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 0.3rem;
+}
+
+.qpyodide-float .qpyodide-panel a[role="button"]:hover {
+  background-color: var(--qpyodide-input-bg);
+}
+
+.qpyodide-float .qpyodide-page-status {
+  margin: 0 0 0.25rem;
+  padding: 0.4rem 0.6rem 0.5rem;
+  border-bottom: 1px solid var(--qpyodide-border);
+}
+
+@media print {
+  .qpyodide-float,
+  .qpyodide-panel,
+  .qpyodide-activity,
+  .qpyodide-editor-toolbar {
+    display: none;
+  }
+}
+
+/* -------------------------------------------------------------- dashboards */
+
+/* Cells keep their height and the card scrolls. Otherwise long output runs
+   over the next cell. */
+.quarto-dashboard [id^="qpyodide-insertion-location-"] {
+  flex-shrink: 0;
+}
+
+/* Next to the button in the corner that expands a card. */
+.quarto-dashboard .qpyodide-float {
+  right: 4rem;
+}
+
 /* ---------------------------------------------------------------- revealjs */
 
 .reveal div.qpyodide-interactive-area {
@@ -546,7 +1004,7 @@ body.quarto-dark {
   box-shadow: none;
   max-width: 100%;
   max-height: 100%;
-  margin: 0;
+  margin: 0 0 0.4em;
   padding: 0;
 }
 
@@ -554,19 +1012,23 @@ body.quarto-dark {
   font-size: 0.5em;
 }
 
-.reveal .qpyodide-cell-status {
+.reveal .qpyodide-run-number,
+.reveal .qpyodide-cell-status,
+.reveal .qpyodide-activity {
   font-size: 0.45em;
 }
 
-.reveal div.qpyodide-output {
-  border: 1px solid var(--qpyodide-border);
-  border-top: none;
-  margin-top: 0;
-  font-size: 0.55em;
+.reveal .qpyodide-activity .qpyodide-button {
+  font-size: 1em;
 }
 
-.reveal div.qpyodide-output:empty {
-  border: none;
+.reveal div.qpyodide-output {
+  font-size: 0.5em;
+}
+
+/* The same size as the code above it. */
+.reveal div.qpyodide-output pre {
+  font-size: 1em;
 }
 
 /* Cap output height and let it scroll inside the slide. */

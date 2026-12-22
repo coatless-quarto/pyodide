@@ -85,7 +85,7 @@ quarto-pyodide loads Pyodide 314.0.8 (Python 3.14) unless you choose another rel
 
 ### Why does the page keep responding while Python runs?
 
-quarto-pyodide runs Pyodide in a Web Worker, a background thread of the browser tab. While Python downloads packages or works through a long loop, you can still scroll, select text and edit other cells. A cell you run while another is busy waits its turn with the status "Queued".
+quarto-pyodide runs Pyodide in a Web Worker, a background thread of the browser tab. While Python downloads packages or works through a long loop, you can still scroll, select text and edit other cells. A cell you run while another is busy waits its turn and says how many cells are ahead of it. The Python panel in the page margin shows which cell is running.
 
 ### Can Python code change the page?
 
@@ -135,6 +135,18 @@ The worker starts from a `blob:` URL, so the policy must allow `blob:` in `worke
 
 
 ## Sharing Documents
+
+### Can I use R on the same page?
+
+Yes, with the [quarto-webr](https://github.com/coatless/quarto-webr) extension. Install both and list both filters, in either order:
+
+```yaml
+filters:
+  - webr
+  - pyodide
+```
+
+R and Python each run on their own. They don't share variables or files.
 
 ### Can I share my Quarto document with others who may not have Python installed?
 

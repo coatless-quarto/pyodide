@@ -6,10 +6,18 @@ class FakeEngine {
     this.calls = []
     this.state = 'ready'
     this.canInterrupt = false
+    this.runCount = 0
+    this.restarting = []
   }
 
-  on() {
+  on(event, handler) {
+    if (event === 'restarting') this.restarting.push(handler)
     return this
+  }
+
+  restart() {
+    this.runCount = 0
+    for (const handler of this.restarting) handler()
   }
 
   run(code, options, handlers = {}, extra = {}) {
@@ -108,7 +116,7 @@ describe('cells', () => {
       observer.callback(observer.targets.filter((t) => cell.element.contains(t) || t === cell.element)
         .map((target) => ({ target, isIntersecting: true })), observer)
     }
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    for (let turn = 0; turn < 5; turn++) await new Promise((resolve) => setTimeout(resolve, 0))
   }
 
   const $ = (cell, selector) => cell.element.querySelector(selector)
@@ -125,7 +133,7 @@ describe('cells', () => {
 
     const run = $(cell, '.qpyodide-editor-toolbar #qpyodide-button-run-3')
     expect(run.classList.contains('qpyodide-button-run')).toBe(true)
-    expect(run.textContent.trim()).toBe('Run Code')
+    expect(run.textContent.trim()).toBe('Run')
     expect(run.title).toBe('Run code (Shift + Enter)')
     expect(run.disabled).toBe(false)
 
@@ -133,7 +141,10 @@ describe('cells', () => {
     expect(stop.classList.contains('qpyodide-button-stop')).toBe(true)
     expect(stop.getAttribute('aria-label')).toBe('Stop')
     expect(stop.title).toBe('Stop (restarts Python and clears variables)')
-    expect(stop.hidden).toBe(true)
+    // Stop is on the line under the code that shows while the cell is busy.
+    expect(stop.closest('#qpyodide-activity-3').hidden).toBe(true)
+    expect($(cell, '.qpyodide-editor + #qpyodide-activity-3 + #qpyodide-output-3')).not.toBe(null)
+    expect($(cell, '#qpyodide-button-run-3 + .qpyodide-run-number'), 'in the same place whether or not there is output').not.toBe(null)
 
     const status = $(cell, '#qpyodide-cell-status-3')
     expect(status.classList.contains('qpyodide-cell-status')).toBe(true)
@@ -181,18 +192,76 @@ describe('cells', () => {
   })
 
   it('Run is disabled and Stop visible while pending; Stop calls handle.stop', () => {
+    vi.useFakeTimers()
     const cell = interactive()
     const run = $(cell, '#qpyodide-button-run-3')
     const stop = $(cell, '#qpyodide-button-stop-3')
     run.click()
     expect(run.disabled).toBe(true)
-    expect(stop.hidden).toBe(false)
+    // A quick cell finishes before the line shows, so it doesn't flicker.
+    expect($(cell, '#qpyodide-activity-3').hidden).toBe(true)
+    vi.advanceTimersByTime(500)
+    expect($(cell, '#qpyodide-activity-3').hidden).toBe(false)
+    engine.calls[0].handlers.onStart()
     stop.click()
     expect(engine.calls[0].stops).toBe(1)
     finish(engine.calls[0], { ok: false, error: null, stopped: true, restarted: false, elapsedMs: 0 })
     expect(run.disabled).toBe(false)
-    expect(stop.hidden).toBe(true)
+    expect($(cell, '#qpyodide-activity-3').hidden).toBe(true)
     expect($(cell, '#qpyodide-cell-status-3').textContent).toBe('Stopped')
+  })
+
+  it('stopping the focused Stop button hands focus to Run', () => {
+    const cell = interactive()
+    ctx.document.body.append(cell.element)
+    cell.run()
+    $(cell, '#qpyodide-activity-3').hidden = false
+    $(cell, '#qpyodide-button-stop-3').focus()
+    finish(engine.calls[0])
+    expect(ctx.document.activeElement).toBe($(cell, '#qpyodide-button-run-3'))
+  })
+
+  it('a queued cell keeps its old output until it starts, and says Not run if withdrawn', () => {
+    const cell = interactive()
+    cell.run()
+    engine.calls[0].handlers.onStart()
+    engine.calls[0].handlers.onStream('stdout', 'old\n')
+    finish(engine.calls[0])
+    cell.run()
+    engine.calls[1].handlers.onQueued(1)
+    expect($(cell, '#qpyodide-output-3').textContent).toBe('old\n')
+    expect(cell.phase).toBe('queued')
+    finish(engine.calls[1], { ...OK, ok: false, stopped: true, elapsedMs: 0 })
+    expect($(cell, '#qpyodide-output-3').textContent).toBe('old\n')
+    expect($(cell, '#qpyodide-cell-status-3').textContent).toBe('Not run')
+    expect(cell.phase).toBe('skipped')
+    cell.run()
+    engine.calls[2].handlers.onStart()
+    expect($(cell, '#qpyodide-output-3').textContent).toBe('')
+  })
+
+  it('reports each change of phase, on the element too', () => {
+    const cell = interactive()
+    const phases = []
+    cell.onPhase = (changed) => phases.push(changed.phase)
+    cell.run()
+    const { handlers } = engine.calls[0]
+    handlers.onQueued(1)
+    handlers.onStart()
+    handlers.onPackages(['numpy'], ['numpy'])
+    handlers.onLoaded()
+    handlers.onInput('', () => {})
+    finish(engine.calls[0])
+    expect(phases.filter((phase, i) => phase !== phases[i - 1])).toEqual(['queued', 'running', 'installing', 'running', 'waiting', 'done'])
+    expect(cell.element.dataset.phase).toBe('done')
+  })
+
+  it('tells the caller about the result before the next run can start', () => {
+    const cell = interactive()
+    const results = []
+    cell.run('x', { onDone: (result) => results.push([result, cell.phase]) })
+    engine.calls[0].handlers.onDone(OK)
+    expect(results).toEqual([[OK, 'done']])
   })
 
   it('passes run options parsed from the cell options', () => {
@@ -202,60 +271,91 @@ describe('cells', () => {
     expect(engine.calls[0].code).toBe('1 + 1')
   })
 
-  it('status walks Waiting → Running… 2 s → Done in 2.0 s', () => {
+  const activity = (cell) => $(cell, '.qpyodide-activity-message').textContent.trim()
+  const clock = (cell) => $(cell, '.qpyodide-activity-time').textContent
+  const status = (cell) => $(cell, '#qpyodide-cell-status-3').textContent
+
+  it('walks through waiting for Python, running with a clock, and done', () => {
     vi.useFakeTimers()
     engine.state = 'starting'
     const cell = interactive()
-    const status = $(cell, '#qpyodide-cell-status-3')
     cell.run()
     const call = engine.calls[0]
-    call.handlers.onQueued()
-    expect(status.textContent).toBe('Waiting for Python to start…')
+    call.handlers.onQueued(0)
+    expect(activity(cell)).toBe('Waiting for Python to start')
     engine.state = 'ready'
     call.handlers.onStart()
-    expect(status.textContent).toBe('')
-    vi.advanceTimersByTime(999)
-    expect(status.textContent).toBe('')
-    vi.advanceTimersByTime(1)
-    expect(status.textContent).toBe('Running… 1 s')
+    expect(activity(cell)).toBe('Running')
+    vi.advanceTimersByTime(990)
+    expect(clock(cell)).toBe('')
+    vi.advanceTimersByTime(510)
+    expect(clock(cell)).toBe('1 s')
     vi.advanceTimersByTime(1000)
-    expect(status.textContent).toBe('Running… 2 s')
+    expect(clock(cell)).toBe('2 s')
     finish(call, { ...OK, elapsedMs: 2000 })
-    expect(status.textContent).toBe('Done in 2.0 s')
+    expect(status(cell)).toBe('Done in 2.0 s')
     vi.advanceTimersByTime(5000)
-    expect(status.textContent).toBe('Done in 2.0 s')
+    expect(status(cell)).toBe('Done in 2.0 s')
   })
 
-  it('shows Queued when Python is ready but busy', () => {
+  it('Stop says what it would do: a queued cell only leaves the queue', () => {
+    const cell = interactive()
+    const stop = $(cell, '#qpyodide-button-stop-3')
+    cell.run()
+    engine.calls[0].handlers.onQueued(1)
+    expect(stop.title).toBe('Take this cell out of the queue')
+    engine.calls[0].handlers.onStart()
+    expect(stop.title).toBe('Stop (restarts Python and clears variables)')
+  })
+
+  it('shows the code at the size the editor will have', () => {
+    const size = (scale) => interactive({ 'editor-font-scale': scale }).element.querySelector('.qpyodide-editor-placeholder').style.fontSize
+    expect([size('0.5'), size('1'), size('')]).toEqual(['0.5em', '1em', '1em'])
+  })
+
+  it('says how many cells a queued one is behind', () => {
     const cell = interactive()
     cell.run()
-    engine.calls[0].handlers.onQueued()
-    expect($(cell, '#qpyodide-cell-status-3').textContent).toBe('Queued')
+    engine.calls[0].handlers.onQueued(3)
+    expect(activity(cell)).toBe('Queued behind 3 cells')
+    engine.calls[0].handlers.onQueued(1)
+    expect(activity(cell)).toBe('Queued next in line')
   })
 
-  it('shows Loading pandas, numpy… on packages', () => {
-    const cell = interactive()
-    cell.run()
-    engine.calls[0].handlers.onPackages(['pandas', 'numpy'])
-    expect($(cell, '#qpyodide-cell-status-3').textContent).toBe('Loading pandas, numpy…')
+  it('describes packages by what the cell imports, then counts the rest', () => {
+    const describePackages = (...args) => ({ ...q.describePackages(...args) })
+    expect(describePackages(['numpy'], ['numpy'])).toEqual({ text: 'Installing numpy', detail: '' })
+    expect(describePackages(['cycler', 'matplotlib', 'numpy'], ['matplotlib'])).toEqual({ text: 'Installing matplotlib', detail: 'and 2 packages it needs' })
+    expect(describePackages(['a', 'b', 'c'], ['a', 'b'])).toEqual({ text: 'Installing a and b', detail: 'and 1 package they need' })
+    expect(describePackages(['a', 'b', 'c', 'd', 'e'], ['a', 'b', 'c', 'd', 'e'])).toEqual({ text: 'Installing a, b, c and 2 more', detail: '' })
+    // Pyodide couldn't tell which ones the cell asked for.
+    expect(describePackages(['a', 'b'], [])).toEqual({ text: 'Installing a and b', detail: '' })
   })
 
-  it('keeps Loading pandas… while packages load, then ticks Running…', () => {
+  it('stops the clock while packages install, and mentions the install afterwards', () => {
     vi.useFakeTimers()
     const cell = interactive()
-    const status = $(cell, '#qpyodide-cell-status-3')
     cell.run()
     const call = engine.calls[0]
     call.handlers.onStart()
-    call.handlers.onPackages(['pandas'])
+    call.handlers.onPackages(['numpy', 'pandas'], ['pandas'])
     vi.advanceTimersByTime(3000)
-    expect(status.textContent).toBe('Loading pandas…')
+    expect(activity(cell)).toBe('Installing pandas and 1 package it needs')
+    expect($(cell, '.qpyodide-activity-message').title).toBe('numpy, pandas')
+    expect(clock(cell)).toBe('')
     call.handlers.onLoaded()
-    expect(status.textContent).toBe('Running… 3 s')
-    vi.advanceTimersByTime(1000)
-    expect(status.textContent).toBe('Running… 4 s')
-    finish(call, { ...OK, elapsedMs: 4500 })
-    expect(status.textContent).toBe('Done in 4.5 s')
+    expect(activity(cell)).toBe('Running')
+    expect(clock(cell)).toBe('')
+    vi.advanceTimersByTime(1250)
+    expect(clock(cell)).toBe('1 s')
+    finish(call, { ...OK, elapsedMs: 1500, installMs: 3000 })
+    expect(status(cell)).toBe('Done in 1.5 s')
+    expect($(cell, '#qpyodide-cell-status-3').title).toBe('Installing packages took another 3.0 s')
+  })
+
+  it('writes durations people can read', () => {
+    expect([4, 99.6, 1234, 59940, 61000, 3600000].map((ms) => q.formatDuration(ms)))
+      .toEqual(['4 ms', '0.1 s', '1.2 s', '59.9 s', '1 min 1 s', '60 min 0 s'])
   })
 
   it('logs the run to history when it starts', () => {
@@ -282,12 +382,13 @@ describe('cells', () => {
     expect($(cell, '#qpyodide-cell-status-3').textContent).toBe('Error')
   })
 
-  it('clears the previous output when a new run is requested', () => {
+  it('clears the previous output when a new run starts', () => {
     const cell = interactive()
     cell.run()
     engine.calls[0].handlers.onStream('stdout', 'old')
     finish(engine.calls[0])
     cell.run()
+    engine.calls[1].handlers.onStart()
     expect($(cell, '#qpyodide-output-3').textContent).toBe('')
   })
 
@@ -312,11 +413,44 @@ describe('cells', () => {
     expect(far.element.querySelector('pre.qpyodide-editor-placeholder')).not.toBe(null)
   })
 
-  it('creates the editor immediately without IntersectionObserver', async () => {
+  it('creates the editor without waiting for a scroll if there is no IntersectionObserver', async () => {
     load({ IntersectionObserver: undefined })
     interactive()
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    for (let turn = 0; turn < 5; turn++) await new Promise((resolve) => setTimeout(resolve, 0))
     expect(editors).toHaveLength(1)
+  })
+
+  it('builds editors one at a time, each when the browser is idle', async () => {
+    const idle = []
+    load({ requestIdleCallback: (callback) => idle.push(callback) })
+    const turn = () => new Promise((resolve) => setTimeout(resolve, 0))
+    const loads = []
+    q.loadMonaco = async () => { loads.push(editors.length) }
+    const cells = [1, 2].map((id) => q.createCell({ id, code: `${id}`, options: { ...OPTIONS } }, engine))
+    for (const cell of cells) await intersect(cell)
+    expect([loads.length, editors.length, idle.length]).toEqual([0, 0, 1])
+    idle.shift()()
+    await turn()
+    // Starting Monaco and building an editor are separate steps.
+    expect([loads.length, editors.length, idle.length]).toEqual([1, 0, 1])
+    idle.shift()()
+    await turn()
+    expect([editors.length, idle.length]).toEqual([1, 1])
+    idle.shift()()
+    await turn()
+    expect([editors.length, idle.length]).toEqual([2, 0])
+  })
+
+  it('builds the editor at once when the reader presses on the code, and hands it the focus', async () => {
+    load({ requestIdleCallback: () => {} })
+    const cell = interactive()
+    let focused = 0
+    const create = q.createEditor
+    q.createEditor = async (...args) => Object.assign(await create(...args), { focus() { focused += 1 } })
+    $(cell, '.qpyodide-editor-placeholder').click()
+    for (let turn = 0; turn < 3; turn++) await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(editors).toHaveLength(1)
+    expect(focused).toBe(1)
   })
 
   it('once the editor exists, runs its code and drops the placeholder', async () => {
@@ -332,12 +466,17 @@ describe('cells', () => {
     expect(engine.calls[1].code).toBe('3 + 3')
   })
 
-  it('reset restores the original code', async () => {
+  it('reset shows once the code has changed, and restores the original', async () => {
     const cell = interactive()
+    const reset = $(cell, '#qpyodide-button-reset-3')
+    expect(reset.hidden).toBe(true)
     await intersect(cell)
     editors[0][1].setValue('changed')
-    $(cell, '#qpyodide-button-reset-3').click()
+    editors[0][1].onChange('changed')
+    expect(reset.hidden).toBe(false)
+    reset.click()
     expect(cell.code).toBe('1 + 1')
+    expect(reset.hidden).toBe(true)
   })
 
   it('a restarted result shows the restart notice', () => {
@@ -451,6 +590,7 @@ describe('cells', () => {
       const again = interactive()
       expect(again.element.querySelector('.qpyodide-editor-placeholder').textContent).toBe('2 + 2')
       expect(again.element.querySelector('.qpyodide-cell-status').textContent).toBe('Showing your saved edits')
+      expect(again.element.querySelector('.qpyodide-button-reset').hidden).toBe(false)
       again.run()
       expect(engine.calls.at(-1).code).toBe('2 + 2')
       await again.ensureEditor()
@@ -508,24 +648,25 @@ describe('cells', () => {
       expect(engine.calls[1].options.input).toBe(false)
     })
 
-    it('shows Waiting for input until answered, then the running time', () => {
+    it('says it is waiting until answered, and leaves that time out of the clock', () => {
       vi.useFakeTimers()
       const cell = interactive()
       ctx.document.body.appendChild(cell.element)
       const replies = []
       cell.run()
       engine.calls[0].handlers.onStart()
+      vi.advanceTimersByTime(1000)
       engine.calls[0].handlers.onInput('Name? ', (text) => replies.push(text))
       vi.advanceTimersByTime(3000)
-      expect($(cell, '.qpyodide-cell-status').textContent).toBe('Waiting for input')
-      expect($(cell, '.qpyodide-cell-status').classList.contains('qpyodide-cell-status-waiting')).toBe(true)
+      expect(activity(cell)).toBe('Waiting for your answer')
+      expect(clock(cell)).toBe('')
       const box = $(cell, '.qpyodide-output-input input')
       expect(ctx.document.activeElement).toBe(box)
       box.value = 'Ada'
       $(cell, 'form').dispatchEvent(new ctx.Event('submit', { cancelable: true }))
       expect(replies).toEqual(['Ada'])
-      expect($(cell, '.qpyodide-cell-status').textContent).toBe('Running… 3 s')
-      expect($(cell, '.qpyodide-cell-status').classList.contains('qpyodide-cell-status-waiting')).toBe(false)
+      expect(activity(cell)).toBe('Running')
+      expect(clock(cell)).toBe('1 s')
     })
 
     it('scrolls to the question only while its cell is on screen', () => {
@@ -581,5 +722,39 @@ describe('cells', () => {
       finish(engine.calls[0], { ...OK, ok: false, stopped: true })
       expect($(cell, 'form')).toBe(null)
     })
+  })
+
+  it('numbers its runs in the order they start, counting afresh after a restart', () => {
+    const [a, b] = [interactive(), q.createCell({ id: 4, code: 'x', options: OPTIONS }, engine)]
+    const numbers = () => [a, b].map((cell) => cell.element.querySelector('.qpyodide-run-number').textContent)
+    expect(numbers()).toEqual(['', ''])
+    a.run()
+    b.run()
+    expect(numbers(), 'a queued cell has no number yet').toEqual(['', ''])
+    const [first, second] = engine.calls
+    second.handlers.onStart()
+    finish(second)
+    first.handlers.onStart()
+    finish(first)
+    expect(numbers()).toEqual(['Run [2]', 'Run [1]'])
+    expect(a.element.querySelector('.qpyodide-run-number').title).toBe('Run 2 since Python started')
+
+    a.run()
+    expect(numbers(), 'the old number stays as long as the old output does').toEqual(['Run [2]', 'Run [1]'])
+    engine.calls[2].handlers.onStart()
+    finish(engine.calls[2])
+    expect(numbers()).toEqual(['Run [3]', 'Run [1]'])
+
+    engine.restart()
+    expect(numbers()).toEqual(['', ''])
+    b.run()
+    engine.calls[3].handlers.onStart()
+    expect(numbers()).toEqual(['', 'Run [1]'])
+  })
+
+  it('does not count the setup and output cells, which nobody ran', () => {
+    for (const context of ['setup', 'output']) q.createCell({ id: 9, code: 'y', options: { ...OPTIONS, context } }, engine).runStartup()
+    for (const call of engine.calls) call.handlers.onStart()
+    expect(engine.runCount).toBe(0)
   })
 })

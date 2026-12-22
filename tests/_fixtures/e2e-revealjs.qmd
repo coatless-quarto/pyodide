@@ -18,3 +18,7 @@ Some text.
 x = 1
 x + 1
 ```
+
+```{pyodide-python}
+x + 2
+```

@@ -68,7 +68,7 @@ In this section, we'll explore the built-in keyboard shortcuts for executing cod
 
   Running the current line moves the cursor to the next one, so pressing the keys again steps through the cell line by line.
 
-- To run the entire code cell, you can simply click the "Run Code" button, or use the keyboard shortcut:
+- To run the entire code cell, you can simply click the "Run" button, or use the keyboard shortcut:
   - <kbd>Shift</kbd> + <kbd>↩</kbd>
 
 Feel free to try it out in the following code cell:
@@ -232,9 +232,24 @@ data = pd.DataFrame({"letter": list("ABCDE"), "value": [28, 55, 43, 91, 81]})
 alt.Chart(data).mark_bar().encode(x="letter", y="value", tooltip=["letter", "value"])
 ```
 
+## Keeping track of runs
+
+Cells can run in any order, so each one shows a number next to its Run button, as in Jupyter. `[3]` means it was the third run since Python started. Run both cells, then the second one again:
+
+```{pyodide-python}
+count = 1
+```
+
+```{pyodide-python}
+count = count + 1
+count
+```
+
+The numbers start over when Python restarts.
+
 ## Stopping a cell
 
-While a cell runs, its Run Code button is disabled and a Stop button appears next to it. Run this cell, then press Stop:
+While a cell is busy, a line under its code says what it is doing and has a Stop button. Run this cell, then press Stop:
 
 ```{pyodide-python}
 import time
@@ -244,7 +259,11 @@ for second in range(60):
     time.sleep(1)
 ```
 
-What Stop does depends on how the page is served. On a page served with cross-origin isolation headers, it interrupts the cell and keeps your variables. Anywhere else it restarts Python, which clears every variable defined so far. The [FAQ](qpyodide-faq.qmd#what-does-the-stop-button-do) explains how to set that up. The "Restart Python" link in the margin restarts Python at any time.
+What Stop does depends on how the page is served. On a page served with cross-origin isolation headers, it interrupts the cell and keeps your variables. Anywhere else it restarts Python, which clears every variable defined so far. The [FAQ](qpyodide-faq.qmd#what-does-the-stop-button-do) explains how to set that up. "Restart" in the Python panel in the margin restarts Python at any time.
+
+## Running every cell
+
+"Run all cells" in the Python panel queues each cell on the page and runs them in order. It ends at the first error. Meanwhile the panel names the running cell and counts the ones waiting, the table of contents marks each section, and "Stop all cells" takes the link's place. The [`panel`](qpyodide-document-options.qmd#panel) option moves the panel or turns it off.
 
 ## External Data
 

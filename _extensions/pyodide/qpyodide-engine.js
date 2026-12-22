@@ -56,6 +56,8 @@
       this.queue = []
       this.active = null
       this.nextId = 1
+      // How many times readers have run a cell since Python started.
+      this.runCount = 0
       this.listeners = { status: [], ready: [], fatal: [], restarting: [] }
     }
 
@@ -74,6 +76,7 @@
 
     /** Replace the worker. A running cell is stopped; queued cells wait for the new one. */
     restart() {
+      this.runCount = 0
       this.emit('restarting')
       const active = this.active
       this.terminateWorker()
@@ -81,6 +84,7 @@
         this.finish(active, { ok: false, error: null, stopped: true, restarted: true })
       }
       this.spawn(true)
+      this.announceQueue()
     }
 
     run(code, options = {}, handlers = {}, { front = false } = {}) {
@@ -91,6 +95,11 @@
         handlers,
         front,
         startedAt: null,
+        // How long the run has spent on each thing, and what it is doing now.
+        spent: { running: 0, installing: 0, waiting: 0 },
+        doing: 'running',
+        since: null,
+        ahead: null,
         interruptRequested: false,
         finished: false,
       }
@@ -112,11 +121,30 @@
       }
 
       this.pump()
-      if (record.startedAt === null && !record.finished) record.handlers.onQueued?.()
+      this.announceQueue()
       return handle
     }
 
     // ---------------------------------------------------------------------
+
+    /** Tell queued runs how many are ahead of them, whenever that changes. */
+    announceQueue() {
+      const running = this.active ? 1 : 0
+      this.queue.forEach((record, index) => {
+        const ahead = index + running
+        if (record.ahead === ahead) return
+        record.ahead = ahead
+        record.handlers.onQueued?.(ahead)
+      })
+    }
+
+    /** Count time towards something else from now on. */
+    switchTo(record, doing) {
+      const now = this.now()
+      record.spent[record.doing] += now - record.since
+      record.doing = doing
+      record.since = now
+    }
 
     spawn(restarted) {
       this.generation += 1
@@ -177,6 +205,7 @@
           }
           this.emit('ready', this.info, { restarted })
           this.pump()
+          this.announceQueue()
           break
         case 'fatal':
           this.failStartup(message.message)
@@ -198,14 +227,19 @@
           handlers.onDisplay?.(message.data, message.metadata || {})
           break
         case 'packages':
-          handlers.onPackages?.(message.names)
+          this.switchTo(record, 'installing')
+          handlers.onPackages?.(message.names, message.wanted || [])
           break
         case 'loaded':
+          this.switchTo(record, 'running')
           handlers.onLoaded?.()
           break
         case 'input':
+          this.switchTo(record, 'waiting')
           handlers.onInput?.(message.prompt, (text) => {
-            if (this.active === record) this.worker.postMessage({ type: 'input', runId: record.id, text })
+            if (this.active !== record) return
+            this.switchTo(record, 'running')
+            this.worker.postMessage({ type: 'input', runId: record.id, text })
           })
           break
         case 'done': {
@@ -217,6 +251,7 @@
             restarted: false,
           })
           this.pump()
+          this.announceQueue()
           break
         }
       }
@@ -243,6 +278,7 @@
       // interrupt this one.
       if (this.interruptView) Atomics.store(this.interruptView, 0, 0)
       record.startedAt = this.now()
+      record.since = record.startedAt
       record.handlers.onStart?.()
       const { label = '', warning = true, figWidth = null, figHeight = null, dpi = null, input = false } = record.options
       this.worker.postMessage({
@@ -264,6 +300,7 @@
       if (record !== this.active) {
         this.queue = this.queue.filter((queued) => queued !== record)
         this.finish(record, { ok: false, error: null, stopped: true, restarted: false })
+        this.announceQueue()
         return
       }
       // Python checks for an interrupt between bytecodes. If it is stuck in
@@ -283,7 +320,8 @@
       if (record.finished) return
       record.finished = true
       if (this.active === record) this.active = null
-      const full = { ...result, elapsedMs: record.startedAt === null ? 0 : this.now() - record.startedAt }
+      if (record.startedAt !== null) this.switchTo(record, record.doing)
+      const full = { ...result, elapsedMs: record.spent.running, installMs: record.spent.installing }
       record.handlers.onDone?.(full)
       record.resolve(full)
     }

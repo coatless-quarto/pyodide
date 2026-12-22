@@ -1,0 +1,45 @@
+---
+title: E2E run all
+format:
+  html:
+    toc: true
+engine: markdown
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+#| context: setup
+import time
+```
+
+## First
+
+```{pyodide-python}
+#| label: wait-a-bit
+time.sleep(1.5)
+print("one")
+```
+
+## Second
+
+### Nested
+
+```{pyodide-python}
+print("two")
+```
+
+## Third
+
+```{pyodide-python}
+#| label: broken
+1 / 0
+```
+
+## Fourth
+
+```{pyodide-python}
+print("never")
+```
+
+{{< lipsum 6 >}}

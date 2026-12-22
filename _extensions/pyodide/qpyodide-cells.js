@@ -8,7 +8,35 @@
 
   const STOP_TITLE_INTERRUPT = 'Stop'
   const STOP_TITLE_RESTART = 'Stop (restarts Python and clears variables)'
+  const STOP_TITLE_QUEUED = 'Take this cell out of the queue'
   const COPY_CONFIRM_MS = 2000
+  // Cells quicker than this never show that they were busy.
+  const ACTIVITY_DELAY_MS = 400
+  const TICK_MS = 250
+
+  /** "12 ms", "3.4 s", "2 min 5 s". */
+  qpyodide.formatDuration = function formatDuration(ms) {
+    if (Math.round(ms) < 100) return `${Math.round(ms)} ms`
+    if (Math.round(ms / 100) < 600) return `${(ms / 1000).toFixed(1)} s`
+    const seconds = Math.round(ms / 1000)
+    return `${Math.floor(seconds / 60)} min ${seconds % 60} s`
+  }
+
+  function listNames(names) {
+    if (names.length > 4) return `${names.slice(0, 3).join(', ')} and ${names.length - 3} more`
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join('')
+  }
+
+  /**
+   * What to say while `names` install. `wanted` are the ones the cell imports;
+   * readers may never have heard of the others, so those are only counted.
+   */
+  qpyodide.describePackages = function describePackages(names, wanted) {
+    const shown = wanted.length ? wanted : names
+    const rest = names.length - shown.length
+    const detail = rest ? `and ${rest} ${rest === 1 ? 'package' : 'packages'} ${shown.length === 1 ? 'it needs' : 'they need'}` : ''
+    return { text: `Installing ${listNames(shown)}`, detail }
+  }
 
   /** The options the engine's run() takes, from a cell's string options. */
   qpyodide.runOptionsFor = function runOptionsFor(options) {
@@ -85,6 +113,33 @@
     lazyObserver.observe(target)
   }
 
+  // Starting Monaco and building an editor each hold up scrolling and typing,
+  // on slower computers for a few tenths of a second. So they wait until the
+  // browser has nothing else to do, one step at a time.
+  const editorQueue = []
+  let buildingEditors = false
+
+  function browserIdle() {
+    return new Promise((resolve) => {
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(resolve, { timeout: 3000 })
+      else setTimeout(resolve, 0)
+    })
+  }
+
+  async function buildWhenIdle(build) {
+    editorQueue.push(build)
+    if (buildingEditors) return
+    buildingEditors = true
+    await browserIdle()
+    // A failure here comes up again, with a warning, for each editor.
+    await qpyodide.loadMonaco?.().catch(() => {})
+    while (editorQueue.length) {
+      await browserIdle()
+      await editorQueue.shift()()
+    }
+    buildingEditors = false
+  }
+
   const RESTORED_STATUS = 'Showing your saved edits'
 
   /**
@@ -142,14 +197,24 @@
       if (this.pending) return null
       const state = { done: false, handle: null }
       this.pending = state
-      this.renderer.clear()
       hooks.onPending?.()
 
+      // Output from the last run stays until this one starts.
+      let cleared = false
+      const clear = () => {
+        if (cleared) return
+        cleared = true
+        // Hold the height meanwhile, so the page doesn't jump.
+        this.output.style.minHeight = `${this.output.offsetHeight || 0}px`
+        this.renderer.clear()
+      }
+
       const handlers = {
-        onQueued: () => hooks.onQueued?.(),
-        onPackages: (names) => hooks.onPackages?.(names),
+        onQueued: (ahead) => hooks.onQueued?.(ahead),
+        onPackages: (names, wanted) => hooks.onPackages?.(names, wanted),
         onLoaded: () => hooks.onLoaded?.(),
         onStart: () => {
+          clear()
           qpyodide.history?.log(this.label, code)
           hooks.onStart?.()
           onStart?.()
@@ -160,6 +225,8 @@
         onDone: (result) => {
           state.done = true
           if (this.pending === state) this.pending = null
+          if (result.error || result.restarted) clear()
+          this.output.style.minHeight = ''
           this.renderer.flush()
           this.renderer.endInput()
           if (result.error) this.renderer.error(result.error)
@@ -180,7 +247,15 @@
       super(cellData, engine)
       this.editor = null
       this.editorPromise = null
+      // What the cell is doing: idle, queued, installing, running, waiting,
+      // then done, error, stopped, or skipped if it was withdrawn from the
+      // queue. `onPhase` hears about every change.
+      this.phase = 'idle'
+      this.onPhase = null
+      this.activityText = ''
       this.ticker = null
+      this.ranMs = 0
+      this.runningSince = null
       this.savedEdit = new SavedEdit(
         this.label,
         this.originalCode,
@@ -191,7 +266,8 @@
       this.initialCode = restored ?? this.originalCode
       this.build()
       if (restored !== null) this.setStatus(RESTORED_STATUS)
-      whenNearViewport(this.editorArea, () => this.ensureEditor())
+      this.showReset(this.initialCode)
+      whenNearViewport(this.editorArea, () => buildWhenIdle(() => this.ensureEditor()))
     }
 
     build() {
@@ -210,13 +286,26 @@
         attributes: { type: 'button' },
       })
       this.runButton.title = 'Run code (Shift + Enter)'
-      this.runButton.append(icon('fa-solid fa-play qpyodide-icon-run-code'), ' ', element('span', { text: 'Run Code' }))
+      this.runButton.append(icon('fa-solid fa-play qpyodide-icon-run-code'), ' ', element('span', { text: 'Run' }))
       this.runButton.addEventListener('click', () => this.run())
 
       this.stopButton = iconButton(`qpyodide-button-stop-${id}`, 'qpyodide-button-stop', 'fa-solid fa-stop', 'Stop')
-      this.stopButton.title = this.engine.canInterrupt ? STOP_TITLE_INTERRUPT : STOP_TITLE_RESTART
-      this.stopButton.hidden = true
+      this.stopButton.append(element('span', { text: 'Stop' }))
+      this.stopButton.title = this.stopTitle
       this.stopButton.addEventListener('click', () => this.stop())
+
+      // Shows under the code while the cell is busy, where its output will be.
+      this.activity = element('div', { id: `qpyodide-activity-${id}`, className: 'qpyodide-activity' })
+      this.activity.hidden = true
+      this.activityMessage = element('span', { className: 'qpyodide-activity-message', attributes: { 'aria-live': 'polite' } })
+      // Apart from the message, so screen readers don't read out every second.
+      this.activityTime = element('span', { className: 'qpyodide-activity-time' })
+      this.activity.append(
+        element('span', { className: 'qpyodide-icon-spinner', attributes: { 'aria-hidden': 'true' } }),
+        this.activityMessage,
+        this.activityTime,
+        this.stopButton,
+      )
 
       this.status = element('span', {
         id: `qpyodide-cell-status-${id}`,
@@ -224,18 +313,27 @@
         attributes: { 'aria-live': 'polite' },
       })
 
-      const reset = iconButton(`qpyodide-button-reset-${id}`, 'qpyodide-button-reset', 'fa-solid fa-arrows-rotate', 'Reset code')
-      reset.addEventListener('click', () => this.reset())
+      this.resetButton = iconButton(`qpyodide-button-reset-${id}`, 'qpyodide-button-reset', 'fa-solid fa-rotate-left', 'Reset code')
+      this.resetButton.append(element('span', { text: 'Reset' }))
+      this.resetButton.title = 'Go back to the original code'
+      this.resetButton.addEventListener('click', () => this.reset())
 
       this.copyButton = iconButton(`qpyodide-button-copy-${id}`, 'qpyodide-button-copy', 'fa-regular fa-copy', 'Copy code')
       this.copyButton.addEventListener('click', () => this.copy())
 
-      left.append(this.runButton, this.stopButton, this.status)
-      right.append(reset, this.copyButton)
+      this.runNumber = element('span', { className: 'qpyodide-run-number' })
+      // A restart clears the variables those runs left behind.
+      this.engine.on('restarting', () => this.showNumber(null))
+
+      left.append(this.runButton, this.runNumber)
+      right.append(this.status, this.resetButton, this.copyButton)
       toolbar.append(left, right)
 
       this.editorArea = element('div', { id: `qpyodide-editor-${id}`, className: 'qpyodide-editor' })
       this.editorPlaceholder = element('pre', { className: 'qpyodide-editor-placeholder', text: this.initialCode })
+      this.editorPlaceholder.style.fontSize = `${Number(this.options['editor-font-scale']) || 1}em`
+      // A reader who wants to type doesn't wait for the browser to be idle.
+      this.editorPlaceholder.addEventListener('click', async () => (await this.ensureEditor())?.focus())
       this.editorArea.appendChild(this.editorPlaceholder)
 
       this.output = element('div', {
@@ -245,8 +343,16 @@
       })
       this.renderer = new qpyodide.OutputRenderer(this.output, this.options)
 
-      root.append(toolbar, this.editorArea, this.output)
+      root.append(toolbar, this.editorArea, this.activity, this.output)
       this.element = root
+    }
+
+    /** Number the cell's last run, as Jupyter does. */
+    showNumber(count) {
+      this.runNumber.title = count ? `Run ${count} since Python started` : ''
+      this.runNumber.replaceChildren(...(count
+        ? [element('span', { className: 'qpyodide-visually-hidden', text: 'Run ' }), `[${count}]`]
+        : []))
     }
 
     ensureEditor() {
@@ -255,7 +361,10 @@
         .then(() => qpyodide.createEditor(this.editorArea, {
           code: this.initialCode,
           options: this.options,
-          onChange: (code) => this.savedEdit.save(code),
+          onChange: (code) => {
+            this.savedEdit.save(code)
+            this.showReset(code)
+          },
           onRunAll: (code) => this.run(code),
           onRunSelection: (code) => this.run(code),
         }))
@@ -276,9 +385,63 @@
       return this.editor ? this.editor.getValue() : this.initialCode
     }
 
-    setStatus(text, { waiting = false } = {}) {
-      this.status.textContent = text
-      this.status.classList.toggle('qpyodide-cell-status-waiting', waiting)
+    /** The short note next to Copy: how the last run went. */
+    setStatus(text, { iconClass, hiddenPrefix, title = '' } = {}) {
+      this.status.replaceChildren()
+      if (iconClass) this.status.append(icon(iconClass))
+      if (hiddenPrefix) this.status.append(element('span', { className: 'qpyodide-visually-hidden', text: hiddenPrefix }))
+      this.status.append(text)
+      this.status.title = title
+    }
+
+    /** What the line under the code says. */
+    setActivity(text, detail = '', title = '') {
+      this.activityText = text
+      this.activityMessage.replaceChildren(text)
+      if (detail) this.activityMessage.append(' ', element('small', { text: detail }))
+      this.activityMessage.title = title
+      this.showTime()
+    }
+
+    setPhase(phase) {
+      this.phase = phase
+      this.element.dataset.phase = phase
+      this.stopButton.title = this.stopTitle
+      this.onPhase?.(this)
+    }
+
+    get stopTitle() {
+      if (this.phase === 'queued') return STOP_TITLE_QUEUED
+      return this.engine.canInterrupt ? STOP_TITLE_INTERRUPT : STOP_TITLE_RESTART
+    }
+
+    /** Reset is only there when there is something to go back to. */
+    showReset(code) {
+      this.resetButton.hidden = code.trimEnd() === this.originalCode.trimEnd()
+    }
+
+    /** Whole seconds of running so far, without installs or waiting for input. */
+    get seconds() {
+      const current = this.runningSince === null ? 0 : Date.now() - this.runningSince
+      return Math.floor((this.ranMs + current) / 1000)
+    }
+
+    showTime() {
+      const text = this.runningSince !== null && this.seconds >= 1 ? `${this.seconds} s` : ''
+      if (this.activityTime.textContent === text) return
+      this.activityTime.textContent = text
+      this.onPhase?.(this)
+    }
+
+    pauseClock() {
+      if (this.runningSince !== null) this.ranMs += Date.now() - this.runningSince
+      this.runningSince = null
+    }
+
+    showRunning() {
+      this.runningSince = Date.now()
+      this.setActivity('Running')
+      this.setPhase('running')
     }
 
     onScreen() {
@@ -291,67 +454,79 @@
       this.ticker = null
     }
 
-    run(code = this.code, { front = false, onStart, startup = false } = {}) {
-      let started = null
-      // "Loading pandas…" stays up until the packages have loaded; the
-      // running time then takes over.
-      let loading = false
-      let waiting = false
-      const showElapsed = () => {
-        const seconds = Math.floor((Date.now() - started) / 1000)
-        if (seconds >= 1) this.setStatus(`Running… ${seconds} s`)
-      }
+    run(code = this.code, { front = false, onStart, onDone, startup = false } = {}) {
+      let showActivity = null
       return this.execute(code, {
         onPending: () => {
           this.runButton.disabled = true
-          this.stopButton.hidden = false
           this.setStatus('')
+          this.setPhase('queued')
+          showActivity = setTimeout(() => { this.activity.hidden = false }, ACTIVITY_DELAY_MS)
         },
-        onQueued: () => {
-          this.setStatus(this.engine.state === 'starting' ? 'Waiting for Python to start…' : 'Queued')
-        },
-        onPackages: (names) => {
-          loading = true
-          this.setStatus(`Loading ${names.join(', ')}…`)
-        },
-        onLoaded: () => {
-          loading = false
-          if (started !== null) showElapsed()
+        onQueued: (ahead) => {
+          if (this.engine.state === 'starting') this.setActivity('Waiting for Python to start')
+          else this.setActivity('Queued', ahead > 1 ? `behind ${ahead} cells` : 'next in line')
+          this.setPhase('queued')
         },
         onStart: () => {
-          this.setStatus('')
-          started = Date.now()
+          this.showNumber(++this.engine.runCount)
+          this.ranMs = 0
+          this.showRunning()
           this.stopTicker()
-          this.ticker = setInterval(() => {
-            if (!loading && !waiting) showElapsed()
-          }, 1000)
+          this.ticker = setInterval(() => this.showTime(), TICK_MS)
+        },
+        onPackages: (names, wanted = []) => {
+          this.pauseClock()
+          const { text, detail } = qpyodide.describePackages(names, wanted)
+          this.setActivity(text, detail, names.join(', '))
+          this.setPhase('installing')
+        },
+        onLoaded: () => {
+          this.showRunning()
         },
         onInput: (prompt, reply) => {
-          waiting = true
-          this.setStatus('Waiting for input', { waiting: true })
+          this.pauseClock()
+          this.setActivity('Waiting for your answer')
           // Go to the box, unless the reader is busy elsewhere on the page or
           // did not start this run.
           const active = document.activeElement
           const focus = !startup && (!active || active.contains(this.element) || this.element.contains(active))
           const line = this.renderer.input(prompt, (text) => {
-            waiting = false
-            this.setStatus('')
-            if (started !== null) showElapsed()
+            this.showRunning()
             reply(text)
           }, { focus })
+          this.setPhase('waiting')
           // The question can be below the fold, under a long cell. Slides stay
           // put: scrolling inside one shifts the whole deck.
           if (focus && this.onScreen() && !this.element.closest('.reveal')) line.scrollIntoView?.({ block: 'nearest' })
         },
         onDone: (result) => {
           this.stopTicker()
+          this.pauseClock()
+          clearTimeout(showActivity)
+          const stopHadFocus = document.activeElement === this.stopButton
+          this.activity.hidden = true
           this.runButton.disabled = false
-          this.stopButton.hidden = true
-          if (result.stopped) this.setStatus('Stopped')
-          else if (result.error) this.setStatus('Error')
-          else this.setStatus(`Done in ${(result.elapsedMs / 1000).toFixed(1)} s`)
+          if (stopHadFocus) this.runButton.focus({ preventScroll: true })
+          this.showResult(result)
+          onDone?.(result)
         },
       }, { front, onStart })
+    }
+
+    showResult({ stopped, error, restarted, elapsedMs, installMs = 0 }) {
+      const title = installMs ? `Installing packages took another ${qpyodide.formatDuration(installMs)}` : ''
+      if (stopped) {
+        const skipped = this.phase === 'queued' && !error && !restarted
+        this.setStatus(skipped ? 'Not run' : 'Stopped')
+        this.setPhase(skipped ? 'skipped' : 'stopped')
+      } else if (error) {
+        this.setStatus('Error', { iconClass: 'fa-solid fa-xmark', title })
+        this.setPhase('error')
+      } else {
+        this.setStatus(qpyodide.formatDuration(elapsedMs), { iconClass: 'fa-solid fa-check', hiddenPrefix: 'Done in ', title })
+        this.setPhase('done')
+      }
     }
 
     stop() {
@@ -363,6 +538,7 @@
       this.editorPlaceholder.textContent = this.originalCode
       this.editor?.setValue(this.originalCode)
       this.savedEdit.save(this.originalCode)
+      this.showReset(this.originalCode)
       if (this.status.textContent === RESTORED_STATUS) this.setStatus('')
     }
 

@@ -64,7 +64,7 @@ print('Blastoff!')
 Without an `engine` line, Quarto starts a Jupyter kernel to render a document with `{pyodide-python}` cells. That fails if Jupyter is not installed on your computer. `engine: markdown` skips it. If the document also has `{python}` or `{r}` cells that should run at render time, use `engine: jupyter` or `engine: knitr` instead.
 :::
 
-4. **Explore interactivity**: Open the rendered page. The "Pyodide Status" line under the title shows Python loading, then "🟢 Ready". Try out the code cell by pressing the "Run Code" button or using a keyboard shortcut of <kbd>Shift</kbd> + <kbd>↩</kbd>. The page keeps responding while Python loads and runs, because Python runs in a background thread of the browser.
+4. **Explore interactivity**: Open the rendered page. The Python panel in the right margin shows Python loading, then a green dot once it is ready. Try out the code cell by pressing the "Run" button or using a keyboard shortcut of <kbd>Shift</kbd> + <kbd>↩</kbd>. The page keeps responding while Python loads and runs, because Python runs in a background thread of the browser.
 
 ```{pyodide-python}
 n = 5

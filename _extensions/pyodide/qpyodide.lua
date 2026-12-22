@@ -31,9 +31,14 @@ local buildVariant = "full"
 ---@type string
 local homeDir = "/home/pyodide"
 
---- Whether the status header is shown.
+--- Whether the title block has a status line. Unset leaves it to the page,
+--- which shows one if it has no Python panel.
+---@type string|nil
+local showStartUpMessage = nil
+
+--- Where the Python panel goes: `margin`, `corner` or `none`.
 ---@type string
-local showStartUpMessage = "true"
+local panel = "margin"
 
 --- Whether the header says if the page is cross-origin isolated.
 ---@type string
@@ -121,7 +126,19 @@ local pyodideOptions = {
     homeDir = pandoc.utils.stringify(value)
   end },
 
-  -- Display a startup message indicating the Pyodide state at the top of the document.
+  -- Where to show what Python is doing across the page, with its controls.
+  { key = "panel", apply = function(value)
+    local choice = pandoc.utils.stringify(value)
+    if choice == "true" then choice = "margin" end
+    if choice == "false" then choice = "none" end
+    if choice == "margin" or choice == "corner" or choice == "none" then
+      panel = choice
+    else
+      quarto.log.warning("The Pyodide option `panel: " .. choice .. "` is not one of `margin`, `corner` or `none`. Using `margin`.")
+    end
+  end },
+
+  -- Show what Python is doing in the title block.
   { key = "show-startup-message", apply = function(value)
     showStartUpMessage = pandoc.utils.stringify(value)
   end },
@@ -202,7 +219,8 @@ local function documentSettings()
     indexURL = indexURL,
     homeDir = homeDir,
     packages = packages,
-    showStartupMessage = showStartUpMessage == "true",
+    showStartupMessage = showStartUpMessage and showStartUpMessage == "true",
+    panel = panel,
     showHeaderMessage = showHeaderMessage == "true",
     cells = qpyodideCapturedCodeBlocks,
   }))
@@ -220,7 +238,7 @@ end
 local function wrap(text, kind, id)
   local idAttribute = id and (' id="' .. id .. '"') or ""
   if kind == "css" then
-    return "<style type=\"text/css\">\n" .. text .. "\n</style>"
+    return "<style type=\"text/css\"" .. idAttribute .. ">\n" .. text .. "\n</style>"
   elseif kind == "json" then
     return "<script type=\"application/json\"" .. idAttribute .. ">" ..
       utils.escapeForInlineScript(quarto.json.encode(text)) .. "</script>"
@@ -243,6 +261,7 @@ local PAGE_SCRIPTS = {
   "qpyodide-theme.js",
   "qpyodide-status.js",
   "qpyodide-history.js",
+  "qpyodide-panel.js",
   "qpyodide-cells.js",
 }
 
@@ -256,11 +275,9 @@ local function ensurePyodideSetup()
     quarto.doc.include_text("in-header", '<link rel="preconnect" href="' .. origin .. '" crossorigin>')
   end
 
-  quarto.doc.include_text("in-header", [[
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monaco-editor@0.58.0/min/vs/editor/editor.main.css" />
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />]])
-
-  quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-styling.css"), "css"))
+  -- Nothing here loads from another server: that would leave the page blank
+  -- until it answers. Page scripts fetch Monaco and Font Awesome later.
+  quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-styling.css"), "css", "qpyodide-styles"))
   quarto.doc.include_text("in-header", wrap(documentSettings(), "module"))
 
   -- The worker and the Python runtime travel as data; the page starts the
@@ -273,11 +290,11 @@ local function ensurePyodideSetup()
   end
 
   -- Quarto leaves almost no right margin on a page with nothing to put there,
-  -- and it can't know about the Python links. Ask for the usual margin before
+  -- and it can't know about the Python panel. Ask for the usual margin before
   -- the page is first drawn, so the text doesn't move.
-  quarto.doc.include_text("before-body", '<script>document.body.classList.remove("fullcontent")</script>')
-
-  quarto.doc.include_file("before-body", "qpyodide-monaco-editor-init.html")
+  if panel == "margin" then
+    quarto.doc.include_text("before-body", '<script>document.body.classList.remove("fullcontent")</script>')
+  end
 
   quarto.doc.include_text("after-body", wrap(readTemplateFile("qpyodide-startup.js"), "module"))
 end

@@ -33,15 +33,61 @@
     return (Number.isFinite(size) ? size : 16) * factor
   }
 
+  const MONACO = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.58.0/min/vs'
+
+  function arrived(node) {
+    return new Promise((resolve, reject) => {
+      node.addEventListener('load', resolve, { once: true })
+      node.addEventListener('error', () => reject(new Error(`Could not load ${node.src || node.href}`)), { once: true })
+    })
+  }
+
+  /**
+   * Add a stylesheet from another server. In the page's head it would hold up
+   * the first paint until that server answers. Goes before our own styles, so
+   * that ours win.
+   */
+  qpyodide.loadStylesheet = function loadStylesheet(href, properties = {}) {
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', ...properties, href })
+    const loaded = arrived(link)
+    document.head.insertBefore(link, document.getElementById('qpyodide-styles'))
+    return loaded
+  }
+
   let monacoPromise = null
 
-  /** Load Monaco through its AMD loader, once. */
+  /**
+   * Whether something else on the page, such as quarto-webr, has set up Monaco.
+   * A page can only have one, so theirs has to do: pointing the loader at
+   * another version while theirs loads breaks the editors of both.
+   */
+  const hasMonacoLoader = () => Boolean(globalThis.require?.getConfig?.()?.paths?.vs)
+
+  async function fetchMonacoLoader() {
+    const loader = Object.assign(document.createElement('script'), { src: `${MONACO}/loader.js` })
+    const ready = arrived(loader).then(() => qpyodide.noticeAmdLoader?.())
+    document.head.append(loader)
+    // A plain-looking editor beats none, so carry on without the styles.
+    const styled = qpyodide.loadStylesheet(`${MONACO}/editor/editor.main.css`).catch((error) => console.warn(`quarto-pyodide: ${error.message}`))
+    await Promise.all([ready, styled])
+    require.config({ paths: { vs: MONACO } })
+  }
+
+  async function fetchMonaco() {
+    if (!hasMonacoLoader()) await fetchMonacoLoader()
+    return new Promise((resolve, reject) => {
+      require(['vs/editor/editor.main'], () => {
+        const { monaco } = globalThis
+        // All editors share one theme, so one made elsewhere can change ours.
+        monaco.editor.onDidCreateEditor?.(() => monaco.editor.setTheme(qpyodide.monacoTheme()))
+        resolve(monaco)
+      }, reject)
+    })
+  }
+
+  /** Load Monaco through its AMD loader, once, when it is first needed. */
   qpyodide.loadMonaco = function loadMonaco() {
-    if (!monacoPromise) {
-      monacoPromise = new Promise((resolve, reject) => {
-        require(['vs/editor/editor.main'], () => resolve(globalThis.monaco), reject)
-      })
-    }
+    monacoPromise ??= fetchMonaco()
     return monacoPromise
   }
 
@@ -58,6 +104,16 @@
       fontSize: qpyodide.scaledFontSize(container, options['editor-font-scale']),
       renderLineHighlight: 'none',
       hideCursorInOverviewRuler: true,
+      overviewRulerLanes: 0,
+      overviewRulerBorder: false,
+      padding: { top: 8, bottom: 8 },
+      // Short cells need no room for markers and folding next to the numbers.
+      glyphMargin: false,
+      folding: false,
+      lineNumbersMinChars: 3,
+      lineDecorationsWidth: 12,
+      // Otherwise the page stops scrolling whenever the pointer is over a cell.
+      scrollbar: { alwaysConsumeMouseWheel: false },
       readOnly: options['read-only'] === 'true',
       quickSuggestions: options['editor-quick-suggestions'] === 'true',
       wordWrap: options['editor-word-wrap'] === 'true' ? 'on' : 'off',
@@ -79,6 +135,13 @@
     }
     editor.onDidContentSizeChange(updateHeight)
     updateHeight()
+
+    // Output lines up with the code, wherever the line numbers push it.
+    const updateGutter = () => {
+      container.parentElement?.style.setProperty('--qpyodide-gutter', `${editor.getLayoutInfo().contentLeft}px`)
+    }
+    editor.onDidLayoutChange(updateGutter)
+    updateGutter()
 
     const lineNumbers = String(options['editor-code-line-numbers'] || '').replace(/\s/g, '')
     if (lineNumbers) {
