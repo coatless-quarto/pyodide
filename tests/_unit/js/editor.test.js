@@ -36,6 +36,8 @@ class FakeEditor {
   onDidChangeModelContent(handler) { this.changeHandler = handler }
   onDidFocusEditorText(handler) { this.focusHandlers.push(handler) }
   onDidContentSizeChange(handler) { this.sizeHandlers.push(handler) }
+  onDidLayoutChange(handler) { this.layoutHandler = handler }
+  getLayoutInfo() { return { contentLeft: this.contentLeft ?? 42 } }
   getContentHeight() { return this.contentHeight }
   layout() { this.layouts += 1 }
   createDecorationsCollection(decorations) { this.decorations.push(...decorations) }
@@ -113,12 +115,26 @@ describe('editor helpers', () => {
   })
 })
 
+/** jsdom fetches nothing, so say that each script and stylesheet arrived. */
+function fakeDownloads(ctx) {
+  const urls = []
+  new ctx.MutationObserver((records) => {
+    for (const node of records.flatMap((record) => [...record.addedNodes])) {
+      if (!node.src && !node.href) continue
+      urls.push(node.src || node.href)
+      node.dispatchEvent(new ctx.Event('load'))
+    }
+  }).observe(ctx.document.head, { childList: true })
+  return urls
+}
+
 describe('createEditor', () => {
   let ctx
   let q
   let monaco
   let element
   let ran
+  let downloads
 
   const create = async (options = {}, code = 'x = 1\ny = 2') => {
     const editor = await q.createEditor(element, {
@@ -141,6 +157,8 @@ describe('createEditor', () => {
       },
     })
     q = ctx.qpyodide
+    downloads = fakeDownloads(ctx)
+    ctx.require.config = (config) => { ctx.required = config }
     element = ctx.document.getElementById('e')
   })
 
@@ -163,6 +181,20 @@ describe('createEditor', () => {
   it('defaults to an editable, wrapping editor without suggestions', async () => {
     await create()
     expect(monaco.created[0].options).toMatchObject({ readOnly: false, quickSuggestions: false, wordWrap: 'on' })
+  })
+
+  it('lets the page scroll on when the pointer is over an editor', async () => {
+    await create()
+    expect(monaco.created[0].options.scrollbar).toMatchObject({ alwaysConsumeMouseWheel: false })
+  })
+
+  it('tells the page where the code starts, so output can line up with it', async () => {
+    await create()
+    expect(element.parentElement.style.getPropertyValue('--qpyodide-gutter')).toBe('42px')
+    // More digits in the line numbers push the code along.
+    monaco.created[0].contentLeft = 50
+    monaco.created[0].layoutHandler()
+    expect(element.parentElement.style.getPropertyValue('--qpyodide-gutter')).toBe('50px')
   })
 
   it('starts in vs-dark on a dark page', async () => {
@@ -251,14 +283,27 @@ describe('createEditor', () => {
     expect(q.editors.has(editor)).toBe(true)
   })
 
-  it('loadMonaco requires the editor once', async () => {
-    let calls = 0
+  it('loadMonaco fetches the editor once, when it is first needed', async () => {
+    const calls = []
     ctx.require = (deps, callback) => {
-      calls += 1
-      expect(deps).toEqual(['vs/editor/editor.main'])
+      calls.push(deps)
       callback()
     }
+    ctx.require.config = (config) => calls.push(config)
+    expect(downloads).toEqual([])
     await Promise.all([q.loadMonaco(), q.loadMonaco()])
-    expect(calls).toBe(1)
+    const base = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.58.0/min/vs'
+    expect([...downloads].sort()).toEqual([`${base}/editor/editor.main.css`, `${base}/loader.js`])
+    expect(calls).toHaveLength(2)
+    expect({ ...calls[0].paths }).toEqual({ vs: base })
+    expect([...calls[1]]).toEqual(['vs/editor/editor.main'])
+  })
+
+  it('our styles still win over the ones that arrive later', async () => {
+    ctx.document.head.innerHTML = '<style id="qpyodide-styles"></style>'
+    await q.loadStylesheet('https://example.test/late.css', { integrity: 'sha512-x', crossOrigin: 'anonymous' })
+    const [first, second] = ctx.document.head.children
+    expect([first.href, first.integrity, first.crossOrigin]).toEqual(['https://example.test/late.css', 'sha512-x', 'anonymous'])
+    expect(second.id).toBe('qpyodide-styles')
   })
 })

@@ -69,6 +69,14 @@
     }
   }
 
+  /** For a loader that arrives late: hide it if output scripts are running. */
+  qpyodide.noticeAmdLoader = function noticeAmdLoader() {
+    const define = globalThis.define
+    if (amdDepth === 0 || typeof define !== 'function' || !define.amd) return
+    savedAmd = define.amd
+    define.amd = undefined
+  }
+
   /**
    * Run the scripts inside `root`. Scripts inserted with innerHTML never
    * execute, so each one is replaced by a fresh copy, in document order,

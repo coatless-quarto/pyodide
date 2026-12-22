@@ -91,6 +91,7 @@ const FILES = [
   'qpyodide-editor.js',
   'qpyodide-status.js',
   'qpyodide-history.js',
+  'qpyodide-panel.js',
   'qpyodide-cells.js',
   'qpyodide-startup.js',
 ]
@@ -164,8 +165,8 @@ describe('startup', () => {
   it('mounts the status header and the history links', () => {
     start(DOC)
     expect(header()).toBe('Downloading Python…')
-    expect(ctx.document.getElementById('qpyodide-history-link')).not.toBe(null)
-    ctx.document.getElementById('qpyodide-restart-link').click()
+    expect(ctx.document.getElementById('qpyodide-view-history')).not.toBe(null)
+    ctx.document.getElementById('qpyodide-restart').click()
     expect(engine.restarts).toBe(1)
   })
 
@@ -201,21 +202,21 @@ describe('startup', () => {
     expect(header()).not.toContain('Ready')
     finish(engine.calls[1])
     await settle()
-    expect(header()).toBe('🟢 Ready (Python 3.14.2)')
+    expect(header()).toBe('Ready (version 3.14.2)')
   })
 
   it('shows Ready at once when there are no startup runs', async () => {
     start([cell(1, 'interactive')])
     engine.emit('ready', INFO, { restarted: false })
     await settle()
-    expect(header()).toBe('🟢 Ready (Python 3.14.2)')
+    expect(header()).toBe('Ready (version 3.14.2)')
   })
 
   it('reports packages that could not be installed', async () => {
     start([cell(1, 'interactive')])
     engine.emit('ready', { ...INFO, failedPackages: ['nope'] }, { restarted: false })
     await settle()
-    expect(header()).toBe("🟢 Ready (Python 3.14.2). Couldn't install: nope")
+    expect(header()).toBe("Ready (version 3.14.2). Couldn't install: nope")
     expect(warnings.join('\n')).toContain('nope')
   })
 
@@ -237,7 +238,7 @@ describe('startup', () => {
     expect(header()).toBe('Running setup cells (1 of 2)')
     again.forEach((call) => finish(call))
     await settle()
-    expect(header()).toBe('🟢 Ready (Python 3.14.2)')
+    expect(header()).toBe('Ready (version 3.14.2)')
   })
 
   it('a restart before the first Ready runs the startup cells again in order, then reports Ready', async () => {
@@ -257,7 +258,7 @@ describe('startup', () => {
       finish(call)
     })
     await settle()
-    expect(header()).toBe('🟢 Ready (Python 3.14.2)')
+    expect(header()).toBe('Ready (version 3.14.2)')
   })
 
   it('a second restart while setup cells re-run queues them again in document order', async () => {
@@ -277,7 +278,7 @@ describe('startup', () => {
     expect(secondRedo.map((call) => call.code)).toEqual(['code_1', 'code_2'])
     secondRedo.forEach((call) => finish(call))
     await settle()
-    expect(header()).toBe('🟢 Ready (Python 3.14.2)')
+    expect(header()).toBe('Ready (version 3.14.2)')
   })
 
   it('a restart during startup does not report Ready for the old worker', async () => {
@@ -303,12 +304,54 @@ describe('startup', () => {
     start(DOC, { showStartupMessage: false })
     expect(ctx.document.getElementById('qpyodide-status-message-text')).toBe(null)
     engine.emit('fatal', 'Failed to fetch')
-    expect(header()).toBe("🔴 Python couldn't start: Failed to fetch")
+    expect(header()).toBe("Couldn't start: Failed to fetch")
   })
 
   it('a restarting event shows Restarting Python… in the header', () => {
     start(DOC)
     engine.emit('restarting')
     expect(header()).toBe('Restarting Python…')
+  })
+
+  it('the page panel follows Python through startup, setup cells, a restart and failure', async () => {
+    start(DOC)
+    const headline = () => ctx.document.querySelector('#qpyodide-page-status .qpyodide-page-headline').textContent
+    expect(headline()).toBe('Downloading Python…')
+    engine.calls[0].handlers.onStart()
+    expect(headline()).toMatch(/^Running setup cells \(1 of \d\)$/)
+    engine.emit('ready', INFO, { restarted: false })
+    for (const call of [...engine.calls]) finish(call)
+    await settle()
+    expect(headline()).toBe('Ready')
+    engine.emit('restarting')
+    expect(headline()).toBe('Restarting Python…')
+    engine.emit('fatal', 'blocked')
+    expect(headline()).toBe("Python couldn't start")
+  })
+
+  it('Run all runs the interactive cells and not setup or output cells', () => {
+    const { cells } = start(DOC)
+    // Until the autorun cell is done, Stop all is there instead.
+    for (const call of [...engine.calls]) finish(call)
+    const before = engine.calls.length
+    ctx.document.getElementById('qpyodide-run-all').click()
+    const ran = engine.calls.slice(before).map((call) => call.code)
+    expect(ran.length).toBeGreaterThan(0)
+    const interactive = cells.filter((c) => c.options.context === 'interactive').map((c) => c.code)
+    expect(ran.every((code) => interactive.includes(code))).toBe(true)
+  })
+
+  it('the title line only shows by itself when there is no panel', () => {
+    const line = () => ctx.document.getElementById('qpyodide-status-message-area')
+    start(DOC, { showStartupMessage: undefined, panel: 'margin' })
+    expect(line()).toBe(null)
+    start(DOC, { showStartupMessage: undefined, panel: 'corner' })
+    expect(line()).toBe(null)
+    start(DOC, { showStartupMessage: undefined, panel: 'none' })
+    expect(line()).not.toBe(null)
+    start(DOC, { showStartupMessage: false, panel: 'none' })
+    expect(line()).toBe(null)
+    start(DOC, { showStartupMessage: true, panel: 'margin' })
+    expect(line()).not.toBe(null)
   })
 })

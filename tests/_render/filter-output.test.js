@@ -37,9 +37,12 @@ describe('basic cell', () => {
     expect(config(html)).toMatchObject({
       homeDir: '/home/pyodide',
       packages: [],
-      showStartupMessage: true,
       showHeaderMessage: false,
+      panel: 'margin',
     })
+    // Left to the page, which knows whether it shows the panel.
+    expect(config(html)).not.toHaveProperty('showStartupMessage')
+    expect(html).toContain('classList.remove("fullcontent")')
   })
 
   it('every option value is a string', () => {
@@ -61,17 +64,13 @@ describe('basic cell', () => {
     const preconnect = $('link[rel="preconnect"]')
     expect(preconnect.attr('href')).toBe('https://cdn.jsdelivr.net')
     expect(preconnect.attr('crossorigin')).not.toBeUndefined()
-    expect($('link[href="https://cdn.jsdelivr.net/npm/monaco-editor@0.58.0/min/vs/editor/editor.main.css"]')).toHaveLength(1)
-    expect($('script[src="https://cdn.jsdelivr.net/npm/monaco-editor@0.58.0/min/vs/loader.js"]')).toHaveLength(1)
-    expect($('#qpyodide-monaco-editor-init').text()).toContain('monaco-editor@0.58.0/min/vs')
+    expect(html).toContain('https://cdn.jsdelivr.net/npm/monaco-editor@0.58.0/min/vs')
     expect(html).not.toContain('monaco-editor@0.4')
   })
 
-  it('loads Font Awesome 6.5.2 with its integrity hash', () => {
-    const fa = $('link[href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"]')
-    expect(fa).toHaveLength(1)
-    expect(fa.attr('integrity')).toBe('sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==')
-    expect(fa.attr('crossorigin')).toBe('anonymous')
+  it('waits for nothing from another server before showing the page', () => {
+    expect($('link[rel="stylesheet"][href^="http"]').map((_, el) => $(el).attr('href')).get()).toEqual([])
+    expect($('script[src^="http"]').map((_, el) => $(el).attr('src')).get()).toEqual([])
   })
 
   it('includes each page file as a module script, startup last', () => {
@@ -147,7 +146,16 @@ describe('document options', () => {
       homeDir: '/home/user',
       showStartupMessage: true,
       showHeaderMessage: true,
+      panel: 'corner',
     })
+    // The corner needs no room in the margin.
+    expect(html).not.toContain('classList.remove("fullcontent")')
+  })
+
+  it('warns about an unknown panel placement and uses the margin', () => {
+    const { html, log } = renderFixtureWithLog('meta-panel')
+    expect(log).toMatch(/panel.*sideways.*margin.*corner.*none/)
+    expect(config(html).panel).toBe('margin')
   })
 
   it('normalises a relative base-url with a build variant', () => {

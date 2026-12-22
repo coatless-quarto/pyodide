@@ -13,7 +13,7 @@
 //                   {type: "fatal", message}
 //                   {type: "stream", runId, name, text}
 //                   {type: "display", runId, data, metadata}
-//                   {type: "packages", runId, names}
+//                   {type: "packages", runId, names, wanted}
 //                   {type: "loaded", runId}
 //                   {type: "input", runId, prompt}
 //                   {type: "done", runId, error}
@@ -92,6 +92,25 @@ function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input
 
 const errorMessage = (error) => (error && error.message) || String(error)
 
+/**
+ * The packages among `names` that `code` imports itself. The rest are what
+ * those depend on. Empty if Pyodide can't say.
+ */
+function wantedPackages(pyodide, code, names) {
+  try {
+    const packages = pyodide.lockfile?.packages ?? pyodide._api.lockfile_packages
+    const found = pyodide.pyodide_py.code.find_imports(code)
+    const imported = new Set(found.toJs().map((module) => module.split('.')[0]))
+    found.destroy()
+    return Object.values(packages)
+      .filter(({ name, imports }) => names.includes(name) && imports.some((module) => imported.has(module.split('.')[0])))
+      .map(({ name }) => name)
+      .sort()
+  } catch {
+    return []
+  }
+}
+
 const INTERRUPTED = { name: 'KeyboardInterrupt', message: 'Execution interrupted.', traceback: '', interrupted: true }
 
 /**
@@ -122,7 +141,8 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
             const match = /^Loading (.+)$/.exec(text)
             if (match && !announced) {
               announced = true
-              post({ type: 'packages', runId, names: match[1].split(', ') })
+              const names = match[1].split(', ')
+              post({ type: 'packages', runId, names, wanted: wantedPackages(pyodide, code, names) })
             }
           },
           errorCallback: (text) => buffer.write('stderr', text + '\n'),
@@ -176,7 +196,7 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
   }
 }
 
-self.qpyodideWorker = { StreamBuffer, runKwargs, createRunner }
+self.qpyodideWorker = { StreamBuffer, runKwargs, wantedPackages, createRunner }
 
 const post = (message) => postMessage(message)
 const buffer = new StreamBuffer(post)

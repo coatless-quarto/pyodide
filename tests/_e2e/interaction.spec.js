@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import {
-  useFixture, waitReady, runCell, cellOutput, cellStatus, statusText, countFrames, frames, frameRate, idleFrameRate, cellCode,
+  useFixture, waitReady, runCell, cellOutput, cellStatus, cellActivity, statusText, countFrames, frames, frameRate, idleFrameRate, cellCode,
 } from './helpers.js'
 
 // Cells in e2e-interaction.qmd
@@ -74,7 +74,7 @@ test.describe('plain page', () => {
     await runCell(page, SET_X)
 
     await page.locator(`#qpyodide-button-run-${LOOP}`).click()
-    await expect(cellStatus(page, LOOP)).toHaveText(/Running/)
+    await expect(cellActivity(page, LOOP)).toHaveText('Running')
     const stop = page.locator(`#qpyodide-button-stop-${LOOP}`)
     await expect(stop).toHaveAttribute('title', 'Stop (restarts Python and clears variables)')
     await stop.click()
@@ -94,9 +94,9 @@ test.describe('plain page', () => {
     await waitReady(page)
     await page.locator(`#qpyodide-button-run-${BUSY}`).click()
     await page.locator(`#qpyodide-button-run-${PLAIN}`).click()
-    await expect(cellStatus(page, PLAIN)).toHaveText('Queued')
+    await expect(cellActivity(page, PLAIN)).toHaveText('Queued next in line')
     await page.locator(`#qpyodide-button-stop-${PLAIN}`).click()
-    await expect(cellStatus(page, PLAIN)).toHaveText('Stopped')
+    await expect(cellStatus(page, PLAIN)).toHaveText('Not run')
     await expect(cellStatus(page, BUSY)).toHaveText(/^Done/)
     await expect(cellOutput(page, PLAIN)).toHaveText('')
   })
@@ -116,14 +116,14 @@ test.describe('plain page', () => {
     await page.locator(`#qpyodide-button-run-${INPUT}`).click()
     const name = cellOutput(page, INPUT).getByLabel('Name?')
     await expect(name).toBeFocused()
-    await expect(cellStatus(page, INPUT)).toHaveText('Waiting for input')
+    await expect(cellActivity(page, INPUT)).toHaveText('Waiting for your answer')
     // The question, its box and the button share a line.
     const middles = await cellOutput(page, INPUT).locator('label, input, button').evaluateAll((parts) =>
       parts.map((part) => part.getBoundingClientRect()).map((box) => (box.top + box.bottom) / 2))
     expect(middles).toHaveLength(3)
     expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(4)
     await page.locator(`#qpyodide-button-run-${PLAIN}`).click()
-    await expect(cellStatus(page, PLAIN)).toHaveText('Queued')
+    await expect(cellActivity(page, PLAIN)).toHaveText('Queued next in line')
     await cellOutput(page, INPUT).getByLabel('Name?').fill('Ada')
     await page.keyboard.press('Enter')
     await cellOutput(page, INPUT).getByLabel('Age?').fill('36')
@@ -154,14 +154,16 @@ test.describe('plain page', () => {
     await expect(cellOutput(page, INPUT).getByRole('button', { name: 'Enter' })).toBeInViewport({ ratio: 1 })
   })
 
-  test('the Python links fit on a page without a table of contents', async ({ page }) => {
+  test('the Python panel fits on a page without a table of contents', async ({ page }) => {
     await page.goto(fixture.url)
+    await waitReady(page)
     for (const width of [1280, 800]) {
       await page.setViewportSize({ width, height: 700 })
-      const lines = await page.locator('#qpyodide-history-link').evaluate((link) =>
-        [...link.getClientRects()].map((line) => Math.round(line.right)))
-      expect(lines.length, `lines at ${width}px`).toBe(1)
-      expect(lines[0]).toBeLessThanOrEqual(width)
+      const buttons = await page.locator('#quarto-margin-sidebar .qpyodide-panel-buttons button:not([hidden])').evaluateAll((all) =>
+        all.map((button) => button.getBoundingClientRect()).map(({ top, right }) => ({ top: Math.round(top), right: Math.round(right) })))
+      expect(buttons).toHaveLength(3)
+      expect(new Set(buttons.map(({ top }) => top)).size, `rows of buttons at ${width}px`).toBe(1)
+      expect(Math.max(...buttons.map(({ right }) => right))).toBeLessThanOrEqual(width)
     }
   })
 
@@ -175,6 +177,9 @@ test.describe('plain page', () => {
 
   test('edits survive a reload until Reset', { tag: '@firefox' }, async ({ page }) => {
     await page.goto(fixture.url)
+    // Editors are created as their cells come near the screen.
+    const cell = page.locator(`#qpyodide-editor-${PLAIN}`)
+    await cell.scrollIntoViewIfNeeded()
     await editorOf(page, PLAIN).locator('.view-line').first().click()
     await page.keyboard.press('End')
     await page.keyboard.type(' + 40')
@@ -182,12 +187,14 @@ test.describe('plain page', () => {
 
     await page.reload()
     await expect(cellStatus(page, PLAIN)).toHaveText('Showing your saved edits')
+    await cell.scrollIntoViewIfNeeded()
     await expect(editorOf(page, PLAIN)).toContainText('40')
     await runCell(page, PLAIN)
     await expect(cellOutput(page, PLAIN)).toHaveText('42')
 
     await page.locator(`#qpyodide-button-reset-${PLAIN}`).click()
     await page.reload()
+    await cell.scrollIntoViewIfNeeded()
     await expect(editorOf(page, PLAIN)).toHaveCount(1)
     expect(await cellCode(page, PLAIN)).toBe('1 + 1')
   })
@@ -196,7 +203,7 @@ test.describe('plain page', () => {
     await page.goto(fixture.url)
     await waitReady(page)
     await runCell(page, PLAIN)
-    await page.locator('#qpyodide-history-link').click()
+    await page.locator('#qpyodide-view-history').click()
     const dialog = page.locator('#qpyodide-history-dialog')
     await expect(dialog).toBeVisible()
     // The setup cell ran when Python started.
@@ -228,6 +235,76 @@ test.describe('plain page', () => {
   })
 })
 
+test.describe('the whole page', () => {
+  const fixture = useFixture('e2e-run-all')
+  const FIRST = 2
+  const LAST = 5
+  const pageStatus = (page, part) => page.locator(`#qpyodide-page-status .qpyodide-page-${part}`)
+  const mark = (page, id) => page.locator(`#TOC a[href="#${id}"] .qpyodide-toc-mark`)
+
+  test('Run all queues the cells, marks the sections and stops at an error', { tag: '@firefox' }, async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await expect(pageStatus(page, 'headline')).toHaveText('Ready')
+    await page.locator('#qpyodide-run-all').click()
+
+    await expect(pageStatus(page, 'headline')).toHaveText('Running wait-a-bit')
+    await expect(pageStatus(page, 'detail')).toHaveText('3 cells waiting')
+    await expect(cellActivity(page, LAST)).toHaveText('Queued behind 3 cells')
+    await expect(mark(page, 'first')).toHaveAttribute('data-phase', 'running')
+    await expect(mark(page, 'fourth')).toHaveAttribute('data-phase', 'queued')
+
+    await expect(pageStatus(page, 'detail')).toHaveText('Run all stopped at an error in broken')
+    await expect(cellOutput(page, FIRST)).toHaveText('one\n')
+    await expect(cellStatus(page, LAST)).toHaveText('Not run')
+    await expect(cellOutput(page, LAST)).toHaveText('')
+    await expect(mark(page, 'first')).toHaveAttribute('data-phase', 'done')
+    await expect(mark(page, 'third')).toHaveAttribute('data-phase', 'error')
+    await expect(mark(page, 'fourth')).toHaveCount(0)
+  })
+
+  test('the page-wide Stop ends the running cell and empties the queue', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    const stop = page.locator('#qpyodide-stop-all')
+    await expect(stop).toBeHidden()
+    await page.locator('#qpyodide-run-all').click()
+    await expect(cellActivity(page, FIRST)).toHaveText('Running')
+    await stop.click()
+    await expect(cellStatus(page, FIRST)).toHaveText('Stopped')
+    await expect(cellStatus(page, LAST)).toHaveText('Not run')
+    await expect(stop).toBeHidden()
+    await expect(pageStatus(page, 'headline')).toHaveText('Ready')
+  })
+
+  test('a phone gets the same controls in a floating button', async ({ page }) => {
+    await page.goto(fixture.url)
+    const button = page.locator('#qpyodide-float summary')
+    await expect(button).toBeHidden()
+    await page.setViewportSize({ width: 390, height: 700 })
+    await expect(button).toHaveText('Python is ready')
+    await button.click()
+    await page.locator('#qpyodide-run-all-float').click()
+    await expect(page.locator('#qpyodide-float')).not.toHaveAttribute('open')
+    await expect(cellOutput(page, FIRST)).toHaveText('one\n')
+  })
+
+  test('the output starts where the code does', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await runCell(page, FIRST)
+    const lefts = await page.locator(`#qpyodide-interactive-area-${FIRST}`).evaluate((cell) => {
+      const left = (node) => {
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        return range.getBoundingClientRect().left
+      }
+      return [left(cell.querySelector('.view-line span span')), left(cell.querySelector('.qpyodide-output pre'))]
+    })
+    expect(Math.abs(lefts[0] - lefts[1]), `code and output start at ${lefts}`).toBeLessThan(2)
+  })
+})
+
 test.describe('cross-origin isolated page', () => {
   const fixture = useFixture('e2e-interaction', { isolated: true })
 
@@ -237,7 +314,7 @@ test.describe('cross-origin isolated page', () => {
     await waitReady(page)
     await runCell(page, SET_X)
     await page.locator(`#qpyodide-button-run-${LOOP}`).click()
-    await expect(cellStatus(page, LOOP)).toHaveText(/Running/)
+    await expect(cellActivity(page, LOOP)).toHaveText('Running')
     const stop = page.locator(`#qpyodide-button-stop-${LOOP}`)
     await expect(stop).toHaveAttribute('title', 'Stop')
     await stop.click()
@@ -262,8 +339,13 @@ test.describe('cross-origin isolated page', () => {
     await page.goto(fixture.url)
     await waitReady(page)
     await runCell(page, SET_X)
+    // Hold the download back, so that there is time to stop it.
+    await page.route(/sympy.*\.whl/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 5000))
+      await route.continue().catch(() => {})
+    })
     await page.locator(`#qpyodide-button-run-${IMPORT_PACKAGE}`).click()
-    await expect(cellStatus(page, IMPORT_PACKAGE)).toHaveText(/^Loading .*sympy/)
+    await expect(cellActivity(page, IMPORT_PACKAGE)).toHaveText('Installing sympy and 1 package it needs')
     await page.locator(`#qpyodide-button-stop-${IMPORT_PACKAGE}`).click()
     await expect(cellStatus(page, IMPORT_PACKAGE)).toHaveText('Stopped', { timeout: 1000 })
     await expect(cellOutput(page, IMPORT_PACKAGE).locator('.qpyodide-output-error')).toHaveText('Execution interrupted.')

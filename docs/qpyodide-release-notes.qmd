@@ -27,20 +27,22 @@ format:
 ## Features
 
 - Python runs in a Web Worker. The page keeps scrolling and responding while Pyodide loads and while a cell runs. You can edit other cells in the meantime.
-- Every interactive cell has a Stop button. A cell you run while another is busy waits with the status "Queued". A running cell shows how long it has been going. On a cross-origin isolated page Stop interrupts Python and keeps your variables. Elsewhere it restarts Python and runs the setup cells again. See the [FAQ](qpyodide-faq.qmd#what-does-the-stop-button-do).
-- A "Restart Python" link sits in the page margin (in the slide menu for revealjs).
+- Cells have a new look: the code, its output and what the cell is doing share one card. While a cell is busy, a line under the code says whether it is queued, installing packages, running or waiting for an answer, with a Stop button. Afterwards the cell shows how long your code took, leaving out installs. On a cross-origin isolated page Stop interrupts Python and keeps your variables. Elsewhere it restarts Python and runs the setup cells again. See the [FAQ](qpyodide-faq.qmd#what-does-the-stop-button-do).
+- A Python panel in the page margin shows what Python is doing across the whole page. From there you can run every cell in order, stop them all, or restart Python. The table of contents marks the sections whose cells are running, queued, done or failed. On narrow screens the panel is behind a button in the corner, and in revealjs its controls are in the slide menu. The new `panel` document option moves it to the corner everywhere or leaves it out.
+- Python's status shows in the panel instead of under the page title. Pages without a panel, such as slides, keep the line under the title. Set `show-startup-message` to choose for yourself.
+- Pages show up sooner and scroll freely while they load. The code editor and icons load after the page is on screen, and editors are built one at a time when the browser is idle.
 - The last expression of a cell shows its richest representation: HTML, Markdown, LaTeX, SVG, PNG, JPEG or plain text. pandas DataFrames show as tables.
 - `display()` and `IPython.display` work. Their output keeps its place among printed lines.
 - Charts from altair, plotly and bokeh render as interactive charts.
 - Tracebacks are trimmed to the frames from your own cell and name the cell's label.
-- Packages imported for the first time show "Loading numpy…" (or similar) as the cell's status until they have loaded.
+- A cell that imports packages for the first time names them while they install, as in "Installing matplotlib and 9 packages it needs".
 - Printed text appears while a cell runs, including a partial line from `print("Working...", end="")`.
-- Edits to a cell's code are saved in the reader's browser and come back after a refresh. Reset code brings back the original. Set the new `save-edits` cell option to `false` to turn this off. ([#21](https://github.com/coatless-quarto/pyodide/issues/21))
+- Edits to a cell's code are saved in the reader's browser and come back after a refresh. Reset brings back the original. Set the new `save-edits` cell option to `false` to turn this off. ([#21](https://github.com/coatless-quarto/pyodide/issues/21))
 - `input()` works in interactive cells. The question and a text box appear in the cell's output, and Python waits for the answer. ([#27](https://github.com/coatless-quarto/pyodide/issues/27))
 - Long output stops at 5,000 lines with a note saying how many more lines there were. A long plain-text value is cut the same way, and a cell shows at most 1,000 `display()` outputs.
 - New `version` document option to pick the Pyodide release. Quarto warns when the release, from `version` or named in `base-url`, is older than 0.27.
 - New `cell-options` document option to set defaults for every cell in a document.
-- New `show-header-message` document option. It adds a line to the page header saying whether Stop can interrupt Python.
+- New `show-header-message` document option. It adds a line under the page title saying whether Stop can interrupt Python.
 - New `fig-alt` cell option for the alt text of figures.
 - New editor cell options: `editor-font-scale`, `editor-max-height`, `editor-quick-suggestions`, `editor-word-wrap` and `editor-code-line-numbers`.
 - Cells without a `label` are named `unnamed-chunk-1`, `unnamed-chunk-2` and so on, as in quarto-webr.

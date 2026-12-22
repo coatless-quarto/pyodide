@@ -29,7 +29,7 @@ quarto-pyodide supports the options in the tables below. Other Quarto cell optio
 
 | Option | Default | Description |
 |---|---|---|
-| `context` | `interactive` | `interactive` shows an editor with a Run Code button. `setup` runs when Python starts and shows nothing unless it fails. `output` runs when Python starts and shows only its output. |
+| `context` | `interactive` | `interactive` shows an editor with a Run button. `setup` runs when Python starts and shows nothing unless it fails. `output` runs when Python starts and shows only its output. |
 | `autorun` | `false` | Run an `interactive` cell when Python starts. Setup and output cells always run at startup. |
 | `read-only` | `false` | Stop readers from changing the code. They can still run and copy it. |
 | `save-edits` | `true` | Save a reader's edits in their browser and bring them back after a refresh. |

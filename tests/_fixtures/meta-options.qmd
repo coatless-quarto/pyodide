@@ -10,6 +10,7 @@ pyodide:
   home-dir: /home/user
   show-startup-message: false
   show-header-message: true
+  panel: corner
 ---
 
 ```{pyodide-python}
