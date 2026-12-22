@@ -170,8 +170,8 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
   <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Site">
     <div class="pt-lg-2 mt-2 text-left sidebar-header">
       <a href="./index.html" class="sidebar-logo-link">
-      <img src="./pyodide-animated-logo.svg" alt="A hexagon logo for the pyodide extension." class="sidebar-logo light-content py-0 d-lg-inline d-none">
-      <img src="./pyodide-animated-logo-dark.svg" alt="A hexagon logo for the pyodide extension." class="sidebar-logo dark-content py-0 d-lg-inline d-none">
+      <img src="./pyodide-animated-logo.svg" alt="A hexagon logo for the quarto-pyodide extension." class="sidebar-logo light-content py-0 d-lg-inline d-none">
+      <img src="./pyodide-animated-logo-dark.svg" alt="A hexagon logo for the quarto-pyodide extension." class="sidebar-logo dark-content py-0 d-lg-inline d-none">
       </a>
       <div class="sidebar-tools-main">
     <a href="https://github.com/coatless-quarto/pyodide/" title="" class="quarto-navigation-tool px-1" aria-label=""><i class="bi bi-github"></i></a>
@@ -398,7 +398,7 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <li>Packages imported for the first time show “Loading numpy…” (or similar) as the cell’s status until they have loaded.</li>
 <li>Printed text appears while a cell runs, including a partial line from <code>print("Working...", end="")</code>.</li>
 <li>Edits to a cell’s code are saved in the reader’s browser and come back after a refresh. Reset code brings back the original. Set the new <code>save-edits</code> cell option to <code>false</code> to turn this off. (<a href="https://github.com/coatless-quarto/pyodide/issues/21">#21</a>)</li>
-<li><code>input()</code> explains that cells can’t read from the keyboard instead of hanging.</li>
+<li><code>input()</code> works in interactive cells. The question and a text box appear in the cell’s output, and Python waits for the answer. (<a href="https://github.com/coatless-quarto/pyodide/issues/27">#27</a>)</li>
 <li>Long output stops at 5,000 lines with a note saying how many more lines there were. A long plain-text value is cut the same way, and a cell shows at most 1,000 <code>display()</code> outputs.</li>
 <li>New <code>version</code> document option to pick the Pyodide release. Quarto warns when the release, from <code>version</code> or named in <code>base-url</code>, is older than 0.27.</li>
 <li>New <code>cell-options</code> document option to set defaults for every cell in a document.</li>

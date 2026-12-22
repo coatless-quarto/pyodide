@@ -143,11 +143,11 @@
     ]
   },
   {
-    "objectID": "qpyodide-test-packages.html#input-is-not-available",
-    "href": "qpyodide-test-packages.html#input-is-not-available",
+    "objectID": "qpyodide-test-packages.html#input-asks-in-the-output",
+    "href": "qpyodide-test-packages.html#input-asks-in-the-output",
     "title": "Test: Packages",
-    "section": "input() is not available",
-    "text": "input() is not available\nLook for: an error saying input() isn’t available and to assign the value in code instead.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "section": "input() asks in the output",
+    "text": "input() asks in the output\nLook for: a text box labelled “Your name?” under the cell and the status “Waiting for input”. Enter keeps the answer next to the question.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
     "crumbs": [
       "Tests",
       "Test: Packages"
