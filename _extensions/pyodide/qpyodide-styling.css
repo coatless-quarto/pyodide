@@ -18,6 +18,12 @@ body {
   --qpyodide-focus: #0d6efd;
   --qpyodide-on-focus: #ffffff;
   --qpyodide-input-bg: rgba(13, 110, 253, 0.06);
+  /* The colours of Monaco's `vs` theme, and `vs-dark` below. */
+  --qpyodide-code-keyword: #0000ff;
+  --qpyodide-code-string: #a31515;
+  --qpyodide-code-comment: #008000;
+  --qpyodide-code-number: #098658;
+  --qpyodide-code-tag: #800000;
 }
 
 body.quarto-dark {
@@ -37,6 +43,11 @@ body.quarto-dark {
   --qpyodide-focus: #6ea8fe;
   --qpyodide-on-focus: #0b1a33;
   --qpyodide-input-bg: rgba(110, 168, 254, 0.1);
+  --qpyodide-code-keyword: #569cd6;
+  --qpyodide-code-string: #ce9178;
+  --qpyodide-code-comment: #608b4e;
+  --qpyodide-code-number: #b5cea8;
+  --qpyodide-code-tag: #569cd6;
 }
 
 .monaco-editor pre {
@@ -418,7 +429,14 @@ body.quarto-dark {
   background-color: var(--bs-body-bg, #ffffff);
   border: 1px solid var(--qpyodide-border);
   border-radius: 0.5rem;
-  padding: 1.25rem;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* The runs scroll between a fixed title and fixed buttons. */
+.qpyodide-dialog[open] {
+  display: flex;
+  flex-direction: column;
 }
 
 .qpyodide-dialog::backdrop {
@@ -426,21 +444,99 @@ body.quarto-dark {
 }
 
 .qpyodide-dialog h2 {
-  margin-top: 0;
-  font-size: 1.3rem;
-}
-
-.qpyodide-history-code {
-  max-height: 55vh;
-  overflow: auto;
-  white-space: pre;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  font-size: 1.2rem;
+  border-bottom: 1px solid var(--qpyodide-border);
 }
 
 .qpyodide-dialog-actions {
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
-  margin-top: 1rem;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-history-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  padding: 1rem 1.25rem;
+  overflow-y: auto;
+}
+
+.qpyodide-history-list:focus-visible {
+  outline: 2px solid var(--qpyodide-focus);
+  outline-offset: -2px;
+}
+
+.qpyodide-history-list > p {
+  margin: 0;
+  color: var(--qpyodide-muted);
+}
+
+.qpyodide-history-run {
+  flex: none;
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.375rem;
+  overflow: hidden;
+}
+
+.qpyodide-history-run header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.85rem;
+  background-color: var(--qpyodide-toolbar-bg);
+  border-bottom: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-history-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.qpyodide-history-run time {
+  flex: none;
+  color: var(--qpyodide-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.qpyodide-history-run pre {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  overflow-x: auto;
+  color: var(--qpyodide-stdout);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre;
+  background: transparent;
+  border: none;
+}
+
+.qpyodide-code-keyword {
+  color: var(--qpyodide-code-keyword);
+}
+
+.qpyodide-code-string {
+  color: var(--qpyodide-code-string);
+}
+
+.qpyodide-code-comment {
+  color: var(--qpyodide-code-comment);
+}
+
+.qpyodide-code-number {
+  color: var(--qpyodide-code-number);
+}
+
+.qpyodide-code-tag {
+  color: var(--qpyodide-code-tag);
 }
 
 /* ---------------------------------------------------------------- revealjs */
