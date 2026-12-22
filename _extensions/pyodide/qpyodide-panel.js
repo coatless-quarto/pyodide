@@ -23,8 +23,6 @@
   /** What to call a cell: its label, or "cell 3" if the author gave it none. */
   const nameOf = (cell) => cell.label.replace(/^unnamed-chunk-(\d+)$/, 'cell $1')
 
-  const plural = (count, word) => `${count} ${count === 1 ? word : `${word}s`}`
-
   function element(tag, className, text) {
     const node = document.createElement(tag)
     if (className) node.className = className
@@ -115,37 +113,35 @@
       const restart = link(`qpyodide-restart${suffix}`, 'bi-arrow-clockwise', 'Restart', actions.restart)
       restart.title = 'Restart Python (clears variables)'
 
-      // Under Run and Stop, so that neither moves when there is news.
+      // One line that is always there, so the links below it stay put.
       this.status = element('div', 'qpyodide-page-status')
       this.status.id = `qpyodide-page-status${suffix}`
       this.headline = element('a', 'qpyodide-page-headline')
-      this.comma = document.createTextNode('')
-      this.time = element('span', 'qpyodide-page-time')
-      this.detail = element('div', 'qpyodide-page-detail')
-      this.status.append(this.headline, this.comma, this.time, ' ', this.detail)
+      this.gap = document.createTextNode('')
+      this.detail = element('span', 'qpyodide-page-detail')
+      this.status.append(this.headline, this.gap, this.detail)
 
       const list = element('ul')
-      for (const nodes of [[this.run, this.stop, this.status], [history], [restart]]) {
+      for (const nodes of [[this.run, this.stop], [history], [restart]]) {
         const item = element('li')
         item.append(...nodes)
         list.append(item)
       }
-      this.root.append(this.heading, list)
+      this.root.append(this.heading, this.status, list)
     }
 
-    render({ phase, headline, title = '', cell, time = '', detail = '', busy }) {
+    render({ phase, headline, title = '', cell, detail = '', busy }) {
       this.heading.dataset.phase = phase
       this.heading.title = title
       this.status.dataset.phase = phase
       this.headline.textContent = headline
       if (cell) this.headline.href = `#${cell.element.id}`
       else this.headline.removeAttribute('href')
-      this.comma.data = time ? ', ' : ''
-      this.time.textContent = time
+      // While busy, the detail finishes the sentence. Otherwise it stands alone.
+      this.gap.data = cell ? '' : ' '
       this.detail.replaceChildren(detail)
-      // The dot says "Ready" to everyone but a screen reader.
-      this.headline.classList.toggle('qpyodide-visually-hidden', phase === 'ready')
-      this.status.classList.toggle('qpyodide-visually-hidden', phase === 'ready' && !detail)
+      // News takes the place of "Ready", which the dot says too.
+      this.headline.classList.toggle('qpyodide-visually-hidden', phase === 'ready' && Boolean(detail))
       // One replaces the other, so the reader's focus moves along with it.
       const [shown, gone] = busy ? [this.stop, this.run] : [this.run, this.stop]
       const hadFocus = document.activeElement === gone
@@ -312,20 +308,20 @@
       const busy = pending.length > 0
       const cell = pending.find((each) => BUSY.includes(each.phase))
       if (!cell) {
-        const waiting = busy ? `${plural(pending.length, 'cell')} waiting` : ''
+        const waiting = busy ? `${pending.length} waiting` : ''
         if (this.message) return { phase: 'starting', headline: this.message, detail: waiting, busy }
         return { phase: 'ready', headline: 'Ready', title: `Ready, version ${this.version}`, detail: waiting || this.idleNote(), busy }
       }
       const others = pending.length - 1
-      const waiting = others ? `${plural(others, 'cell')} waiting` : ''
+      const waiting = others ? `, ${others} waiting` : ''
       const name = nameOf(cell)
       switch (cell.phase) {
         case 'waiting':
           return { phase: 'waiting', headline: `${name} needs an answer`, cell, detail: waiting, busy }
         case 'installing':
-          return { phase: 'running', headline: cell.activityText, cell, detail: [`for ${name}`, waiting].filter(Boolean).join(', '), busy }
+          return { phase: 'running', headline: cell.activityText, cell, detail: ` for ${name}${waiting}`, busy }
         default:
-          return { phase: 'running', headline: `Running ${name}`, cell, time: cell.seconds >= 1 ? `${cell.seconds} s` : '', detail: waiting, busy }
+          return { phase: 'running', headline: `Running ${name}`, cell, detail: waiting || (cell.seconds >= 1 ? `, ${cell.seconds} s` : ''), busy }
       }
     }
 

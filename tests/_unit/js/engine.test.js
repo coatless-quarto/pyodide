@@ -261,6 +261,16 @@ describe('PyodideEngine', () => {
     expect(await handle.done).toMatchObject({ stopped: true, restarted: true })
   })
 
+  it('a restart counts runs from the start again', () => {
+    const engine = readyEngine()
+    expect(engine.runCount).toBe(0)
+    engine.runCount = 5
+    const seen = []
+    engine.on('restarting', () => seen.push(engine.runCount))
+    engine.restart()
+    expect(seen).toEqual([0])
+  })
+
   it('stop on a running run when not isolated terminates the worker, starts a new one and resolves {stopped: true, restarted: true}', async () => {
     const engine = readyEngine()
     const readies = []

@@ -7,7 +7,7 @@ import { startServer } from '../_harness/serve.js'
 const FIXTURE_DIR = 'tests/_fixtures'
 
 /** The output format a fixture is rendered to. */
-export const formatOf = (name) => (name.includes('revealjs') ? 'revealjs' : 'html')
+export const formatOf = (name) => ['revealjs', 'dashboard'].find((format) => name.includes(format)) ?? 'html'
 
 /**
  * Serve the rendered fixtures. global-setup.js renders every e2e fixture

@@ -1,0 +1,16 @@
+---
+title: E2E dashboard
+format: dashboard
+engine: markdown
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+for i in range(40):
+    print(i)
+```
+
+```{pyodide-python}
+1 + 1
+```
