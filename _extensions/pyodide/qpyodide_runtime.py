@@ -10,9 +10,11 @@ Everything that needs Pyodide is imported inside the function that uses it,
 so the module also imports under plain CPython for unit tests.
 """
 
+import asyncio
 import base64
 import builtins
 import contextlib
+import functools
 import importlib.abc
 import importlib.util
 import io
@@ -76,6 +78,12 @@ _allow_input = False
 _ask = None
 # Pyodide's run_sync, or None when this browser cannot pause Python.
 _run_sync = None
+# The task that runs the current cell, and the calls it is paused in, innermost
+# last.
+_cell = None
+_pauses = []
+# Whether the reader pressed Stop during the current run.
+_stopping = False
 _pending_figure_override = None
 
 
@@ -490,6 +498,50 @@ def install_input(ask):
 
 
 # --------------------------------------------------------------------------
+# Stop
+
+
+def interruptible(run_sync):
+    """Wrap Pyodide's run_sync so that interrupt() can end the wait."""
+
+    def wrapper(awaitable):
+        future = asyncio.ensure_future(awaitable)
+        _pauses.append(future)
+        try:
+            return run_sync(future)
+        except asyncio.CancelledError:
+            if _stopping:
+                raise KeyboardInterrupt from None
+            raise
+        finally:
+            _pauses.remove(future)
+
+    return functools.wraps(run_sync)(wrapper)
+
+
+def install_interruptible_pauses():
+    """Let Stop end time.sleep(), asyncio.run() and everything else that pauses
+    Python through run_sync."""
+    try:
+        from pyodide import ffi, webloop
+
+        webloop.run_sync = ffi.run_sync = interruptible(ffi.run_sync)
+    except (ImportError, AttributeError):
+        pass
+
+
+def interrupt():
+    """Interrupt the current cell while Python is paused.
+
+    The page's interrupt flag does not work then. Python wakes up in the event
+    loop's own code, so the KeyboardInterrupt is raised there and lost.
+    """
+    global _stopping
+    _stopping = True
+    (_pauses[-1] if _pauses else _cell).cancel()
+
+
+# --------------------------------------------------------------------------
 # Startup and evaluation
 
 
@@ -508,6 +560,7 @@ def setup(emit, home_dir, ask=None):
 
     builtins.display = display
     unbuffer_stdio()
+    install_interruptible_pauses()
     install_input(ask)
     _install_import_hooks()
 
@@ -540,8 +593,10 @@ async def run(
     """Run one cell. Return None on success, or the error as a JSON string."""
     from pyodide.code import eval_code_async
 
-    global _run_sync, _allow_input
+    global _run_sync, _allow_input, _cell, _stopping
     _run_sync = _find_run_sync()
+    _cell = asyncio.current_task()
+    _stopping = False
     _RUN.update(pixel_ratio=pixel_ratio or 1.0, dpi=dpi)
     _allow_input = bool(allow_input)
     register_source(code, label)
@@ -562,6 +617,8 @@ async def run(
                 display(result)
         return None
     except BaseException as exc:  # noqa: BLE001 - every failure goes to the page
+        if _stopping and isinstance(exc, asyncio.CancelledError):
+            exc = KeyboardInterrupt()
         return json.dumps(error_payload(exc, label))
     finally:
         try:

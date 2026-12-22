@@ -108,7 +108,7 @@ Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-On such a page Stop interrupts Python as if you pressed Ctrl+C. The cell ends with "Execution interrupted." and your variables are kept. If Python doesn't respond, for example because it is waiting for a download, pressing Stop a second time restarts it.
+On such a page Stop interrupts Python as if you pressed Ctrl+C. The cell ends with "Execution interrupted." and your variables are kept. That also ends a `time.sleep()`, an `await` and a wait for `input()`. If Python doesn't respond, for example during one long calculation in NumPy, pressing Stop a second time restarts it.
 
 On any other page Stop has no way to interrupt Python, so it restarts Python instead. Your variables are cleared, the setup cells run again and the cell says so.
 

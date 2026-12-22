@@ -191,6 +191,10 @@ class StandInPyodide:
         async def eval_code_async(source, globals, filename, **kwargs):
             exec(compile(source, filename, "exec"), globals)
 
+        self.stand_in(eval_code_async)
+        return asyncio.run(rt.run(code, label, **options))
+
+    def stand_in(self, eval_code_async):
         pyodide = types.ModuleType("pyodide")
         pyodide_code = types.ModuleType("pyodide.code")
         pyodide_code.eval_code_async = eval_code_async
@@ -198,11 +202,55 @@ class StandInPyodide:
         sys.modules["pyodide"] = pyodide
         sys.modules["pyodide.code"] = pyodide_code
         rt.set_emit(lambda event: None)
-        return asyncio.run(rt.run(code, label, **options))
 
     def run_cell(self, code, label):
         """Run `code` and return the traceback it raised."""
         return json.loads(self.run_raw(code, label))["traceback"]
+
+
+class InterruptTests(StandInPyodide, unittest.TestCase):
+    """Stop while Python is paused, waiting for something."""
+
+    def test_a_cell_that_awaits_ends_as_interrupted(self):
+        async def eval_code_async(source, globals, filename, **kwargs):
+            await asyncio.sleep(60)
+
+        async def stop_soon():
+            cell = asyncio.ensure_future(rt.run("", "c"))
+            await asyncio.sleep(0)
+            rt.interrupt()
+            return await cell
+
+        self.stand_in(eval_code_async)
+        self.assertTrue(json.loads(asyncio.run(stop_soon()))["interrupted"])
+
+    def test_a_cancelled_task_is_an_ordinary_error_without_stop(self):
+        async def eval_code_async(source, globals, filename, **kwargs):
+            raise asyncio.CancelledError
+
+        self.stand_in(eval_code_async)
+        payload = json.loads(asyncio.run(rt.run("", "c")))
+        self.assertEqual((payload["name"], payload["interrupted"]), ("CancelledError", False))
+
+    def test_a_paused_call_raises_keyboard_interrupt(self):
+        loop = asyncio.new_event_loop()
+        self.addCleanup(loop.close)
+
+        def stopped_while_waiting(future):
+            rt.interrupt()
+            return future.result()
+
+        with self.assertRaises(KeyboardInterrupt):
+            rt.interruptible(stopped_while_waiting)(loop.create_future())
+        self.assertEqual(rt._pauses, [])
+
+    def test_a_paused_call_returns_what_it_waited_for(self):
+        loop = asyncio.new_event_loop()
+        self.addCleanup(loop.close)
+        future = loop.create_future()
+        future.set_result(5)
+        self.assertEqual(rt.interruptible(lambda awaited: awaited.result())(future), 5)
+        self.assertEqual(rt._pauses, [])
 
 
 class WarningOptionTests(StandInPyodide, unittest.TestCase):

@@ -61,3 +61,17 @@ def ask_age():
 name = input("Name? ")
 print(f"{name} is {ask_age()}")
 ```
+
+```{pyodide-python}
+import time
+while True:
+    print("tick")
+    time.sleep(1)
+```
+
+```{pyodide-python}
+import asyncio
+while True:
+    print("tick")
+    await asyncio.sleep(1)
+```
