@@ -194,12 +194,17 @@ test.describe('revealjs', () => {
     })
     expect(gap, 'cells on a slide have room between them').toBeGreaterThan(4)
 
+    // The menu's list of slides has the marks of a table of contents.
+    await runCell(page, 2)
+    await expect(page.locator('[data-panel="Slides"] li', { hasText: 'Second' }).locator('.qpyodide-toc-mark')).toHaveAttribute('data-phase', 'done')
+    await expect(page.locator('.qpyodide-menu-status')).toHaveText('Python Ready')
+
     // The window sits outside the slides, which is where reveal sets its fonts.
     await page.evaluate(() => qpyodide.history.openDialog())
     const dialog = page.locator('#qpyodide-history-dialog')
     const slideFont = await page.locator('.reveal').evaluate((node) => getComputedStyle(node).fontFamily)
     await expect(dialog.locator('h2')).toHaveCSS('font-family', slideFont, { timeout: 5000 })
-    await expect(dialog.locator('pre')).toHaveCSS('font-family', /mono/i, { timeout: 5000 })
+    await expect(dialog.locator('pre').first()).toHaveCSS('font-family', /mono/i, { timeout: 5000 })
   })
 })
 
