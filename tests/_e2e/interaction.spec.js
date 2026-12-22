@@ -159,11 +159,10 @@ test.describe('plain page', () => {
     await waitReady(page)
     for (const width of [1280, 800]) {
       await page.setViewportSize({ width, height: 700 })
-      const buttons = await page.locator('#quarto-margin-sidebar .qpyodide-panel-buttons button:not([hidden])').evaluateAll((all) =>
-        all.map((button) => button.getBoundingClientRect()).map(({ top, right }) => ({ top: Math.round(top), right: Math.round(right) })))
-      expect(buttons).toHaveLength(3)
-      expect(new Set(buttons.map(({ top }) => top)).size, `rows of buttons at ${width}px`).toBe(1)
-      expect(Math.max(...buttons.map(({ right }) => right))).toBeLessThanOrEqual(width)
+      const links = await page.locator('#quarto-margin-sidebar .qpyodide-panel li > a:not([hidden])').evaluateAll((all) =>
+        all.map((link) => ({ lines: link.getClientRects().length, right: link.getBoundingClientRect().right })))
+      expect(links.map(({ lines }) => lines), `lines per link at ${width}px`).toEqual([1, 1, 1])
+      expect(Math.max(...links.map(({ right }) => right))).toBeLessThanOrEqual(width)
     }
   })
 
@@ -272,7 +271,7 @@ test.describe('the whole page', () => {
     await expect(mark(page, 'first')).toHaveAttribute('data-phase', 'running')
     await expect(mark(page, 'fourth')).toHaveAttribute('data-phase', 'queued')
 
-    await expect(pageStatus(page, 'detail')).toHaveText('Run all stopped at an error in broken')
+    await expect(pageStatus(page, 'detail')).toHaveText('Stopped at an error in broken')
     await expect(cellOutput(page, FIRST)).toHaveText('one\n')
     await expect(cellStatus(page, LAST)).toHaveText('Not run')
     await expect(cellOutput(page, LAST)).toHaveText('')
@@ -293,6 +292,17 @@ test.describe('the whole page', () => {
     await expect(cellStatus(page, LAST)).toHaveText('Not run')
     await expect(stop).toBeHidden()
     await expect(pageStatus(page, 'headline')).toHaveText('Ready')
+  })
+
+  test("the panel's links look like Quarto's own", async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    const looks = (selector) => page.locator(selector).first().evaluate((node) => {
+      const { fontFamily, fontWeight, color } = getComputedStyle(node)
+      return { fontFamily, fontWeight, color }
+    })
+    expect(await looks('#quarto-margin-sidebar .qpyodide-panel h2')).toEqual(await looks('#toc-title'))
+    expect(await looks('#qpyodide-run-all')).toEqual(await looks('#TOC a:not(.active)'))
   })
 
   test('a phone gets the same controls in a floating button', async ({ page }) => {

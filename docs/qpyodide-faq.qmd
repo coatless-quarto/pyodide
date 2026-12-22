@@ -136,6 +136,18 @@ The worker starts from a `blob:` URL, so the policy must allow `blob:` in `worke
 
 ## Sharing Documents
 
+### Can I use R on the same page?
+
+Yes, with the [quarto-webr](https://github.com/coatless/quarto-webr) extension. Install both and list both filters, in either order:
+
+```yaml
+filters:
+  - webr
+  - pyodide
+```
+
+R and Python each run on their own. They don't share variables or files.
+
 ### Can I share my Quarto document with others who may not have Python installed?
 
 Yes, one of the advantages of using Pyodide is that it runs entirely in the browser, eliminating the need for users to have Python installed locally. You can easily share your Quarto document with others, and they can interact with the embedded Python cells directly in their web browser.
