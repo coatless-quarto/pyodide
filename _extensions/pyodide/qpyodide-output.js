@@ -347,7 +347,8 @@
 
     /**
      * Show `prompt` with a text box. Enter calls `onAnswer` with the text and
-     * leaves prompt and answer in the output, as a terminal does.
+     * leaves prompt and answer in the output, as a terminal does. Returns the
+     * element that asks.
      */
     input(prompt, onAnswer, { focus = false } = {}) {
       this.flush()
@@ -366,7 +367,13 @@
       if (!prompt.trim()) box.setAttribute('aria-label', 'Input for Python')
       label.htmlFor = box.id
       label.textContent = prompt
-      form.append(label, box)
+      const button = document.createElement('button')
+      button.type = 'submit'
+      button.textContent = 'Enter'
+      const field = document.createElement('div')
+      field.className = 'qpyodide-output-input-field'
+      field.append(box, button)
+      form.append(label, field)
       form.addEventListener('submit', (event) => {
         event.preventDefault()
         const text = box.value
@@ -376,6 +383,7 @@
       line.appendChild(form)
       this.inputLine = { line, prompt }
       if (focus) box.focus({ preventScroll: true })
+      return line
     }
 
     /** Replace the text box, if there is one, with what was asked and answered. */
@@ -384,7 +392,12 @@
       const { line, prompt } = this.inputLine
       this.inputLine = null
       if (this.hidden) line.remove()
-      else line.textContent = prompt + text
+      else {
+        const answer = document.createElement('span')
+        answer.className = 'qpyodide-output-input-answer'
+        answer.textContent = text
+        line.replaceChildren(prompt, answer)
+      }
     }
 
     error(error) {
