@@ -12,10 +12,10 @@ website:
     logo:
       light:
         path: "pyodide-animated-logo.svg"
-        alt: "A hexagon logo for the pyodide extension."
+        alt: "A hexagon logo for the quarto-pyodide extension."
       dark:
         path: "pyodide-animated-logo-dark.svg"
-        alt: "A hexagon logo for the pyodide extension."
+        alt: "A hexagon logo for the quarto-pyodide extension."
     style: "floating"
     search: true
     tools:
