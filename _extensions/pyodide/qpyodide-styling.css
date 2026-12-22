@@ -69,7 +69,6 @@ body:is(.quarto-dark, .qpyodide-dark) {
   overflow: hidden;
   /* Links from the Python panel land below a fixed navbar. */
   scroll-margin-top: 5rem;
-  position: relative;
 }
 
 .qpyodide-editor-toolbar {
@@ -161,6 +160,14 @@ body:is(.quarto-dark, .qpyodide-dark) {
 .qpyodide-button-reset,
 .qpyodide-button-copy {
   color: var(--qpyodide-muted);
+}
+
+/* Which run was the cell's last, counted across the page. */
+.qpyodide-run-number {
+  margin-left: 0.35rem;
+  color: var(--qpyodide-muted);
+  font-family: var(--bs-font-monospace, monospace);
+  font-size: 0.8rem;
 }
 
 .qpyodide-cell-status {
@@ -351,57 +358,6 @@ body:is(.quarto-dark, .qpyodide-dark) {
 @media (max-width: 575.98px) {
   .qpyodide-interactive-area .qpyodide-output {
     --qpyodide-output-left: 0.75rem;
-  }
-}
-
-/* Which run the output is from, under the line numbers. */
-.qpyodide-run-number {
-  position: absolute;
-  left: 0;
-  z-index: 1;
-  box-sizing: border-box;
-  /* Ends where the line numbers do. */
-  min-width: calc(var(--qpyodide-gutter, 2.6rem) - 12px);
-  padding: calc(0.85rem + 1px) 0 0;
-  color: var(--qpyodide-muted);
-  font-family: var(--bs-font-monospace, monospace);
-  font-size: 0.75rem;
-  line-height: 1.6;
-  text-align: right;
-  user-select: none;
-}
-
-.qpyodide-run-number:empty {
-  display: none;
-}
-
-/* Without output beside it, the number has a line to itself. Not while the cell
-   is busy, when output may be on its way. */
-:is([data-phase="done"], [data-phase="error"], [data-phase="stopped"]) .qpyodide-run-number:has(+ .qpyodide-output:empty):not(:empty) {
-  position: static;
-  display: block;
-  padding: 0.3rem calc(100% - var(--qpyodide-gutter, 2.6rem) + 12px) 0.3rem 0;
-  border-top: 1px solid var(--qpyodide-border);
-}
-
-/* Output on narrow screens starts at the edge, so the number goes above it. */
-@media (max-width: 575.98px) {
-  .qpyodide-run-number:has(+ .qpyodide-output:not(:empty)):not(:empty) {
-    position: static;
-    display: block;
-    padding: 0.4rem 0.75rem 0;
-    text-align: left;
-    border-top: 1px solid var(--qpyodide-border);
-  }
-
-  .qpyodide-interactive-area .qpyodide-run-number:not(:empty) + .qpyodide-output:not(:empty) {
-    padding-top: 0;
-    border-top: none;
-  }
-
-  .qpyodide-interactive-area .qpyodide-run-number:not(:empty) + .qpyodide-output > .qpyodide-output-error:first-child,
-  .qpyodide-interactive-area .qpyodide-run-number:not(:empty) + .qpyodide-output > .qpyodide-output-input:first-child form {
-    margin-top: 0.4rem;
   }
 }
 
@@ -1056,13 +1012,10 @@ body:is(.quarto-dark, .qpyodide-dark) {
   font-size: 0.5em;
 }
 
+.reveal .qpyodide-run-number,
 .reveal .qpyodide-cell-status,
 .reveal .qpyodide-activity {
   font-size: 0.45em;
-}
-
-.reveal .qpyodide-run-number {
-  font-size: 0.4em;
 }
 
 .reveal .qpyodide-activity .qpyodide-button {

@@ -234,7 +234,7 @@ alt.Chart(data).mark_bar().encode(x="letter", y="value", tooltip=["letter", "val
 
 ## Keeping track of runs
 
-Cells can run in any order, so each one shows a number next to its output, as in Jupyter. `[3]` means it was the third run since Python started. Run both cells, then the second one again:
+Cells can run in any order, so each one shows a number next to its Run button, as in Jupyter. `[3]` means it was the third run since Python started. Run both cells, then the second one again:
 
 ```{pyodide-python}
 count = 1

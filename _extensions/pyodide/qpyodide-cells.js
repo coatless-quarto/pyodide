@@ -321,7 +321,11 @@
       this.copyButton = iconButton(`qpyodide-button-copy-${id}`, 'qpyodide-button-copy', 'fa-regular fa-copy', 'Copy code')
       this.copyButton.addEventListener('click', () => this.copy())
 
-      left.append(this.runButton)
+      this.runNumber = element('span', { className: 'qpyodide-run-number' })
+      // A restart clears the variables those runs left behind.
+      this.engine.on('restarting', () => this.showNumber(null))
+
+      left.append(this.runButton, this.runNumber)
       right.append(this.status, this.resetButton, this.copyButton)
       toolbar.append(left, right)
 
@@ -339,15 +343,11 @@
       })
       this.renderer = new qpyodide.OutputRenderer(this.output, this.options)
 
-      this.runNumber = element('span', { className: 'qpyodide-run-number' })
-      // A restart clears the variables those runs left behind.
-      this.engine.on('restarting', () => this.showNumber(null))
-
-      root.append(toolbar, this.editorArea, this.activity, this.runNumber, this.output)
+      root.append(toolbar, this.editorArea, this.activity, this.output)
       this.element = root
     }
 
-    /** Number the run whose output is below, as Jupyter does. */
+    /** Number the cell's last run, as Jupyter does. */
     showNumber(count) {
       this.runNumber.title = count ? `Run ${count} since Python started` : ''
       this.runNumber.replaceChildren(...(count

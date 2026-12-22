@@ -143,7 +143,8 @@ describe('cells', () => {
     expect(stop.title).toBe('Stop (restarts Python and clears variables)')
     // Stop is on the line under the code that shows while the cell is busy.
     expect(stop.closest('#qpyodide-activity-3').hidden).toBe(true)
-    expect($(cell, '.qpyodide-editor + #qpyodide-activity-3 + .qpyodide-run-number + #qpyodide-output-3')).not.toBe(null)
+    expect($(cell, '.qpyodide-editor + #qpyodide-activity-3 + #qpyodide-output-3')).not.toBe(null)
+    expect($(cell, '#qpyodide-button-run-3 + .qpyodide-run-number'), 'in the same place whether or not there is output').not.toBe(null)
 
     const status = $(cell, '#qpyodide-cell-status-3')
     expect(status.classList.contains('qpyodide-cell-status')).toBe(true)
