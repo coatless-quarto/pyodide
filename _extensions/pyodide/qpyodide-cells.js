@@ -113,9 +113,9 @@
     lazyObserver.observe(target)
   }
 
-  // Starting Monaco and building an editor both hold up scrolling and typing,
-  // on slower computers for a good half second. So they wait until the browser
-  // has nothing else to do, one step at a time.
+  // Starting Monaco and building an editor each hold up scrolling and typing,
+  // on slower computers for a few tenths of a second. So they wait until the
+  // browser has nothing else to do, one step at a time.
   const editorQueue = []
   let buildingEditors = false
 
