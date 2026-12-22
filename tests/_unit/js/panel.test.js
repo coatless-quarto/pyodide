@@ -364,11 +364,72 @@ describe('the Python panel', () => {
     expect(ctx.document.querySelectorAll('.slide-menu-items li')).toHaveLength(1)
     expect(ready.map(([event]) => event)).toEqual(['ready'])
     ready[0][1]()
-    const items = [...ctx.document.querySelectorAll('.slide-menu-items li')]
+    const items = [...ctx.document.querySelectorAll('.slide-tool-item')]
+    // The menu's arrow keys follow these numbers.
     expect(items.map((li) => li.dataset.item)).toEqual(['0', '1', '2', '3'])
-    expect(items.slice(1).map((li) => li.textContent.trim())).toEqual(['Run all cells', 'View Python history', 'Restart Python'])
+    expect(items.slice(1).map((li) => li.textContent.trim())).toEqual(['Run all cells', 'View history', 'Restart'])
+    expect(items.slice(1).map((li) => li.querySelector('kbd > i').className)).toEqual(['fa-solid fa-play', 'fa-solid fa-clock-rotate-left', 'fa-solid fa-rotate-right'])
     expect($('#quarto-margin-sidebar')).toBe(null)
     expect($('#qpyodide-float')).toBe(null)
+  })
+
+  // A deck with the menu Quarto builds: a list of slides, a list of tools and
+  // the button that opens them. The second slide is part of a stack.
+  const deck = () => {
+    const menu = { closeMenu: vi.fn() }
+    const indices = { first: { h: 0 }, second: { h: 1, v: 1 } }
+    const panel = load(
+      `<div class="reveal"><div class="slides"><section id="first"></section><section class="stack"><section id="second"></section></section></div>
+        <div class="slide-menu-button"><a href="#"></a></div></div>
+      <div class="slide-menu-wrapper"><nav class="slide-menu">
+        <div data-panel="Slides"><ul class="slide-menu-items">
+          <li class="slide-menu-item" data-slide-h="0" data-slide-v="0"><span class="slide-menu-item-title">First</span></li>
+          <li class="slide-menu-item-vertical" data-slide-h="1" data-slide-v="1"><span class="slide-menu-item-title">Second</span></li>
+        </ul></div>
+        <div data-panel="Custom0"><ul class="slide-menu-items"></ul></div>
+      </nav></div>`,
+      { Reveal: { isReady: () => true, on: () => {}, getIndices: (slide) => indices[slide.id], getPlugin: () => menu } },
+    )
+    return { panel, menu }
+  }
+
+  it('in revealjs, marks the slides in the menu whose cells ran', () => {
+    const { panel } = deck()
+    const [a, b] = cells(panel, makeCell(1, { into: '#first' }), makeCell(2, { into: '#second' }))
+    panel.ready('3.14.2')
+    a.run()
+    a.end('done')
+    b.run()
+    b.set('running')
+    const marks = [...ctx.document.querySelectorAll('[data-panel="Slides"] li')].map((li) => li.querySelector('.qpyodide-toc-mark')?.dataset.phase)
+    expect(marks).toEqual(['done', 'running'])
+  })
+
+  it('in revealjs, the tools menu says what Python is doing and can stop it', () => {
+    const { panel, menu } = deck()
+    const [a] = cells(panel, makeCell(1, { into: '#first' }))
+    const status = () => text('.qpyodide-menu-status')
+    const button = () => $('.slide-menu-button').dataset.phase
+    const tool = () => $('#qpyodide-run-all')
+    expect([status(), button()]).toEqual(['Python Downloading Python…', 'starting'])
+    panel.ready('3.14.2')
+    expect([status(), button()]).toEqual(['Python Ready', 'ready'])
+
+    tool().click()
+    expect(a.runs).toBe(1)
+    expect(menu.closeMenu, 'as the other tools do').toHaveBeenCalledTimes(1)
+    a.set('running')
+    expect([status(), button()]).toEqual(['Python Running cell 1', 'running'])
+    expect(tool().textContent.trim()).toBe('Stop all cells')
+    expect(tool().querySelector('i').className).toBe('fa-solid fa-stop')
+    tool().click()
+    expect(a.stop).toHaveBeenCalled()
+    expect(a.runs).toBe(1)
+    a.end('stopped')
+    expect(tool().textContent.trim()).toBe('Run all cells')
+
+    // The title slide keeps its status line.
+    expect(panel.visible).toBe(false)
   })
 
   it('in revealjs without a tools menu, skips silently', () => {

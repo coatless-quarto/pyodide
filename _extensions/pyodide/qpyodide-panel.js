@@ -1,8 +1,8 @@
 // quarto-pyodide panel: what Python is doing across the whole page, with the
 // controls that act on every cell. It sits in the right margin, or behind a
 // button in the corner if the author prefers or the screen has no margin, and
-// marks each section's cells in the table of contents. Slides get the controls
-// in the tools menu.
+// marks each section's cells in the table of contents. Slides have all of this
+// in their menu.
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
@@ -35,7 +35,7 @@
     anchor.href = '#'
     anchor.id = id
     anchor.setAttribute('role', 'button')
-    const icon = element('i', `bi ${iconClass}`)
+    const icon = element('i', iconClass)
     icon.setAttribute('aria-hidden', 'true')
     anchor.append(icon, label)
     anchor.addEventListener('click', (event) => {
@@ -72,18 +72,56 @@
     return sidebar
   }
 
-  function addToRevealMenu(links) {
-    const list = document.querySelector('div[data-panel="Custom0"] > ul.slide-menu-items')
-    if (!list) return
-    const last = list.querySelector('li.slide-tool-item:last-child')
-    let next = last ? parseInt(last.dataset.item, 10) + 1 : 0
-    for (const anchor of links) {
-      const item = element('li', 'slide-tool-item')
-      item.dataset.item = String(next++)
-      anchor.prepend(element('kbd', '', ' '))
-      anchor.lastChild.before(' ')
-      item.appendChild(anchor)
-      list.appendChild(item)
+  /**
+   * The same for slides, which have no margin: controls and status in the menu's
+   * tools, and a mark on the button that opens the menu.
+   */
+  class SlideMenu {
+    constructor(list, actions) {
+      this.actions = actions
+      this.busy = false
+      this.button = document.querySelector('.slide-menu-button')
+      this.button?.append(element('span', 'qpyodide-mark'))
+
+      this.status = element('li', 'qpyodide-menu-status')
+      this.heading = element('span', '', 'Python')
+      this.heading.append(element('span', 'qpyodide-mark'))
+      this.message = element('span', 'qpyodide-page-detail')
+      this.status.append(this.heading, ' ', this.message)
+
+      const last = list.querySelector('li.slide-tool-item:last-child')
+      let next = last ? parseInt(last.dataset.item, 10) + 1 : 0
+      const tool = (id, iconClass, label, onClick) => {
+        const item = element('li', 'slide-tool-item')
+        item.dataset.item = String(next++)
+        const anchor = link(id, iconClass, ` ${label}`, () => {
+          onClick()
+          globalThis.Reveal?.getPlugin?.('menu')?.closeMenu?.()
+        })
+        // The box that shows the shortcut of the other tools.
+        const box = element('kbd')
+        anchor.prepend(box)
+        box.append(anchor.querySelector('i'))
+        item.append(anchor)
+        return item
+      }
+      const run = tool('qpyodide-run-all', 'fa-solid fa-play', 'Run all cells', () => (this.busy ? actions.stopAll() : actions.runAll()))
+      this.run = run.firstChild
+      list.append(
+        this.status,
+        run,
+        tool('qpyodide-view-history', 'fa-solid fa-clock-rotate-left', 'View history', actions.viewHistory),
+        tool('qpyodide-restart', 'fa-solid fa-rotate-right', 'Restart', actions.restart),
+      )
+    }
+
+    render({ phase, headline, cell, detail = '', busy }) {
+      this.heading.dataset.phase = phase
+      if (this.button) this.button.dataset.phase = phase
+      this.message.replaceChildren(headline, cell || !detail ? '' : ' ', detail)
+      this.busy = busy
+      this.run.querySelector('i').className = `fa-solid ${busy ? 'fa-stop' : 'fa-play'}`
+      this.run.lastChild.data = busy ? ' Stop all cells' : ' Run all cells'
     }
   }
 
@@ -102,14 +140,14 @@
       mark.setAttribute('aria-hidden', 'true')
       this.heading.append(mark)
 
-      this.run = link(`qpyodide-run-all${suffix}`, 'bi-play', 'Run all cells', actions.runAll)
+      this.run = link(`qpyodide-run-all${suffix}`, 'bi bi-play', 'Run all cells', actions.runAll)
       this.run.title = 'Run every cell in order'
-      this.stop = link(`qpyodide-stop-all${suffix}`, 'bi-stop-fill', 'Stop all cells', actions.stopAll)
+      this.stop = link(`qpyodide-stop-all${suffix}`, 'bi bi-stop-fill', 'Stop all cells', actions.stopAll)
       this.stop.title = 'Stop the running cell and empty the queue'
       this.stop.hidden = true
-      const history = link(`qpyodide-view-history${suffix}`, 'bi-clock-history', 'View history', actions.viewHistory)
+      const history = link(`qpyodide-view-history${suffix}`, 'bi bi-clock-history', 'View history', actions.viewHistory)
       history.title = 'View Python history'
-      const restart = link(`qpyodide-restart${suffix}`, 'bi-arrow-clockwise', 'Restart', actions.restart)
+      const restart = link(`qpyodide-restart${suffix}`, 'bi bi-arrow-clockwise', 'Restart', actions.restart)
       restart.title = 'Restart Python (clears variables)'
 
       // One line that is always there, so the links below it stay put.
@@ -160,6 +198,8 @@
       this.cells = []
       this.views = []
       this.summary = null
+      // The menu's list of slides, on slides.
+      this.slides = null
       this.marks = new Map()
       this.message = 'Downloading Python…'
       this.failed = false
@@ -169,34 +209,41 @@
       this.stoppedAt = null
     }
 
-    /** Whether the page shows the panel anywhere. */
+    /** Whether the page itself shows the panel. On slides it is in the menu. */
     get visible() {
-      return this.views.length > 0
+      return this.summary !== null
     }
 
-    links(suffix = '') {
-      const links = new PanelLinks(suffix, {
+    get actions() {
+      return {
         // A second click of a double click lands here before Stop takes over.
         runAll: () => { if (!this.cells.some((cell) => cell.pending)) this.runAll() },
         stopAll: () => this.stopAll(),
         viewHistory: () => qpyodide.history.openDialog(),
         restart: () => this.engine.restart(),
-      })
+      }
+    }
+
+    links(suffix = '') {
+      const links = new PanelLinks(suffix, this.actions)
       this.views.push(links)
       return links.root
+    }
+
+    mountSlideMenu() {
+      const tools = document.querySelector('div[data-panel="Custom0"] > ul.slide-menu-items')
+      if (!tools) return
+      this.slides = document.querySelector('div[data-panel="Slides"]')
+      this.views.push(new SlideMenu(tools, this.actions))
+      this.update()
     }
 
     mount() {
       if (this.placement === 'none') return
       if (document.querySelector('.reveal .slides')) {
         const Reveal = globalThis.Reveal
-        const add = () => addToRevealMenu([
-          link('qpyodide-run-all', 'bi-play', 'Run all cells', () => this.runAll()),
-          link('qpyodide-view-history', 'bi-clock-history', 'View Python history', () => qpyodide.history.openDialog()),
-          link('qpyodide-restart', 'bi-arrow-clockwise', 'Restart Python', () => this.engine.restart()),
-        ])
-        if (Reveal && typeof Reveal.isReady === 'function' && !Reveal.isReady()) Reveal.on('ready', add)
-        else add()
+        if (Reveal && typeof Reveal.isReady === 'function' && !Reveal.isReady()) Reveal.on('ready', () => this.mountSlideMenu())
+        else this.mountSlideMenu()
         return
       }
 
@@ -336,14 +383,16 @@
     }
 
     update() {
-      if (!this.visible) return
+      if (!this.views.length) return
       this.noticeBusy()
       // Each view needs its own copy of a detail that is an element.
       for (const view of this.views) view.render(this.state())
-      const { phase, headline } = this.state()
-      this.summary.dataset.phase = phase
-      this.summaryText.textContent = phase === 'ready' ? 'Python' : headline
-      this.summaryRest.textContent = phase === 'ready' ? ' is ready' : ''
+      if (this.summary) {
+        const { phase, headline } = this.state()
+        this.summary.dataset.phase = phase
+        this.summaryText.textContent = phase === 'ready' ? 'Python' : headline
+        this.summaryRest.textContent = phase === 'ready' ? ' is ready' : ''
+      }
       this.markContents()
     }
 
@@ -366,6 +415,12 @@
 
     /** The entry for the closest section around `cell` that the table of contents lists and shows. */
     entryFor(cell) {
+      if (this.slides) {
+        const slide = cell.element.closest('.slides section')
+        if (!slide) return null
+        const { h, v = 0 } = globalThis.Reveal.getIndices(slide)
+        return this.slides.querySelector(`li[data-slide-h="${h}"][data-slide-v="${v}"] .slide-menu-item-title`)
+      }
       let section = cell.element.closest('section[id]')
       while (section) {
         const id = CSS.escape(section.id)

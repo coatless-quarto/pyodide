@@ -29,7 +29,9 @@ body {
   --qpyodide-code-tag: #800000;
 }
 
-body:is(.quarto-dark, .qpyodide-dark) {
+/* The menu on slides is dark in every theme. */
+body:is(.quarto-dark, .qpyodide-dark),
+.slide-menu-wrapper {
   --qpyodide-toolbar-bg: #2b2f33;
   --qpyodide-border: #3d4247;
   --qpyodide-button-hover: #3d4247;
@@ -1082,6 +1084,39 @@ body:is(.quarto-dark, .qpyodide-dark) {
 }
 
 /* ---------------------------------------------------------------- revealjs */
+
+.qpyodide-menu-status {
+  padding: 10px 18px;
+  color: #aaa;
+  text-align: left;
+  border-top: solid 1px #555;
+}
+
+.qpyodide-menu-status > [data-phase] {
+  color: #fff;
+}
+
+.qpyodide-menu-status .qpyodide-mark {
+  margin: 0 0.35rem;
+}
+
+/* As wide as a letter in the boxes above. */
+.slide-tool-item kbd > i {
+  width: 1em;
+  font-size: 0.6em;
+  text-align: center;
+}
+
+/* Only news shows on the slides themselves. */
+.reveal .slide-menu-button > .qpyodide-mark {
+  position: absolute;
+  top: 0;
+  right: -0.35rem;
+}
+
+.reveal .slide-menu-button[data-phase="ready"] > .qpyodide-mark {
+  display: none;
+}
 
 .reveal div.qpyodide-interactive-area {
   display: block;
