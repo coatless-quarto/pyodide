@@ -14,7 +14,7 @@
     "href": "example-page.html",
     "title": "2  Example page",
     "section": "",
-    "text": "On this page, we set two options directly in the Quarto document. The rest of the options are coming from the _quarto.yml project file. These options are considered “global”.\nLet’s do a quick multi-cell example where we generate data and, then, create a graph. We’ll use a modification of the matplotlib simple_plot example.\nFirst, let’s generate some data.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.\nNext, let’s retrieve the t and s variables and create a graph using matplotlib.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.\n\n\n\n\n\n\nImportant\n\n\n\nYou must include a plt.show() call to have the graph be shown.",
+    "text": "On this page, we set two options directly in the Quarto document. The rest of the options are coming from the _quarto.yml project file. These options are considered “global”.\nLet’s do a quick multi-cell example where we generate data and, then, create a graph. We’ll use a modification of the matplotlib simple_plot example.\nFirst, let’s generate some data.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.\nNext, let’s retrieve the t and s variables and create a graph using matplotlib.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.\n\n\n\n\n\n\nNote\n\n\n\nFigures appear when the cell finishes running, so plt.show() is optional.",
     "crumbs": [
       "Exploring Python",
       "<span class='chapter-number'>2</span>  <span class='chapter-title'>Example page</span>"

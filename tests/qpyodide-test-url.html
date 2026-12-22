@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.12.3">
+<meta name="generator" content="quarto-1.12.4">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -63,10 +63,10 @@ ul.task-list li input[type="checkbox"] {
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-c65da67e2ccd7271deb104e05bb4b4d6.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-837c7d2894064223c5fe8cd064444c41.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-a634d67804b0616f39558851ce259de4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-23ad4d30996479e11513306ddd4ac09a.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -94,103 +94,347 @@ ul.task-list li input[type="checkbox"] {
     "search-label": "Search"
   }
 }</script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monaco-editor@0.46.0/min/vs/editor/editor.main.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer">
-  
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin="">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monaco-editor@0.58.0/min/vs/editor/editor.main.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer">
 <style type="text/css">
+/* quarto-pyodide styles. Colours are custom properties so dark mode only has
+   to swap values; Quarto toggles `quarto-dark` on the body. */
+
+body {
+  --qpyodide-toolbar-bg: #eeeeee;
+  --qpyodide-border: #dee2e6;
+  --qpyodide-button-hover: #d9dce0;
+  --qpyodide-text: #212529;
+  --qpyodide-stdout: #111111;
+  --qpyodide-stderr: #b3261e;
+  --qpyodide-error-bg: #fdecea;
+  --qpyodide-error-border: #f1aeb5;
+  --qpyodide-muted: #6c757d;
+  --qpyodide-run: #0d7a20;
+  --qpyodide-stop: #b3261e;
+  --qpyodide-highlight-line: rgba(255, 213, 79, 0.35);
+  --qpyodide-placeholder-bg: rgba(250, 250, 250, 0.65);
+  --qpyodide-focus: #0d6efd;
+}
+
+body.quarto-dark {
+  --qpyodide-toolbar-bg: #2b2f33;
+  --qpyodide-border: #3d4247;
+  --qpyodide-button-hover: #3d4247;
+  --qpyodide-text: #e9ecef;
+  --qpyodide-stdout: #eeeeee;
+  --qpyodide-stderr: #ff8a80;
+  --qpyodide-error-bg: #3b1d1d;
+  --qpyodide-error-border: #7a2e2e;
+  --qpyodide-muted: #adb5bd;
+  --qpyodide-run: #5cd17a;
+  --qpyodide-stop: #ff8a80;
+  --qpyodide-highlight-line: rgba(255, 213, 79, 0.18);
+  --qpyodide-placeholder-bg: rgba(255, 255, 255, 0.04);
+  --qpyodide-focus: #6ea8fe;
+}
+
 .monaco-editor pre {
   background-color: unset !important;
+}
+
+/* ------------------------------------------------------------------ cells */
+
+.qpyodide-interactive-area {
+  margin: 1rem 0;
 }
 
 .qpyodide-editor-toolbar {
   width: 100%;
   display: flex;
   justify-content: space-between;
+  align-items: center;
   box-sizing: border-box;
-}
-
-.qpyodide-editor-toolbar-left-buttons, .qpyodide-editor-toolbar-right-buttons {
-  display: flex;
-}
-
-.qpyodide-non-interactive-loading-container.qpyodide-cell-needs-evaluation, .qpyodide-non-interactive-loading-container.qpyodide-cell-evaluated {
-  justify-content: center;
-  display: flex;
-  background-color: rgba(250, 250, 250, 0.65);
-  border: 1px solid rgba(233, 236, 239, 0.65);
-  border-radius: 0.5rem;
-  margin-top: 15px;
-  margin-bottom: 15px;
-}
-
-.qpyodide-r-project-logo {
-  color: #2767B0; /* R Project's blue color */
-}
-
-.qpyodide-icon-status-spinner {
-  color: #7894c4;
-}
-
-.qpyodide-icon-run-code {
-  color: #0d9c29
-}
-
-.qpyodide-output-code-stdout {
-  color: #111;
-}
-
-.qpyodide-output-code-stderr {
-  color: #db4133;
-}
-
-.qpyodide-editor {
-  border: 1px solid #EEEEEE;
-}
-
-.qpyodide-editor-toolbar {
-  background-color: #EEEEEE;
+  gap: 0.5rem;
   padding: 0.2rem 0.5rem;
+  background-color: var(--qpyodide-toolbar-bg);
+  border: 1px solid var(--qpyodide-border);
+  border-bottom: none;
+  border-radius: 0.375rem 0.375rem 0 0;
+}
+
+.qpyodide-editor-toolbar-left-buttons,
+.qpyodide-editor-toolbar-right-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
 }
 
 .qpyodide-button {
-  background-color: #EEEEEE;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   font-weight: 400;
   line-height: 1;
-  text-decoration: none;
-  text-align: center;
-  color: #000;
-  border-color: #dee2e6;
-  border: 1px solid rgba(0,0,0,0);
-  padding: 0.375rem 0.75rem;
-  font-size: .9rem;
+  color: var(--qpyodide-text);
+  background-color: transparent;
+  border: 1px solid transparent;
+  padding: 0.375rem 0.6rem;
+  font-size: 0.9rem;
   border-radius: 0.25rem;
-  transition: color .15s ease-in-out,background-color .15s ease-in-out,border-color .15s ease-in-out,box-shadow .15s ease-in-out;
+  cursor: pointer;
+  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out;
 }
 
 .qpyodide-button:hover {
-  color: #000;
-  background-color: #d9dce0;
-  border-color: #c8ccd0;
+  background-color: var(--qpyodide-button-hover);
+  border-color: var(--qpyodide-border);
 }
 
-.qpyodide-button:disabled,.qpyodide-button.disabled,fieldset:disabled .qpyodide-button {
-  pointer-events: none;
-  opacity: .65
+.qpyodide-button:focus-visible,
+.qpyodide-figure-download:focus-visible,
+.qpyodide-dialog button:focus-visible {
+  outline: 2px solid var(--qpyodide-focus);
+  outline-offset: 2px;
 }
 
-.qpyodide-button-reset {
-  color: #696969; /*#4682b4;*/
+.qpyodide-button:disabled {
+  cursor: default;
+  opacity: 0.55;
+  background-color: transparent;
+  border-color: transparent;
 }
 
+.qpyodide-button[hidden] {
+  display: none;
+}
+
+.qpyodide-icon-run-code {
+  color: var(--qpyodide-run);
+}
+
+.qpyodide-button-stop {
+  color: var(--qpyodide-stop);
+}
+
+.qpyodide-button-reset,
 .qpyodide-button-copy {
-  color: #696969;
+  color: var(--qpyodide-muted);
 }
 
+.qpyodide-cell-status {
+  color: var(--qpyodide-muted);
+  font-size: 0.85rem;
+  margin-left: 0.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-/* Custom styling for RevealJS Presentations*/
+.qpyodide-editor {
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0 0 0.375rem 0.375rem;
+  overflow: hidden;
+}
 
-/* Reset the style of the interactive area */
+/* The code shown until the editor is created, sized like the editor. */
+.qpyodide-editor-placeholder {
+  margin: 0;
+  padding: 0.25rem 0 0.25rem 64px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  white-space: pre-wrap;
+}
+
+.qpyodide-editor-highlight-line {
+  background-color: var(--qpyodide-highlight-line);
+}
+
+/* ----------------------------------------------------------------- output */
+
+.qpyodide-output {
+  margin-top: 0.5rem;
+}
+
+.qpyodide-output:empty {
+  margin-top: 0;
+}
+
+.qpyodide-output pre {
+  margin: 0 0 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: transparent;
+  border: none;
+}
+
+.qpyodide-output-stdout,
+.qpyodide-output-text {
+  color: var(--qpyodide-stdout);
+}
+
+.qpyodide-output-stderr {
+  color: var(--qpyodide-stderr);
+}
+
+.qpyodide-output-error {
+  color: var(--qpyodide-stderr);
+  background-color: var(--qpyodide-error-bg);
+  border: 1px solid var(--qpyodide-error-border);
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.qpyodide-output .qpyodide-output-error pre {
+  color: inherit;
+  margin: 0;
+  padding: 0;
+}
+
+.qpyodide-output-notice,
+.qpyodide-output-truncated {
+  color: var(--qpyodide-muted);
+  font-style: italic;
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.qpyodide-output-html,
+.qpyodide-output-markdown,
+.qpyodide-output-latex,
+.qpyodide-output-asis {
+  margin-bottom: 0.5rem;
+  overflow-x: auto;
+}
+
+.qpyodide-output img {
+  max-width: 100%;
+  height: auto;
+}
+
+.qpyodide-figure {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  margin: 0 0 0.5rem 0;
+}
+
+.qpyodide-figure figcaption {
+  color: var(--qpyodide-muted);
+  font-size: 0.9rem;
+  margin-top: 0.25rem;
+}
+
+.qpyodide-figure-download {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem;
+  color: var(--qpyodide-text);
+  background-color: var(--qpyodide-toolbar-bg);
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.25rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease-in-out;
+}
+
+.qpyodide-figure:hover .qpyodide-figure-download,
+.qpyodide-figure:focus-within .qpyodide-figure-download {
+  opacity: 1;
+}
+
+/* ------------------------------------------------- output and setup cells */
+
+.qpyodide-placeholder {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  margin: 1rem 0;
+  color: var(--qpyodide-muted);
+  background-color: var(--qpyodide-placeholder-bg);
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.5rem;
+}
+
+.qpyodide-icon-python {
+  color: #3776ab;
+  font-size: 1.25rem;
+}
+
+/* --------------------------------------------------------------- spinners */
+
+.qpyodide-icon-spinner {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  vertical-align: -0.1em;
+  border: 0.15em solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.7;
+  animation: qpyodide-spin 0.8s linear infinite;
+}
+
+@keyframes qpyodide-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qpyodide-icon-spinner {
+    animation: none;
+    border-right-color: currentColor;
+    opacity: 0.4;
+  }
+
+  .qpyodide-button,
+  .qpyodide-figure-download {
+    transition: none;
+  }
+}
+
+/* ----------------------------------------------------------------- dialog */
+
+.qpyodide-dialog {
+  width: min(48rem, 92vw);
+  max-height: 85vh;
+  color: var(--qpyodide-text);
+  background-color: var(--bs-body-bg, #ffffff);
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+}
+
+.qpyodide-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.45);
+}
+
+.qpyodide-dialog h2 {
+  margin-top: 0;
+  font-size: 1.3rem;
+}
+
+.qpyodide-history-code {
+  max-height: 55vh;
+  overflow: auto;
+  white-space: pre;
+}
+
+.qpyodide-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+/* ---------------------------------------------------------------- revealjs */
+
 .reveal div.qpyodide-interactive-area {
   display: block;
   box-shadow: none;
@@ -198,252 +442,1595 @@ ul.task-list li input[type="checkbox"] {
   max-height: 100%;
   margin: 0;
   padding: 0;
-} 
-
-/* Provide space to entries */
-.reveal div.qpyodide-output-code-area pre div {
-  margin: 1px 2px 1px 10px;
 }
 
-/* Collapse the inside code tags to avoid extra space between line outputs */
-.reveal pre div code.qpyodide-output-code-stdout, .reveal pre div code.qpyodide-output-code-stderr {
-  padding: 0;
-  display: contents;
+.reveal .qpyodide-button {
+  font-size: 0.5em;
 }
 
-.reveal pre div code.qpyodide-output-code-stdout {
-  color: #111;
+.reveal .qpyodide-cell-status {
+  font-size: 0.45em;
 }
 
-.reveal pre div code.qpyodide-output-code-stderr {
-  color: #db4133;
+.reveal div.qpyodide-output {
+  border: 1px solid var(--qpyodide-border);
+  border-top: none;
+  margin-top: 0;
+  font-size: 0.55em;
 }
 
-
-/* Create a border around console and output (does not effect graphs) */
-.reveal div.qpyodide-console-area {
-  border: 1px solid #EEEEEE;
-  box-shadow: 2px 2px 10px #EEEEEE;
+.reveal div.qpyodide-output:empty {
+  border: none;
 }
 
-/* Cap output height and allow text to scroll */
-/* TODO: Is there a better way to fit contents/max it parallel to the monaco editor size? */
-.reveal div.qpyodide-output-code-area pre {
+/* Cap output height and let it scroll inside the slide. */
+.reveal div.qpyodide-output pre {
   max-height: 400px;
-  overflow: scroll;
+  overflow: auto;
 }
+
+.reveal .qpyodide-placeholder {
+  font-size: 0.5em;
+}
+
 </style>
 <script type="module">
-// Document level settings ----
+globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd\n\ndf = pd.read_csv(\"https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv\")\ndf.head()","id":1,"options":{"autorun":"false","classes":"","comment":"","context":"interactive","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"false","editor-word-wrap":"true","fig-cap":"","fig-height":"","fig-width":"","label":"unnamed-chunk-1","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","warning":"true"}}],"homeDir":"/home/pyodide","indexURL":"https://cdn.jsdelivr.net/pyodide/v314.0.8/full/","packages":[],"showHeaderMessage":false,"showStartupMessage":true};
 
-// Determine if we need to install python packages
-globalThis.qpyodideInstallPythonPackagesList = [''];
+</script>
+<script type="application/json" id="qpyodide-worker-source">"// quarto-pyodide worker.\n//\n// The page inlines this file and starts it as a module Web Worker from a blob\n// URL, so Python loads and runs off the main thread and the page stays\n// responsive. It speaks a small message protocol with qpyodide-engine.js:\n//\n//   page -> worker  {type: \"init\", indexURL, homeDir, packages, runtimeSource, interruptBuffer}\n//                   {type: \"run\", runId, code, label, warning, figWidth, figHeight, dpi, pixelRatio}\n//                   {type: \"cancel\", runId}\n//   worker -> page  {type: \"status\", message}\n//                   {type: \"ready\", pyodideVersion, pythonVersion, failedPackages}\n//                   {type: \"fatal\", message}\n//                   {type: \"stream\", runId, name, text}\n//                   {type: \"display\", runId, data, metadata}\n//                   {type: \"packages\", runId, names}\n//                   {type: \"loaded\", runId}\n//                   {type: \"done\", runId, error}\n//\n// The file is also evaluated as a classic script by the unit tests, so it\n// uses no import or export statements.\n\n/**\n * Collects stdout and stderr text and posts it in batches, so a loop that\n * prints thousands of lines sends a handful of messages instead of thousands.\n */\nclass StreamBuffer {\n  constructor(post, now = () => performance.now(), maxDelayMs = 50, maxChars = 65536) {\n    this.post = post\n    this.now = now\n    this.maxDelayMs = maxDelayMs\n    this.maxChars = maxChars\n    this.runId = null\n    this.name = null\n    this.text = ''\n    this.lastPost = -Infinity\n    this.timer = null\n  }\n\n  write(name, text) {\n    if (!text) return\n    if (this.text && name !== this.name) this.flush()\n    if (!this.text) {\n      this.name = name\n      // Code that awaits gives the worker's event loop a turn; flush then so\n      // output appears while the cell is still running.\n      if (typeof setTimeout === 'function') {\n        this.timer = setTimeout(() => this.flush(), this.maxDelayMs)\n      }\n    }\n    this.text += text\n    // Synchronous code never gives the timer a turn, so a write decides for\n    // itself: post at once unless something was posted in the last 50 ms.\n    // A print followed by a long computation then shows before it.\n    if (this.text.length >= this.maxChars || this.now() - this.lastPost >= this.maxDelayMs) {\n      this.flush()\n    }\n  }\n\n  flush() {\n    if (this.timer !== null) {\n      clearTimeout(this.timer)\n      this.timer = null\n    }\n    if (!this.text) return\n    const message = { type: 'stream', runId: this.runId, name: this.name, text: this.text }\n    this.text = ''\n    this.name = null\n    this.lastPost = this.now()\n    this.post(message)\n  }\n}\n\n/**\n * Keyword arguments for the runtime's run(). Unset options become undefined:\n * Pyodide converts undefined to None but null to `jsnull`, which Python code\n * comparing against None does not expect.\n */\nfunction runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio }) {\n  const value = (option) => (option === null ? undefined : option)\n  return {\n    label,\n    warning,\n    fig_width: value(figWidth),\n    fig_height: value(figHeight),\n    dpi: value(dpi),\n    pixel_ratio: value(pixelRatio),\n  }\n}\n\nconst errorMessage = (error) => (error && error.message) || String(error)\n\nconst INTERRUPTED = { name: 'KeyboardInterrupt', message: 'Execution interrupted.', traceback: '', interrupted: true }\n\n/**\n * Runs cells, one at a time. On a cross-origin isolated page Stop sets the\n * interrupt flag, which stops Python code. While Pyodide is still loading the\n * packages a cell imports, its loader catches that KeyboardInterrupt and\n * carries on, so Stop also sends `cancel`: during that phase the run reports\n * itself interrupted at once and its code never runs.\n */\nfunction createRunner({ pyodide, runtime, post, buffer }) {\n  let current = null\n\n  return {\n    async run(message) {\n      const { runId, code } = message\n      const state = { runId, loading: true, cancelled: false }\n      current = state\n      // Post anything a cancelled run left behind under its own id, which the\n      // page ignores, rather than as this run's output.\n      buffer.flush()\n      buffer.runId = runId\n      let error = null\n      try {\n        let announced = false\n        await pyodide.loadPackagesFromImports(code, {\n          messageCallback: (text) => {\n            const match = /^Loading (.+)$/.exec(text)\n            if (match && !announced) {\n              announced = true\n              post({ type: 'packages', runId, names: match[1].split(', ') })\n            }\n          },\n          errorCallback: (text) => buffer.write('stderr', text + '\\n'),\n        })\n        state.loading = false\n        if (state.cancelled) return\n        if (announced) post({ type: 'loaded', runId })\n        const result = await runtime.run.callKwargs(code, runKwargs(message))\n        if (typeof result === 'string') error = JSON.parse(result)\n      } catch (caught) {\n        if (state.cancelled) return\n        error = { name: 'Error', message: errorMessage(caught), traceback: '', interrupted: false }\n      }\n      buffer.flush()\n      post({ type: 'done', runId, error })\n    },\n\n    cancel(runId) {\n      const state = current\n      if (!state || state.runId !== runId || !state.loading || state.cancelled) return\n      state.cancelled = true\n      buffer.flush()\n      post({ type: 'done', runId, error: INTERRUPTED })\n    },\n  }\n}\n\nself.qpyodideWorker = { StreamBuffer, runKwargs, createRunner }\n\nconst post = (message) => postMessage(message)\nconst buffer = new StreamBuffer(post)\n\nlet pyodide = null\nlet runtime = null\nlet runner = null\nlet ready = null\nlet queue = Promise.resolve()\n\nfunction streamWriter(name) {\n  const decoder = new TextDecoder()\n  return {\n    write(bytes) {\n      buffer.write(name, decoder.decode(bytes, { stream: true }))\n      return bytes.length\n    },\n  }\n}\n\nasync function installPackages(packages) {\n  const micropip = pyodide.pyimport('micropip')\n  try {\n    await micropip.install(pyodide.toPy(packages))\n    return []\n  } catch {\n    // One bad name fails the whole batch. Install the rest one at a time so\n    // the reader gets everything that can be installed.\n    const failed = []\n    for (const name of packages) {\n      try {\n        await micropip.install(name)\n      } catch {\n        failed.push(name)\n      }\n    }\n    return failed\n  } finally {\n    micropip.destroy()\n  }\n}\n\nasync function init({ indexURL, homeDir, packages = [], runtimeSource, interruptBuffer }) {\n  try {\n    const { loadPyodide } = await import(indexURL + 'pyodide.mjs')\n    pyodide = await loadPyodide({ indexURL, env: { HOME: homeDir } })\n    pyodide.setStdout(streamWriter('stdout'))\n    pyodide.setStderr(streamWriter('stderr'))\n    pyodide.setStdin({ error: true })\n    if (interruptBuffer) {\n      pyodide.setInterruptBuffer(new Int32Array(interruptBuffer))\n    }\n\n    post({ type: 'status', message: 'Starting Python…' })\n    await pyodide.loadPackage(['micropip', 'pyodide-http'], { messageCallback: () => {} })\n\n    pyodide.FS.mkdirTree('/tmp/qpyodide')\n    pyodide.FS.writeFile('/tmp/qpyodide/_qpyodide.py', runtimeSource)\n    pyodide.runPython(\"import sys\\nif '/tmp/qpyodide' not in sys.path: sys.path.insert(0, '/tmp/qpyodide')\")\n    runtime = pyodide.pyimport('_qpyodide')\n\n    const emit = (json) => {\n      buffer.flush()\n      post({ ...JSON.parse(json), runId: buffer.runId })\n    }\n    runtime.setup(emit, homeDir)\n    runner = createRunner({ pyodide, runtime, post, buffer })\n\n    let failedPackages = []\n    if (packages.length > 0) {\n      post({ type: 'status', message: `Installing packages: ${packages.join(', ')}` })\n      failedPackages = await installPackages(packages)\n    }\n\n    post({\n      type: 'ready',\n      pyodideVersion: pyodide.version,\n      pythonVersion: pyodide.runPython('import sys\\nsys.version.split()[0]'),\n      failedPackages,\n    })\n  } catch (error) {\n    post({ type: 'fatal', message: errorMessage(error) })\n    throw error\n  }\n}\n\n// Registered before anything is awaited: a module worker drops messages that\n// arrive while its top level is still waiting.\nself.onmessage = (event) => {\n  const message = event.data\n  if (message.type === 'init') {\n    ready = init(message)\n  } else if (message.type === 'cancel') {\n    // Handled at once, not queued: the run it names may be awaiting packages.\n    runner?.cancel(message.runId)\n  } else if (message.type === 'run') {\n    // Runs wait for startup and then go one at a time, in the order sent.\n    const startup = ready ?? Promise.reject(new Error('Python has not been started.'))\n    queue = queue\n      .then(() => startup)\n      .then(\n        () => runner.run(message),\n        (error) => post({\n          type: 'done',\n          runId: message.runId,\n          error: { name: 'Error', message: errorMessage(error), traceback: '', interrupted: false },\n        }),\n      )\n  }\n}\n"</script>
+<script type="application/json" id="qpyodide-python-runtime">"\"\"\"Python side of quarto-pyodide.\n\nThe page's worker writes this file into Pyodide's virtual filesystem and\nimports it once at startup as the module `_qpyodide`. It evaluates cell code\nin one shared namespace, turns values into MIME bundles, captures matplotlib\nfigures as PNG images, and formats errors so they point at the cell rather\nthan at Pyodide's internals.\n\nEverything that needs Pyodide is imported inside the function that uses it,\nso the module also imports under plain CPython for unit tests.\n\"\"\"\n\nimport base64\nimport builtins\nimport contextlib\nimport importlib.abc\nimport importlib.util\nimport io\nimport json\nimport linecache\nimport logging\nimport os\nimport sys\nimport traceback\nimport warnings\n\n#: The namespace every cell on the page shares.\nGLOBALS = {\"__name__\": \"__main__\"}\n\n#: Settings of the run in progress, read by the figure backend's show().\n_RUN = {\"pixel_ratio\": 1.0, \"dpi\": None}\n\nBACKEND_DIR = \"/tmp/qpyodide\"\nBACKEND_MODULE = \"_qpyodide_mpl_backend\"\n\nINPUT_MESSAGE = (\n    \"input() isn't available in quarto-pyodide cells. Assign the value in code instead.\"\n)\nINTERRUPT_MESSAGE = \"Execution interrupted.\"\n\n# Packages whose traceback frames belong to Pyodide, not to the reader.\nINTERNAL_PACKAGES = (\"pyodide\", \"_pyodide\")\n\n# Repr methods in the order the page prefers them.\n_REPR_METHODS = (\n    (\"text/html\", \"_repr_html_\"),\n    (\"text/markdown\", \"_repr_markdown_\"),\n    (\"text/latex\", \"_repr_latex_\"),\n    (\"image/svg+xml\", \"_repr_svg_\"),\n    (\"image/png\", \"_repr_png_\"),\n    (\"image/jpeg\", \"_repr_jpeg_\"),\n)\n\n_BACKEND_SOURCE = \"\"\"\\\n# Written by quarto-pyodide: renders figures with Agg and hands them to the page.\nfrom matplotlib.backend_bases import FigureManagerBase\nfrom matplotlib.backends.backend_agg import FigureCanvasAgg\n\nFigureCanvas = FigureCanvasAgg\nFigureManager = FigureManagerBase\n\n\ndef show(*args, **kwargs):\n    import {runtime} as runtime\n\n    runtime.capture_figures(**runtime._RUN)\n\"\"\"\n\n_emit = None\n_pending_figure_override = None\n\n\ndef set_emit(fn):\n    \"\"\"Set the callable that receives each display event as a JSON string.\"\"\"\n    global _emit\n    _emit = fn\n\n\ndef _send(event):\n    if _emit is not None:\n        _emit(json.dumps(event))\n\n\n# --------------------------------------------------------------------------\n# Rich display\n\n\ndef _encode(mime, value):\n    \"\"\"Turn one repr result into the string the page expects for its type.\"\"\"\n    if isinstance(value, tuple):\n        value = value[0]\n    if isinstance(value, (bytes, bytearray)):\n        if mime.startswith(\"image/\") and mime != \"image/svg+xml\":\n            return base64.b64encode(bytes(value)).decode(\"ascii\")\n        return bytes(value).decode(\"utf-8\")\n    if isinstance(value, (dict, list)):\n        return json.dumps(value)\n    return str(value)\n\n\ndef _plain_repr(obj):\n    try:\n        return repr(obj)\n    except Exception:\n        return object.__repr__(obj)\n\n\ndef _is_matplotlib_figure(obj):\n    figure_module = sys.modules.get(\"matplotlib.figure\")\n    return figure_module is not None and isinstance(obj, figure_module.Figure)\n\n\ndef _figure_bundle(fig, pixel_ratio=1.0, dpi=None):\n    \"\"\"PNG of a figure, with its logical size in CSS pixels.\"\"\"\n    base_dpi = dpi or fig.dpi\n    width_in, height_in = fig.get_size_inches()\n    scale = min(max(float(pixel_ratio or 1.0), 1.0), 2.0)\n    buffer = io.BytesIO()\n    fig.savefig(buffer, format=\"png\", dpi=base_dpi * scale)\n    data = {\n        \"image/png\": base64.b64encode(buffer.getvalue()).decode(\"ascii\"),\n        \"text/plain\": _plain_repr(fig),\n    }\n    metadata = {\"width\": int(round(width_in * base_dpi)), \"height\": int(round(height_in * base_dpi))}\n    return data, metadata\n\n\ndef mime_bundle(obj):\n    \"\"\"Return (data, metadata) describing `obj` for display on the page.\"\"\"\n    if _is_matplotlib_figure(obj):\n        bundle = _figure_bundle(obj, **_RUN)\n        pyplot = sys.modules.get(\"matplotlib.pyplot\")\n        if pyplot is not None:\n            pyplot.close(obj)\n        return bundle\n\n    data, metadata = {}, {}\n    is_instance = not isinstance(obj, type)\n\n    method = getattr(obj, \"_repr_mimebundle_\", None) if is_instance else None\n    if callable(method):\n        # IPython passes include and exclude, and some libraries (rich)\n        # require them; older ones accept no arguments.\n        try:\n            result = method(include=None, exclude=None)\n        except TypeError:\n            try:\n                result = method()\n            except Exception:\n                result = None\n        except Exception:\n            result = None\n        if isinstance(result, tuple):\n            result, extra = result[0], (result[1] if len(result) > 1 else None)\n            if isinstance(extra, dict):\n                metadata.update(extra)\n        if isinstance(result, dict):\n            for mime, value in result.items():\n                if value is not None:\n                    data[mime] = _encode(mime, value)\n\n    if is_instance:\n        for mime, name in _REPR_METHODS:\n            if mime in data:\n                continue\n            method = getattr(obj, name, None)\n            if not callable(method):\n                continue\n            try:\n                value = method()\n            except Exception:\n                continue\n            if value is not None:\n                data[mime] = _encode(mime, value)\n\n    data.setdefault(\"text/plain\", _plain_repr(obj))\n    return data, metadata\n\n\ndef display(*objs, raw=False, **kwargs):\n    \"\"\"Show each object in the cell's output, like IPython's display().\"\"\"\n    for obj in objs:\n        if obj is None:\n            continue\n        if raw:\n            data = {mime: _encode(mime, value) for mime, value in dict(obj).items()}\n            metadata = {}\n        else:\n            data, metadata = mime_bundle(obj)\n        _send({\"type\": \"display\", \"data\": data, \"metadata\": metadata})\n\n\n# --------------------------------------------------------------------------\n# Figures\n\n\ndef capture_figures(pixel_ratio=1.0, dpi=None):\n    \"\"\"Send every open matplotlib figure to the page, then close them all.\"\"\"\n    pyplot = sys.modules.get(\"matplotlib.pyplot\")\n    if pyplot is None:\n        return\n    from matplotlib._pylab_helpers import Gcf\n\n    for manager in Gcf.get_all_fig_managers():\n        data, metadata = _figure_bundle(manager.canvas.figure, pixel_ratio, dpi)\n        _send({\"type\": \"display\", \"data\": data, \"metadata\": metadata})\n    pyplot.close(\"all\")\n\n\ndef _apply_figure_overrides(fig_width, fig_height, dpi):\n    \"\"\"Apply the cell's figure size for one run; return the function that undoes it.\"\"\"\n    global _pending_figure_override\n    if fig_width is None and fig_height is None and dpi is None:\n        return lambda: None\n\n    saved = {}\n\n    def apply(matplotlib):\n        rc = matplotlib.rcParams\n        saved[\"figure.figsize\"] = list(rc[\"figure.figsize\"])\n        saved[\"figure.dpi\"] = rc[\"figure.dpi\"]\n        width, height = rc[\"figure.figsize\"]\n        rc[\"figure.figsize\"] = [\n            fig_width if fig_width is not None else width,\n            fig_height if fig_height is not None else height,\n        ]\n        if dpi is not None:\n            rc[\"figure.dpi\"] = dpi\n\n    matplotlib = sys.modules.get(\"matplotlib\")\n    if matplotlib is not None and hasattr(matplotlib, \"rcParams\"):\n        apply(matplotlib)\n    else:\n        _pending_figure_override = apply\n\n    def restore():\n        global _pending_figure_override\n        _pending_figure_override = None\n        matplotlib = sys.modules.get(\"matplotlib\")\n        if saved and matplotlib is not None:\n            matplotlib.rcParams.update(saved)\n\n    return restore\n\n\n# --------------------------------------------------------------------------\n# Hooks that run after a library is imported\n\n\ndef _hook_ipython_display(module):\n    module.display = display\n\n\ndef _hook_matplotlib(module):\n    global _pending_figure_override\n    if _pending_figure_override is not None:\n        apply, _pending_figure_override = _pending_figure_override, None\n        apply(module)\n\n\ndef _hook_altair(module):\n    # The default \"universal\" template loads vega only after its own script\n    # has returned; vega's UMD bundles then register with Monaco's AMD loader\n    # instead of creating their globals. \"standard\" loads them with plain\n    # script tags, which the page runs in order with `define.amd` hidden.\n    module.renderers.enable(\"html\", template=\"standard\", fullhtml=False)\n\n    # altair's own show() imports IPython, which Pyodide does not have.\n    # Skip quietly if the class moves: an error here would break the import.\n    def show(self, *args, **kwargs):\n        display(self)\n\n    mixin = getattr(module, \"TopLevelMixin\", None)\n    if mixin is not None:\n        mixin.show = show\n\n\ndef _hook_plotly(module):\n    def _repr_mimebundle_(self, include=None, exclude=None, **kwargs):\n        return {\"text/html\": self.to_html(full_html=False, include_plotlyjs=\"cdn\")}\n\n    def show(self, *args, **kwargs):\n        display(self)\n\n    module.BaseFigure._repr_mimebundle_ = _repr_mimebundle_\n    module.BaseFigure.show = show\n\n\ndef _bokeh_show(obj, *args, **kwargs):\n    from bokeh.embed import components\n    from bokeh.resources import CDN\n\n    script, div = components(obj)\n    display({\"text/html\": CDN.render_js() + div + script}, raw=True)\n\n\ndef _hook_bokeh(module):\n    module.show = _bokeh_show\n\n\n_IMPORT_HOOKS = {\n    \"IPython.core.display_functions\": _hook_ipython_display,\n    \"IPython.core.display\": _hook_ipython_display,\n    \"IPython.display\": _hook_ipython_display,\n    \"matplotlib\": _hook_matplotlib,\n    \"altair\": _hook_altair,\n    \"plotly.basedatatypes\": _hook_plotly,\n    \"bokeh.io\": _hook_bokeh,\n    \"bokeh.plotting\": _hook_bokeh,\n}\n\n\nclass _HookedLoader(importlib.abc.Loader):\n    def __init__(self, loader, hook):\n        self._loader = loader\n        self._hook = hook\n\n    def __getattr__(self, name):\n        # Everything else (get_resource_reader, get_source, is_package, ...)\n        # is the real loader's, so importlib.resources and inspect still work.\n        if name == \"_loader\":\n            raise AttributeError(name)\n        return getattr(self._loader, name)\n\n    def create_module(self, spec):\n        return self._loader.create_module(spec)\n\n    def exec_module(self, module):\n        self._loader.exec_module(module)\n        try:\n            self._hook(module)\n        except Exception:\n            # A hook that fails must never break the reader's import.\n            pass\n\n\nclass _PostImportFinder(importlib.abc.MetaPathFinder):\n    \"\"\"Runs a hook right after selected modules finish importing.\"\"\"\n\n    def __init__(self, hooks):\n        self._hooks = hooks\n        self._busy = set()\n\n    def find_spec(self, fullname, path, target=None):\n        if fullname not in self._hooks or fullname in self._busy:\n            return None\n        self._busy.add(fullname)\n        try:\n            spec = importlib.util.find_spec(fullname)\n        finally:\n            self._busy.discard(fullname)\n        if spec is None or spec.loader is None:\n            return None\n        spec.loader = _HookedLoader(spec.loader, self._hooks[fullname])\n        return spec\n\n\ndef _install_import_hooks():\n    if not any(isinstance(finder, _PostImportFinder) for finder in sys.meta_path):\n        sys.meta_path.insert(0, _PostImportFinder(_IMPORT_HOOKS))\n    for name, hook in _IMPORT_HOOKS.items():\n        if name in sys.modules:\n            hook(sys.modules[name])\n\n\n# --------------------------------------------------------------------------\n# Errors and input\n\n\ndef register_source(code, label):\n    \"\"\"Let tracebacks show the cell's own lines, as they do for a file.\"\"\"\n    filename = f\"\u003c{label}>\"\n    # An mtime of None tells linecache.checkcache() to keep the entry.\n    linecache.cache[filename] = (len(code), None, code.splitlines(True), filename)\n\n\ndef _internal_dirs():\n    \"\"\"Folders of Pyodide's own packages and of this runtime, ending in a slash.\"\"\"\n    dirs = [BACKEND_DIR + \"/\"]\n    for name in INTERNAL_PACKAGES:\n        module = sys.modules.get(name)\n        location = getattr(module, \"__file__\", None)\n        if location:\n            dirs.append(os.path.dirname(location) + \"/\")\n    return tuple(dirs)\n\n\ndef _strip_internal_frames(summary, cell_filename, internal, seen):\n    \"\"\"Drop frames before the cell and inside Pyodide, here and in every\n    exception this one is chained to or groups.\"\"\"\n    if summary is None or id(summary) in seen:\n        return\n    seen.add(id(summary))\n    frames = list(summary.stack)\n    start = next(\n        (index for index, frame in enumerate(frames) if frame.filename == cell_filename),\n        len(frames),\n    )\n    summary.stack = traceback.StackSummary.from_list(\n        [frame for frame in frames[start:] if not frame.filename.startswith(internal)]\n    )\n    _strip_internal_frames(summary.__cause__, cell_filename, internal, seen)\n    _strip_internal_frames(summary.__context__, cell_filename, internal, seen)\n    for member in getattr(summary, \"exceptions\", None) or ():\n        _strip_internal_frames(member, cell_filename, internal, seen)\n\n\ndef clean_traceback(exc, label):\n    \"\"\"Format `exc` keeping only frames from cell code and the code it called.\"\"\"\n    summary = traceback.TracebackException(type(exc), exc, exc.__traceback__)\n    _strip_internal_frames(summary, f\"\u003c{label}>\", _internal_dirs(), set())\n    return \"\".join(summary.format()).rstrip(\"\\n\")\n\n\ndef error_payload(exc, label):\n    \"\"\"Describe an exception for the page.\"\"\"\n    if isinstance(exc, KeyboardInterrupt):\n        return {\n            \"name\": \"KeyboardInterrupt\",\n            \"message\": INTERRUPT_MESSAGE,\n            \"traceback\": \"\",\n            \"interrupted\": True,\n        }\n    return {\n        \"name\": type(exc).__name__,\n        \"message\": str(exc),\n        \"traceback\": clean_traceback(exc, label),\n        \"interrupted\": False,\n    }\n\n\ndef unbuffer_stdio():\n    \"\"\"Make stdout and stderr write through, as `python -u` does, so\n    print(\"Working...\", end=\"\") reaches the page before the work starts.\"\"\"\n    for name in (\"stdout\", \"stderr\"):\n        stream = getattr(sys, name)\n        if not isinstance(stream, io.TextIOWrapper) or stream.write_through:\n            continue\n        encoding, errors = stream.encoding, stream.errors\n        # Detach rather than drop the old layers: collecting them would\n        # close the file descriptor underneath.\n        buffered = stream.detach()\n        raw = buffered.detach() if hasattr(buffered, \"detach\") else buffered\n        unbuffered = io.TextIOWrapper(raw, encoding=encoding, errors=errors, write_through=True)\n        setattr(sys, name, unbuffered)\n        setattr(sys, f\"__{name}__\", unbuffered)\n\n\ndef _input_unavailable(prompt=\"\", /):\n    raise RuntimeError(INPUT_MESSAGE)\n\n\ndef install_input_guard():\n    \"\"\"Make input() explain that cells cannot read from the keyboard.\"\"\"\n    builtins.input = _input_unavailable\n\n\n# --------------------------------------------------------------------------\n# Startup and evaluation\n\n\ndef setup(emit, home_dir):\n    \"\"\"Prepare the interpreter once, right after Pyodide loads.\"\"\"\n    set_emit(emit)\n\n    os.makedirs(BACKEND_DIR, exist_ok=True)\n    with open(os.path.join(BACKEND_DIR, BACKEND_MODULE + \".py\"), \"w\") as handle:\n        handle.write(_BACKEND_SOURCE.format(runtime=__name__))\n    if BACKEND_DIR not in sys.path:\n        sys.path.insert(0, BACKEND_DIR)\n    os.environ[\"MPLBACKEND\"] = \"module://\" + BACKEND_MODULE\n    # The first import of matplotlib announces that it is building a font cache.\n    logging.getLogger(\"matplotlib.font_manager\").setLevel(logging.ERROR)\n\n    builtins.display = display\n    unbuffer_stdio()\n    install_input_guard()\n    _install_import_hooks()\n\n    os.makedirs(home_dir, exist_ok=True)\n    os.environ[\"HOME\"] = home_dir\n    os.chdir(home_dir)\n\n    import micropip\n\n    GLOBALS[\"micropip\"] = micropip\n\n    try:\n        import pyodide_http\n    except ImportError:\n        pass\n    else:\n        pyodide_http.patch_all()\n\n\nasync def run(\n    code,\n    label,\n    warning=True,\n    fig_width=None,\n    fig_height=None,\n    dpi=None,\n    pixel_ratio=1.0,\n):\n    \"\"\"Run one cell. Return None on success, or the error as a JSON string.\"\"\"\n    from pyodide.code import eval_code_async\n\n    _RUN.update(pixel_ratio=pixel_ratio or 1.0, dpi=dpi)\n    register_source(code, label)\n    restore_figures = _apply_figure_overrides(fig_width, fig_height, dpi)\n    quiet = contextlib.nullcontext() if warning else warnings.catch_warnings()\n    try:\n        with quiet:\n            if not warning:\n                warnings.simplefilter(\"ignore\")\n            result = await eval_code_async(\n                code,\n                GLOBALS,\n                filename=f\"\u003c{label}>\",\n                return_mode=\"last_expr\",\n                quiet_trailing_semicolon=True,\n            )\n            if result is not None:\n                display(result)\n        return None\n    except BaseException as exc:  # noqa: BLE001 - every failure goes to the page\n        return json.dumps(error_payload(exc, label))\n    finally:\n        try:\n            capture_figures(**_RUN)\n        except Exception:\n            pass\n        restore_figures()\n        _RUN.update(pixel_ratio=1.0, dpi=None)\n"</script>
+<script type="module">
+// quarto-pyodide engine client.
+//
+// Owns the worker that hosts Pyodide (qpyodide-worker.js): starts it, queues
+// cell runs and sends them one at a time, routes each run's output back to the
+// cell that asked for it, and stops a run either by interrupting Python (when
+// the page is cross-origin isolated) or by replacing the worker.
+(function () {
+  const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
-// Check to see if we have an empty array, if we do set to skip the installation.
-globalThis.qpyodideSetupPythonPackages = !(qpyodideInstallPythonPackagesList.indexOf("") !== -1);
+  /** Start the worker source as a module worker without a separate file. */
+  // Every restart starts a new worker from the same source, so each source
+  // gets one blob URL for the life of the page rather than one per restart.
+  const blobUrls = new Map()
 
-// Display a startup message?
-globalThis.qpyodideShowStartupMessage = true;
+  qpyodide.createBlobWorker = function createBlobWorker(source) {
+    let url = blobUrls.get(source)
+    if (url === undefined) {
+      url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+      blobUrls.set(source, url)
+    }
+    return new Worker(url, { type: 'module', name: 'quarto-pyodide' })
+  }
 
-// Describe the webR settings that should be used
-globalThis.qpyodideCustomizedPyodideOptions = {
-  "indexURL": "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/",
-  "env": {
-    "HOME": "/home/pyodide",
-  }, 
-  stdout: (text) => {qpyodideAddToOutputArray(text, "out");},
-  stderr: (text) => {qpyodideAddToOutputArray(text, "error");}
-}
+  const reasonOf = (error) => (error && error.message) || String(error)
 
-// Store cell data
-globalThis.qpyodideCellDetails = [{"code":"import pandas as pd\n\ndf = pd.read_csv(\"https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv\")\ndf.head()","id":1,"options":{"autorun":"","classes":"","comment":"","context":"interactive","dpi":72,"fig-cap":"","fig-height":5,"fig-width":7,"label":"","message":"true","out-height":"","out-width":"700px","output":"true","read-only":"false","results":"markup","warning":"true"}}];
+  const startupError = (reason) => ({ name: 'StartupError', message: reason, traceback: '', interrupted: false })
 
+  class PyodideEngine {
+    constructor({
+      indexURL,
+      homeDir,
+      packages = [],
+      workerSource,
+      runtimeSource,
+      createWorker = qpyodide.createBlobWorker,
+      isolated = globalThis.crossOriginIsolated === true,
+      now = () => performance.now(),
+    }) {
+      this.indexURL = indexURL
+      this.homeDir = homeDir
+      this.packages = packages
+      this.workerSource = workerSource
+      this.runtimeSource = runtimeSource
+      this.createWorker = createWorker
+      this.now = now
+      this.canInterrupt = isolated === true && typeof SharedArrayBuffer === 'function'
+
+      this.state = 'idle'
+      this.info = null
+      this.fatalReason = null
+
+      this.worker = null
+      this.generation = 0
+      this.interruptView = null
+
+      this.queue = []
+      this.active = null
+      this.nextId = 1
+      this.listeners = { status: [], ready: [], fatal: [], restarting: [] }
+    }
+
+    on(event, handler) {
+      this.listeners[event].push(handler)
+      return this
+    }
+
+    emit(event, ...args) {
+      for (const handler of this.listeners[event]) handler(...args)
+    }
+
+    start() {
+      this.spawn(false)
+    }
+
+    /** Replace the worker. A running cell is stopped; queued cells wait for the new one. */
+    restart() {
+      this.emit('restarting')
+      const active = this.active
+      this.terminateWorker()
+      if (active) {
+        this.finish(active, { ok: false, error: null, stopped: true, restarted: true })
+      }
+      this.spawn(true)
+    }
+
+    run(code, options = {}, handlers = {}, { front = false } = {}) {
+      const record = {
+        id: this.nextId++,
+        code,
+        options,
+        handlers,
+        front,
+        startedAt: null,
+        interruptRequested: false,
+        finished: false,
+      }
+      record.done = new Promise((resolve) => {
+        record.resolve = resolve
+      })
+      const handle = { id: record.id, stop: () => this.stop(record), done: record.done }
+
+      if (this.state === 'failed') {
+        this.finish(record, { ok: false, error: startupError(this.fatalReason), stopped: false, restarted: false })
+        return handle
+      }
+
+      if (front) {
+        const index = this.queue.findIndex((queued) => !queued.front)
+        this.queue.splice(index === -1 ? this.queue.length : index, 0, record)
+      } else {
+        this.queue.push(record)
+      }
+
+      this.pump()
+      if (record.startedAt === null && !record.finished) record.handlers.onQueued?.()
+      return handle
+    }
+
+    // ---------------------------------------------------------------------
+
+    spawn(restarted) {
+      this.generation += 1
+      const generation = this.generation
+      this.state = 'starting'
+      this.info = null
+
+      let worker
+      try {
+        worker = this.createWorker(this.workerSource)
+      } catch (error) {
+        this.failStartup(reasonOf(error))
+        return
+      }
+      this.worker = worker
+
+      const interruptBuffer = this.canInterrupt ? new SharedArrayBuffer(4) : null
+      this.interruptView = interruptBuffer ? new Int32Array(interruptBuffer) : null
+
+      worker.onmessage = (event) => {
+        if (generation === this.generation) this.handleMessage(event.data, restarted)
+      }
+      worker.onerror = (event) => {
+        if (generation !== this.generation || this.state !== 'starting') return
+        event.preventDefault?.()
+        this.failStartup(event.message || 'The Python worker could not be started.')
+      }
+
+      worker.postMessage({
+        type: 'init',
+        indexURL: this.indexURL,
+        homeDir: this.homeDir,
+        packages: this.packages,
+        runtimeSource: this.runtimeSource,
+        interruptBuffer,
+      })
+    }
+
+    terminateWorker() {
+      // Anything the old worker still sends carries an older generation.
+      this.generation += 1
+      if (this.worker) this.worker.terminate()
+      this.worker = null
+      this.interruptView = null
+    }
+
+    handleMessage(message, restarted) {
+      switch (message.type) {
+        case 'status':
+          this.emit('status', message.message)
+          break
+        case 'ready':
+          this.state = 'ready'
+          this.info = {
+            pyodideVersion: message.pyodideVersion,
+            pythonVersion: message.pythonVersion,
+            failedPackages: message.failedPackages || [],
+          }
+          this.emit('ready', this.info, { restarted })
+          this.pump()
+          break
+        case 'fatal':
+          this.failStartup(message.message)
+          break
+        default:
+          this.route(message)
+      }
+    }
+
+    route(message) {
+      const record = this.active
+      if (!record || message.runId !== record.id) return
+      const handlers = record.handlers
+      switch (message.type) {
+        case 'stream':
+          handlers.onStream?.(message.name, message.text)
+          break
+        case 'display':
+          handlers.onDisplay?.(message.data, message.metadata || {})
+          break
+        case 'packages':
+          handlers.onPackages?.(message.names)
+          break
+        case 'loaded':
+          handlers.onLoaded?.()
+          break
+        case 'done': {
+          const error = message.error || null
+          this.finish(record, {
+            ok: error === null,
+            error,
+            stopped: Boolean(error && error.interrupted),
+            restarted: false,
+          })
+          this.pump()
+          break
+        }
+      }
+    }
+
+    failStartup(reason) {
+      if (this.state === 'failed') return
+      this.terminateWorker()
+      this.state = 'failed'
+      this.fatalReason = reason
+      this.emit('fatal', reason)
+      const pending = [this.active, ...this.queue].filter(Boolean)
+      this.queue = []
+      for (const record of pending) {
+        this.finish(record, { ok: false, error: startupError(reason), stopped: false, restarted: false })
+      }
+    }
+
+    pump() {
+      if (this.state !== 'ready' || this.active || this.queue.length === 0) return
+      const record = this.queue.shift()
+      this.active = record
+      // A Stop that landed just as the previous run finished must not
+      // interrupt this one.
+      if (this.interruptView) Atomics.store(this.interruptView, 0, 0)
+      record.startedAt = this.now()
+      record.handlers.onStart?.()
+      const { label = '', warning = true, figWidth = null, figHeight = null, dpi = null } = record.options
+      this.worker.postMessage({
+        type: 'run',
+        runId: record.id,
+        code: record.code,
+        label,
+        warning,
+        figWidth,
+        figHeight,
+        dpi,
+        pixelRatio: globalThis.devicePixelRatio || 1,
+      })
+    }
+
+    stop(record) {
+      if (record.finished) return
+      if (record !== this.active) {
+        this.queue = this.queue.filter((queued) => queued !== record)
+        this.finish(record, { ok: false, error: null, stopped: true, restarted: false })
+        return
+      }
+      // Python checks for an interrupt between bytecodes. If it is stuck in
+      // native code or waiting on a download, a second Stop replaces the worker.
+      if (this.canInterrupt && this.interruptView && !record.interruptRequested) {
+        record.interruptRequested = true
+        Atomics.store(this.interruptView, 0, 2)
+        // The flag cannot stop Pyodide's package loader; the worker cancels a
+        // run that is still loading packages itself.
+        this.worker.postMessage({ type: 'cancel', runId: record.id })
+        return
+      }
+      this.restart()
+    }
+
+    finish(record, result) {
+      if (record.finished) return
+      record.finished = true
+      if (this.active === record) this.active = null
+      const full = { ...result, elapsedMs: record.startedAt === null ? 0 : this.now() - record.startedAt }
+      record.handlers.onDone?.(full)
+      record.resolve(full)
+    }
+  }
+
+  qpyodide.PyodideEngine = PyodideEngine
+})()
 
 </script>
 <script type="module">
-// Declare startupMessageqpyodide globally
-globalThis.qpyodideStartupMessage = document.createElement("p");
+// quarto-pyodide output renderer.
+//
+// Turns the events of one cell run (stream text, display bundles, errors) into
+// DOM under the cell's output area. Text always goes in with textContent.
+// HTML display output is inserted as HTML and its scripts are run, at the
+// page's own trust level: it comes from code the page's author wrote or the
+// reader typed into their own tab.
+(function () {
+  const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
-// Function to set the button text
-globalThis.qpyodideSetInteractiveButtonState = function(buttonText, enableCodeButton = true) {
-  document.querySelectorAll(".qpyodide-button-run").forEach((btn) => {
-    btn.innerHTML = buttonText;
-    btn.disabled = !enableCodeButton;
-  });
-}
+  const MIME_ORDER = [
+    'text/html',
+    'text/markdown',
+    'text/latex',
+    'image/svg+xml',
+    'image/png',
+    'image/jpeg',
+    'text/plain',
+  ]
 
-// Function to update the status message in non-interactive cells
-globalThis.qpyodideUpdateStatusMessage = function(message) {
-  document.querySelectorAll(".qpyodide-status-text.qpyodide-cell-needs-evaluation").forEach((elem) => {
-    elem.innerText = message;
-  });
-}
+  const IMAGE_EXTENSIONS = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/svg+xml': 'svg' }
 
-// Function to update the status message
-globalThis.qpyodideUpdateStatusHeader = function(message) {
+  const MARKED_URL = 'https://cdn.jsdelivr.net/npm/marked@18.4.2/lib/marked.esm.js'
 
-  if (!qpyodideShowStartupMessage) return;
+  const DOWNLOAD_ICON =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">' +
+    '<path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/>' +
+    '<path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/>' +
+    '</svg>'
 
-  qpyodideStartupMessage.innerHTML = message;
-}
-
-// Status header update with customized spinner message
-globalThis.qpyodideUpdateStatusHeaderSpinner = function(message) {
-
-  qpyodideUpdateStatusHeader(`
-    <i class="fa-solid fa-spinner fa-spin qpyodide-icon-status-spinner"></i>
-    <span>${message}</span>
-  `);
-}
-
-
-// Function that attaches the document status message
-function qpyodideDisplayStartupMessage(showStartupMessage) {
-  if (!showStartupMessage) {
-    return;
+  /** The richest MIME type in a bundle that the page knows how to show. */
+  qpyodide.pickMime = function pickMime(data) {
+    return MIME_ORDER.find((mime) => data && typeof data[mime] === 'string') ?? null
   }
 
-  // Get references to header elements
-  const headerHTML = document.getElementById("title-block-header");
-  const headerRevealJS = document.getElementById("title-slide");
+  let markedPromise = null
 
-  // Create the outermost div element for metadata
-  const quartoTitleMeta = document.createElement("div");
-  quartoTitleMeta.classList.add("quarto-title-meta");
-
-  // Create the first inner div element
-  const firstInnerDiv = document.createElement("div");
-  firstInnerDiv.setAttribute("id", "qpyodide-status-message-area");
-
-  // Create the second inner div element for "Pyodide Status" heading and contents
-  const secondInnerDiv = document.createElement("div");
-  secondInnerDiv.setAttribute("id", "qpyodide-status-message-title");
-  secondInnerDiv.classList.add("quarto-title-meta-heading");
-  secondInnerDiv.innerText = "Pyodide Status";
-
-  // Create another inner div for contents
-  const secondInnerDivContents = document.createElement("div");
-  secondInnerDivContents.setAttribute("id", "qpyodide-status-message-body");
-  secondInnerDivContents.classList.add("quarto-title-meta-contents");
-
-  // Describe the Pyodide state
-  qpyodideStartupMessage.innerText = "🟡 Loading...";
-  qpyodideStartupMessage.setAttribute("id", "qpyodide-status-message-text");
-  // Add `aria-live` to auto-announce the startup status to screen readers
-  qpyodideStartupMessage.setAttribute("aria-live", "assertive");
-
-  // Append the startup message to the contents
-  secondInnerDivContents.appendChild(qpyodideStartupMessage);
-
-  // Combine the inner divs and contents
-  firstInnerDiv.appendChild(secondInnerDiv);
-  firstInnerDiv.appendChild(secondInnerDivContents);
-  quartoTitleMeta.appendChild(firstInnerDiv);
-
-  // Determine where to insert the quartoTitleMeta element
-  if (headerHTML || headerRevealJS) {
-    // Append to the existing "title-block-header" element or "title-slide" div
-    (headerHTML || headerRevealJS).appendChild(quartoTitleMeta);
-  } else {
-    // If neither headerHTML nor headerRevealJS is found, insert after "Pyodide-monaco-editor-init" script
-    const monacoScript = document.getElementById("qpyodide-monaco-editor-init");
-    const header = document.createElement("header");
-    header.setAttribute("id", "title-block-header");
-    header.appendChild(quartoTitleMeta);
-    monacoScript.after(header);
+  /** Load marked the first time markdown output appears. */
+  qpyodide.loadMarked = function loadMarked() {
+    if (!markedPromise) {
+      markedPromise = import(MARKED_URL).then((module) => module.marked)
+      // A failed download is retried by the next markdown output.
+      markedPromise.catch(() => {
+        markedPromise = null
+      })
+    }
+    return markedPromise
   }
-}
 
-qpyodideDisplayStartupMessage(qpyodideShowStartupMessage);
+  // UMD bundles such as plotly.js register with an AMD loader instead of
+  // creating their global when `define.amd` is set, and Monaco's loader sets
+  // it. Hide it while output scripts run. Nested calls share one save.
+  let amdDepth = 0
+  let savedAmd
+
+  function hideAmd() {
+    const define = globalThis.define
+    if (amdDepth++ === 0 && typeof define === 'function') {
+      savedAmd = define.amd
+      define.amd = undefined
+    }
+  }
+
+  function restoreAmd() {
+    const define = globalThis.define
+    if (--amdDepth === 0 && typeof define === 'function') {
+      define.amd = savedAmd
+      savedAmd = undefined
+    }
+  }
+
+  /**
+   * Run the scripts inside `root`. Scripts inserted with innerHTML never
+   * execute, so each one is replaced by a fresh copy, in document order,
+   * waiting for an external script to load (or fail) before the next.
+   * `signal` aborts the rest when the output is cleared: a script waiting
+   * to load may then never settle, and define.amd must come back regardless.
+   */
+  qpyodide.runScripts = async function runScripts(root, signal) {
+    const scripts = Array.from(root.querySelectorAll('script'))
+    if (scripts.length === 0) return
+    const aborted = new Promise((resolve) => signal?.addEventListener('abort', resolve, { once: true }))
+    hideAmd()
+    try {
+      for (const original of scripts) {
+        if (signal?.aborted || !root.isConnected) break
+        const script = document.createElement('script')
+        for (const attribute of Array.from(original.attributes)) {
+          script.setAttribute(attribute.name, attribute.value)
+        }
+        script.textContent = original.textContent
+        if (script.hasAttribute('src')) {
+          const settled = new Promise((resolve) => {
+            script.addEventListener('load', resolve, { once: true })
+            script.addEventListener('error', resolve, { once: true })
+          })
+          original.replaceWith(script)
+          await Promise.race([settled, aborted])
+        } else {
+          original.replaceWith(script)
+        }
+      }
+    } finally {
+      restoreAmd()
+    }
+  }
+
+  // MathJax reads \( \) and \[ \] by default but not single dollars, and
+  // Quarto loads it unconfigured. Rewrite $...$ and $$...$$, keeping \$.
+  function mathJaxDelimiters(tex) {
+    return tex.replace(/\$\$([\s\S]+?)\$\$|\\\$|\$((?:\\.|[^$\\])+)\$/g, (match, display, inline) => {
+      if (display !== undefined) return `\\[${display}\\]`
+      if (inline !== undefined) return `\\(${inline}\\)`
+      return match
+    })
+  }
+
+  function base64Utf8(text) {
+    const bytes = new TextEncoder().encode(text)
+    let binary = ''
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000))
+    }
+    return btoa(binary)
+  }
+
+  function imageSource(mime, value) {
+    const base64 = mime === 'image/svg+xml' ? base64Utf8(value) : value
+    return `data:${mime};base64,${base64}`
+  }
+
+  function downloadImage(src, filename) {
+    const link = document.createElement('a')
+    link.setAttribute('href', src)
+    link.download = filename
+    link.style.display = 'none'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+  }
+
+  /** A figure with the image, a download button and the caption. */
+  qpyodide.imageFigure = function imageFigure(src, metadata = {}, options = {}, label = 'figure', index = 1) {
+    const figure = document.createElement('figure')
+    figure.className = 'qpyodide-figure'
+
+    const caption = options['fig-cap'] || ''
+    const img = document.createElement('img')
+    img.setAttribute('src', src)
+    img.setAttribute('alt', options['fig-alt'] || caption || `Figure ${index} from ${label}`)
+    const width = options['out-width'] || (metadata.width ? `${metadata.width}px` : '')
+    if (width) img.style.width = width
+    if (options['out-height']) img.style.height = options['out-height']
+    figure.appendChild(img)
+
+    const mime = src.slice('data:'.length, src.indexOf(';'))
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'qpyodide-figure-download'
+    button.setAttribute('aria-label', 'Download image')
+    button.title = 'Download image'
+    button.innerHTML = DOWNLOAD_ICON
+    button.addEventListener('click', () => {
+      downloadImage(src, `${label}-${index}.${IMAGE_EXTENSIONS[mime] || 'png'}`)
+    })
+    figure.appendChild(button)
+
+    if (caption) {
+      const figcaption = document.createElement('figcaption')
+      figcaption.textContent = caption
+      figure.appendChild(figcaption)
+    }
+    return figure
+  }
+
+  const isFalse = (value) => String(value) === 'false'
+
+  class OutputRenderer {
+    constructor(
+      container,
+      options = {},
+      {
+        schedule = (fn) => requestAnimationFrame(fn),
+        loadMarked = qpyodide.loadMarked,
+        maxLines = 5000,
+        maxChars = 1000000,
+        maxDisplays = 1000,
+      } = {},
+    ) {
+      this.container = container
+      this.options = options
+      this.schedule = schedule
+      this.loadMarked = loadMarked
+      this.maxLines = maxLines
+      this.maxChars = maxChars
+      this.maxDisplays = maxDisplays
+
+      this.hidden = options.results === 'hide' || isFalse(options.output)
+      this.hideStderr = isFalse(options.message)
+      this.asis = options.results === 'asis' || options.output === 'asis'
+      this.comment = options.comment || ''
+      this.reset()
+    }
+
+    reset() {
+      this.pending = []
+      this.scheduled = false
+      this.current = null
+      this.lines = 0
+      this.chars = 0
+      this.truncated = false
+      this.droppedLines = 0
+      this.droppedPartial = false
+      this.truncationNote = null
+      this.atLineStart = true
+      this.imageCount = 0
+      this.displays = 0
+      this.droppedDisplays = 0
+      this.displayNote = null
+      // Scripts still running from the previous output stop with it.
+      this.scriptsAbort?.abort()
+      this.scriptsAbort = new AbortController()
+      this.scripts = Promise.resolve()
+    }
+
+    clear() {
+      this.container.replaceChildren()
+      this.reset()
+    }
+
+    stream(name, text) {
+      if (this.hidden || (name === 'stderr' && this.hideStderr) || !text) return
+      this.pending.push([name, text])
+      if (!this.scheduled) {
+        this.scheduled = true
+        this.schedule(() => this.flush())
+      }
+    }
+
+    flush() {
+      this.scheduled = false
+      const pending = this.pending
+      this.pending = []
+      for (const [name, text] of pending) this.appendStream(name, text)
+    }
+
+    display(data, metadata = {}) {
+      if (this.hidden) return Promise.resolve()
+      this.flush()
+      this.current = null
+
+      const mime = qpyodide.pickMime(data)
+      if (mime === null) return Promise.resolve()
+      // A loop of display() calls gets the same kind of cap as printing.
+      if (this.displays >= this.maxDisplays) {
+        this.droppedDisplays += 1
+        if (!this.displayNote) this.displayNote = this.append('div', 'qpyodide-output-truncated')
+        const count = this.droppedDisplays
+        this.displayNote.textContent = `Output truncated: ${count} more ${count === 1 ? 'output' : 'outputs'} not shown.`
+        return Promise.resolve()
+      }
+      this.displays += 1
+      const value = data[mime]
+
+      switch (mime) {
+        case 'text/html': {
+          const element = this.append('div', 'qpyodide-output-html')
+          element.innerHTML = value
+          // Scripts from successive outputs run in the order they arrived.
+          const { signal } = this.scriptsAbort
+          this.scripts = this.scripts.then(() => qpyodide.runScripts(element, signal))
+          return this.scripts
+        }
+        case 'text/markdown': {
+          const element = this.append('div', 'qpyodide-output-markdown')
+          return Promise.resolve()
+            .then(() => this.loadMarked())
+            .then(
+              (marked) => {
+                element.innerHTML = marked.parse(value)
+              },
+              () => {
+                element.textContent = value
+              },
+            )
+        }
+        case 'text/latex': {
+          const element = this.append('div', 'qpyodide-output-latex')
+          element.textContent = value
+          const mathjax = globalThis.MathJax
+          if (mathjax && typeof mathjax.typesetPromise === 'function') {
+            element.textContent = mathJaxDelimiters(value)
+            return mathjax.typesetPromise([element]).catch(() => {})
+          }
+          return Promise.resolve()
+        }
+        case 'image/svg+xml':
+        case 'image/png':
+        case 'image/jpeg': {
+          this.imageCount += 1
+          const figure = qpyodide.imageFigure(
+            imageSource(mime, value),
+            metadata,
+            this.options,
+            this.options.label || 'figure',
+            this.imageCount,
+          )
+          this.container.appendChild(figure)
+          return Promise.resolve()
+        }
+        default: {
+          const element = this.append('pre', 'qpyodide-output-text')
+          const { text, note } = this.limitText(String(value))
+          element.textContent = text
+          if (note) this.append('div', 'qpyodide-output-truncated').textContent = note
+          return Promise.resolve()
+        }
+      }
+    }
+
+    /** Cut one plain-text value to the output limits; say what was left out. */
+    limitText(value) {
+      let cut = Math.min(value.length, this.maxChars)
+      let lines = 0
+      for (let i = 0; i < cut; i++) {
+        if (value.charCodeAt(i) === 10 && ++lines === this.maxLines) {
+          cut = i + 1
+          break
+        }
+      }
+      const dropped = value.slice(cut)
+      if (!dropped) return { text: value, note: null }
+      let newlines = 0
+      for (let i = 0; i < dropped.length; i++) {
+        if (dropped.charCodeAt(i) === 10) newlines += 1
+      }
+      const [count, unit] = newlines === 0
+        ? [dropped.length, 'character']
+        : [newlines + (dropped.endsWith('\n') ? 0 : 1), 'line']
+      const plural = count === 1 ? unit : `${unit}s`
+      return {
+        text: value.slice(0, cut),
+        note: `Output truncated: ${count.toLocaleString('en-US')} more ${plural} not shown.`,
+      }
+    }
+
+    error(error) {
+      this.flush()
+      this.current = null
+      const box = this.append('div', 'qpyodide-output-error')
+      if (error.interrupted) {
+        box.textContent = error.message
+      } else if (error.traceback) {
+        const pre = document.createElement('pre')
+        pre.textContent = error.traceback
+        box.appendChild(pre)
+      } else if (error.name === 'StartupError') {
+        box.textContent = `Python couldn't start: ${error.message}`
+      } else if (error.name && error.name !== 'Error') {
+        box.textContent = `${error.name}: ${error.message}`
+      } else {
+        box.textContent = error.message
+      }
+    }
+
+    notice(text) {
+      this.flush()
+      this.current = null
+      this.append('div', 'qpyodide-output-notice').textContent = text
+    }
+
+    // ---------------------------------------------------------------------
+
+    append(tag, className) {
+      const element = document.createElement(tag)
+      element.className = className
+      this.container.appendChild(element)
+      return element
+    }
+
+    addComment(text) {
+      if (!this.comment) return text
+      const parts = text.split('\n')
+      let out = ''
+      parts.forEach((part, index) => {
+        if (index > 0) {
+          out += '\n'
+          this.atLineStart = true
+        }
+        if (part !== '' || index < parts.length - 1) {
+          if (this.atLineStart) out += this.comment
+          this.atLineStart = false
+        }
+        out += part
+      })
+      return out
+    }
+
+    appendStream(name, text) {
+      if (name === 'stdout' && !this.asis) text = this.addComment(text)
+      if (this.truncated) {
+        this.drop(text)
+        return
+      }
+
+      let cut = Math.min(text.length, this.maxChars - this.chars)
+      let newlines = 0
+      for (let i = 0; i < cut; i++) {
+        if (text.charCodeAt(i) === 10 && ++newlines === this.maxLines - this.lines) {
+          cut = i + 1
+          break
+        }
+      }
+      const kept = text.slice(0, cut)
+      const dropped = text.slice(cut)
+
+      if (kept) {
+        this.lines += newlines
+        this.chars += kept.length
+        this.write(name, kept)
+      }
+      if (dropped) {
+        this.truncated = true
+        this.drop(dropped)
+      }
+    }
+
+    write(name, text) {
+      const asis = name === 'stdout' && this.asis
+      if (!this.current || this.current.name !== name) {
+        const element = asis
+          ? this.append('div', 'qpyodide-output-asis')
+          : this.append('pre', `qpyodide-output-${name}`)
+        this.current = { name, element, html: '' }
+      }
+      if (asis) {
+        this.current.html += text
+        this.current.element.innerHTML = this.current.html
+      } else {
+        this.current.element.appendChild(document.createTextNode(text))
+      }
+    }
+
+    drop(text) {
+      for (let i = 0; i < text.length; i++) {
+        if (text.charCodeAt(i) === 10) this.droppedLines += 1
+      }
+      this.droppedPartial = text.charCodeAt(text.length - 1) !== 10
+      const count = this.droppedLines + (this.droppedPartial ? 1 : 0)
+      if (!this.truncationNote) {
+        this.truncationNote = this.append('div', 'qpyodide-output-truncated')
+        this.current = null
+      }
+      this.truncationNote.textContent = `Output truncated: ${count} more ${count === 1 ? 'line' : 'lines'} not shown.`
+    }
+  }
+
+  qpyodide.OutputRenderer = OutputRenderer
+})()
+
 </script>
 <script type="module">
-// Create a logging setup
-globalThis.qpyodideMessageArray = []
+// quarto-pyodide editor: creates the Monaco editor for an interactive cell.
+// Follows quarto-webr's qwebr-monaco-editor-element.js.
+(function () {
+  const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
-// Add messages to array
-globalThis.qpyodideAddToOutputArray = function(message, type) {
-  qpyodideMessageArray.push({ message, type });
-}
+  qpyodide.editors = qpyodide.editors || new Set()
 
-// Function to reset the output array
-globalThis.qpyodideResetOutputArray = function() {
-  qpyodideMessageArray = [];
-}
+  const LINE_NUMBERS = /^(\d+(-\d+)?)(,\d+(-\d+)?)*$/
 
-globalThis.qpyodideRetrieveOutput = function() {
-  return qpyodideMessageArray.map(entry => entry.message).join('\n');
-}
-
-// Start a timer
-const initializePyodideTimerStart = performance.now();
-
-// Encase with a dynamic import statement
-globalThis.qpyodideInstance = await import(
-  qpyodideCustomizedPyodideOptions.indexURL + "pyodide.mjs").then(
-   async({ loadPyodide }) => {
-
-    console.log("Start loading Pyodide");
-    
-    // Populate Pyodide options with defaults or new values based on `pyodide`` meta
-    let mainPyodide = await loadPyodide(
-      qpyodideCustomizedPyodideOptions
-    );
-    
-    // Setup a namespace for global scoping
-    // await loadedPyodide.runPythonAsync("globalScope = {}"); 
-    
-    // Update status to reflect the next stage of the procedure
-    qpyodideUpdateStatusHeaderSpinner("Initializing Python Packages");
-
-    // Load the `micropip` package to allow installation of packages.
-    await mainPyodide.loadPackage("micropip");
-    await mainPyodide.runPythonAsync(`import micropip`);
-
-    // Load the `pyodide_http` package to shim uses of `requests` and `urllib3`.
-    // This allows for `pd.read_csv(url)` to work flawlessly.
-    // Details: https://github.com/coatless-quarto/pyodide/issues/9
-    await mainPyodide.loadPackage("pyodide_http");
-    await mainPyodide.runPythonAsync(`
-    import pyodide_http
-    pyodide_http.patch_all()  # Patch all libraries
-    `);
-
-    // Load the `matplotlib` package with necessary environment hook
-    await mainPyodide.loadPackage("matplotlib");
-
-    // Set the backend for matplotlib to be interactive.
-    await mainPyodide.runPythonAsync(`
-    import matplotlib
-    matplotlib.use("module://matplotlib_pyodide.html5_canvas_backend")
-    from matplotlib import pyplot as plt
-    `);
-
-    // Unlock interactive buttons
-    qpyodideSetInteractiveButtonState(
-      `<i class="fa-solid fa-play qpyodide-icon-run-code"></i> <span>Run Code</span>`, 
-      true
-    );
-
-    // Set document status to viable
-    qpyodideUpdateStatusHeader(
-      "🟢 Ready!"
-    );
-
-    // Assign Pyodide into the global environment
-    globalThis.mainPyodide = mainPyodide;
-
-    console.log("Completed loading Pyodide");
-    return mainPyodide;
+  /** Whether `s` reads like "1,3-5,7". */
+  qpyodide.isValidCodeLineNumbers = function isValidCodeLineNumbers(s) {
+    return LINE_NUMBERS.test(s)
   }
-);
 
-// Stop timer
-const initializePyodideTimerEnd = performance.now();
+  /** "1, 3-5" -> [1, 3, 4, 5]. Whitespace is ignored. */
+  qpyodide.parseCodeLineNumbers = function parseCodeLineNumbers(s) {
+    const lines = []
+    for (const part of String(s).replace(/\s/g, '').split(',')) {
+      const [start, end = start] = part.split('-').map(Number)
+      for (let line = start; line <= end; line++) lines.push(line)
+    }
+    return lines
+  }
 
-// Create a function to retrieve the promise object.
-globalThis._qpyodideGetInstance = function() {
-    return qpyodideInstance;
-}
+  /**
+   * The editor's font size: the surrounding text size times the cell's
+   * `editor-font-scale`. Slides size their text with `--r-main-font-size`.
+   */
+  qpyodide.scaledFontSize = function scaledFontSize(element, scale) {
+    const property = document.body.classList.contains('reveal') ? '--r-main-font-size' : 'font-size'
+    const size = parseFloat(getComputedStyle(element).getPropertyValue(property))
+    const factor = Number(scale) > 0 ? Number(scale) : 1
+    return (Number.isFinite(size) ? size : 16) * factor
+  }
+
+  let monacoPromise = null
+
+  /** Load Monaco through its AMD loader, once. */
+  qpyodide.loadMonaco = function loadMonaco() {
+    if (!monacoPromise) {
+      monacoPromise = new Promise((resolve, reject) => {
+        require(['vs/editor/editor.main'], () => resolve(globalThis.monaco), reject)
+      })
+    }
+    return monacoPromise
+  }
+
+  /** Create the Monaco editor for one cell inside `container`. */
+  qpyodide.createEditor = async function createEditor(container, { code, options, onRunAll, onRunSelection }) {
+    const monaco = await qpyodide.loadMonaco()
+    const editor = monaco.editor.create(container, {
+      value: code,
+      language: 'python',
+      theme: qpyodide.monacoTheme(),
+      automaticLayout: true,
+      scrollBeyondLastLine: false,
+      minimap: { enabled: false },
+      fontSize: qpyodide.scaledFontSize(container, options['editor-font-scale']),
+      renderLineHighlight: 'none',
+      hideCursorInOverviewRuler: true,
+      readOnly: options['read-only'] === 'true',
+      quickSuggestions: options['editor-quick-suggestions'] === 'true',
+      wordWrap: options['editor-word-wrap'] === 'true' ? 'on' : 'off',
+    })
+
+    // Windows line endings would reach Python as `\r\n`.
+    editor.getModel().setEOL(monaco.editor.EndOfLineSequence.LF)
+
+    // Grow with the code, up to editor-max-height. The extra 2 px keeps a
+    // vertical scroll bar from appearing.
+    const maxHeight = Number(options['editor-max-height'])
+    const updateHeight = () => {
+      const contentHeight = editor.getContentHeight() + 2
+      const height = maxHeight > 0 ? Math.min(contentHeight, maxHeight) : contentHeight
+      container.style.height = `${height}px`
+      editor.layout()
+    }
+    editor.onDidContentSizeChange(updateHeight)
+    updateHeight()
+
+    const lineNumbers = String(options['editor-code-line-numbers'] || '').replace(/\s/g, '')
+    if (lineNumbers) {
+      if (qpyodide.isValidCodeLineNumbers(lineNumbers)) {
+        editor.createDecorationsCollection(
+          qpyodide.parseCodeLineNumbers(lineNumbers).map((line) => ({
+            range: new monaco.Range(line, 1, line, 1),
+            options: { isWholeLine: true, className: 'qpyodide-editor-highlight-line' },
+          })),
+        )
+      } else {
+        console.warn(`Invalid "editor-code-line-numbers" value in code cell ${options.label}: ${lineNumbers}`)
+      }
+    }
+
+    const runSelection = () => {
+      const model = editor.getModel()
+      const selected = model.getValueInRange(editor.getSelection())
+      if (selected) {
+        onRunSelection(selected)
+        return
+      }
+      // Nothing selected: run the current line and move to the next one,
+      // adding a line at the end so there is always somewhere to go.
+      const position = editor.getPosition()
+      const next = new monaco.Position(position.lineNumber + 1, 1)
+      if (next.lineNumber > model.getLineCount()) {
+        editor.executeEdits('qpyodide-add-line', [{
+          range: new monaco.Range(next.lineNumber, 1, next.lineNumber, 1),
+          text: '\n',
+          forceMoveMarkers: true,
+        }])
+      }
+      onRunSelection(model.getLineContent(position.lineNumber))
+      editor.setPosition(next)
+    }
+
+    // Commands are registered on focus: since Monaco 0.32 a command added to
+    // one editor otherwise fires in whichever editor was created last.
+    // https://github.com/microsoft/monaco-editor/issues/2947
+    editor.onDidFocusEditorText(() => {
+      editor.addCommand(monaco.KeyMod.Shift | monaco.KeyCode.Enter, () => onRunAll(editor.getValue()))
+      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, runSelection)
+    })
+
+    qpyodide.editors.add(editor)
+    return editor
+  }
+})()
+
+</script>
+<script type="module">
+// quarto-pyodide dark mode: keep every Monaco editor's theme in step with
+// Quarto's light/dark toggle, which switches `quarto-dark` on the body.
+(function () {
+  const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
+
+  /** Every Monaco editor the page created. */
+  qpyodide.editors = qpyodide.editors || new Set()
+
+  /** The Monaco theme that matches the page. */
+  qpyodide.monacoTheme = function monacoTheme(body = document.body) {
+    return body && body.classList.contains('quarto-dark') ? 'vs-dark' : 'vs'
+  }
+
+  /** Re-theme the editors whenever the body's classes change. */
+  qpyodide.watchTheme = function watchTheme(doc = document) {
+    const observer = new MutationObserver(() => {
+      const theme = qpyodide.monacoTheme(doc.body)
+      for (const editor of qpyodide.editors) editor.updateOptions({ theme })
+    })
+    observer.observe(doc.body, { attributes: true, attributeFilter: ['class'] })
+    return observer
+  }
+})()
+
+</script>
+<script type="module">
+// quarto-pyodide status header: a "Pyodide Status" line in the title block
+// that follows Python through download, startup and package installs.
+(function () {
+  const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
+
+  let settings = { showStartupMessage: true, showHeaderMessage: false, isolated: false }
+  let text = null
+
+  function place(content) {
+    const header = document.getElementById('title-block-header') || document.getElementById('title-slide')
+    if (header) {
+      header.appendChild(content)
+      return
+    }
+    const created = document.createElement('header')
+    created.id = 'title-block-header'
+    created.appendChild(content)
+    const anchor = document.getElementById('qpyodide-monaco-editor-init')
+    if (anchor) {
+      anchor.after(created)
+    } else {
+      ;(document.querySelector('main') || document.body).prepend(created)
+    }
+  }
+
+  function build() {
+    if (text) return
+    const meta = document.createElement('div')
+    meta.className = 'quarto-title-meta'
+
+    const area = document.createElement('div')
+    area.id = 'qpyodide-status-message-area'
+
+    const heading = document.createElement('div')
+    heading.id = 'qpyodide-status-message-title'
+    heading.className = 'quarto-title-meta-heading'
+    heading.textContent = 'Pyodide Status'
+
+    const body = document.createElement('div')
+    body.id = 'qpyodide-status-message-body'
+    body.className = 'quarto-title-meta-contents'
+
+    text = document.createElement('p')
+    text.id = 'qpyodide-status-message-text'
+    text.setAttribute('aria-live', 'polite')
+    body.appendChild(text)
+
+    if (settings.showHeaderMessage) {
+      const isolation = document.createElement('p')
+      isolation.id = 'qpyodide-coop-coep-header'
+      isolation.textContent = settings.isolated
+        ? '🟢 Cross-origin isolated: Stop interrupts Python'
+        : '🟡 Not cross-origin isolated: Stop restarts Python'
+      body.appendChild(isolation)
+    }
+
+    area.append(heading, body)
+    meta.appendChild(area)
+    place(meta)
+  }
+
+  function show(message, spinner) {
+    if (!text) return
+    text.replaceChildren()
+    if (spinner) {
+      const icon = document.createElement('span')
+      icon.className = 'qpyodide-icon-spinner'
+      icon.setAttribute('aria-hidden', 'true')
+      text.append(icon, ' ')
+    }
+    text.append(message)
+  }
+
+  qpyodide.status = {
+    mount(options = {}) {
+      settings = { ...settings, ...options }
+      if (settings.showStartupMessage) build()
+    },
+
+    progress(message) {
+      show(message, true)
+    },
+
+    ready(pythonVersion, failedPackages = []) {
+      const ready = `🟢 Ready (Python ${pythonVersion})`
+      show(failedPackages.length ? `${ready}. Couldn't install: ${failedPackages.join(', ')}` : ready, false)
+    },
+
+    // A reader who hid the startup message still needs to know why nothing runs.
+    fatal(reason) {
+      build()
+      show(`🔴 Python couldn't start: ${reason}`, false)
+    },
+  }
+})()
+
+</script>
+<script type="module">
+// quarto-pyodide history: a log of every run, viewable in a dialog and
+// downloadable as a .py file, plus the "Restart Python" link.
+(function () {
+  const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
+
+  const pad = (n) => String(n).padStart(2, '0')
+
+  function stamp(date) {
+    return [
+      date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate()),
+      pad(date.getHours()), pad(date.getMinutes()), pad(date.getSeconds()),
+    ].join('-')
+  }
+
+  function isRevealJS() {
+    return document.querySelector('.reveal .slides') !== null
+  }
+
+  function link(id, iconClass, label, onClick) {
+    const anchor = document.createElement('a')
+    anchor.href = '#'
+    anchor.id = id
+    const icon = document.createElement('i')
+    icon.className = `bi ${iconClass}`
+    icon.setAttribute('aria-hidden', 'true')
+    anchor.append(icon, ` ${label}`)
+    anchor.addEventListener('click', (event) => {
+      event.preventDefault()
+      onClick()
+    })
+    return anchor
+  }
+
+  function marginSidebar() {
+    let sidebar = document.getElementById('quarto-margin-sidebar')
+    if (sidebar) return sidebar
+    sidebar = document.createElement('div')
+    sidebar.id = 'quarto-margin-sidebar'
+    sidebar.className = 'sidebar margin-sidebar'
+    sidebar.style.top = '0px'
+    sidebar.style.maxHeight = 'calc(0px + 100vh)'
+    const content = document.getElementById('quarto-document-content')
+    if (content) {
+      content.before(sidebar)
+    } else {
+      document.body.appendChild(sidebar)
+    }
+    return sidebar
+  }
+
+  function addToRevealMenu(links) {
+    const list = document.querySelector('div[data-panel="Custom0"] > ul.slide-menu-items')
+    if (!list) return
+    const last = list.querySelector('li.slide-tool-item:last-child')
+    let next = last ? parseInt(last.dataset.item, 10) + 1 : 0
+    for (const anchor of links) {
+      const item = document.createElement('li')
+      item.className = 'slide-tool-item'
+      item.dataset.item = String(next++)
+      const kbd = document.createElement('kbd')
+      kbd.textContent = ' '
+      anchor.prepend(kbd)
+      item.appendChild(anchor)
+      list.appendChild(item)
+    }
+  }
+
+  const history = {
+    entries: [],
+
+    log(label, code, date = new Date()) {
+      history.entries.push(`# Ran ${label} at ${date.toLocaleString()}\n${code}`)
+    },
+
+    format() {
+      return history.entries.join('\n\n')
+    },
+
+    fileName(title, date) {
+      return `python-history-${String(title).replace(/[\\/:*?!"<>| ]/g, '-')}-${stamp(date)}.py`
+    },
+
+    download() {
+      const url = URL.createObjectURL(new Blob([history.format()], { type: 'text/x-python' }))
+      const anchor = document.createElement('a')
+      anchor.setAttribute('href', url)
+      anchor.download = history.fileName(document.title || 'page', new Date())
+      anchor.style.display = 'none'
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 0)
+    },
+
+    openDialog() {
+      let dialog = document.getElementById('qpyodide-history-dialog')
+      if (!dialog) {
+        dialog = document.createElement('dialog')
+        dialog.id = 'qpyodide-history-dialog'
+        dialog.className = 'qpyodide-dialog'
+        dialog.setAttribute('aria-labelledby', 'qpyodide-history-dialog-title')
+        document.body.appendChild(dialog)
+      }
+      dialog.replaceChildren()
+
+      const heading = document.createElement('h2')
+      heading.id = 'qpyodide-history-dialog-title'
+      heading.textContent = 'Python history'
+      dialog.appendChild(heading)
+
+      if (history.entries.length) {
+        const pre = document.createElement('pre')
+        pre.className = 'qpyodide-history-code'
+        pre.textContent = history.format()
+        dialog.appendChild(pre)
+      } else {
+        const empty = document.createElement('p')
+        empty.textContent = 'No code has been run yet.'
+        dialog.appendChild(empty)
+      }
+
+      const actions = document.createElement('div')
+      actions.className = 'qpyodide-dialog-actions'
+      const download = document.createElement('button')
+      download.type = 'button'
+      download.className = 'btn btn-primary'
+      download.textContent = 'Download .py'
+      download.addEventListener('click', () => history.download())
+      const close = document.createElement('button')
+      close.type = 'button'
+      close.className = 'btn btn-secondary'
+      close.textContent = 'Close'
+      close.addEventListener('click', () => {
+        if (typeof dialog.close === 'function') dialog.close()
+        else dialog.removeAttribute('open')
+      })
+      actions.append(download, close)
+      dialog.appendChild(actions)
+
+      if (typeof dialog.showModal === 'function') dialog.showModal()
+      else dialog.setAttribute('open', '')
+      return dialog
+    },
+
+    mountLinks({ onRestart }) {
+      const links = () => [
+        link('qpyodide-history-link', 'bi-file-code', 'View Python history', () => history.openDialog()),
+        link('qpyodide-restart-link', 'bi-arrow-clockwise', 'Restart Python', () => onRestart()),
+      ]
+
+      if (isRevealJS()) {
+        const Reveal = globalThis.Reveal
+        const add = () => addToRevealMenu(links())
+        if (Reveal && typeof Reveal.isReady === 'function' && !Reveal.isReady()) {
+          Reveal.on('ready', add)
+        } else {
+          add()
+        }
+        return
+      }
+
+      const container = document.createElement('div')
+      container.className = 'quarto-code-links qpyodide-code-links'
+      const heading = document.createElement('h2')
+      heading.textContent = 'Python'
+      const list = document.createElement('ul')
+      for (const anchor of links()) {
+        const item = document.createElement('li')
+        item.appendChild(anchor)
+        list.appendChild(item)
+      }
+      container.append(heading, list)
+      marginSidebar().appendChild(container)
+    },
+  }
+
+  qpyodide.history = history
+})()
+
+</script>
+<script type="module">
+// quarto-pyodide cells: the DOM for interactive, output and setup cells, and
+// the glue between a cell, the engine's run queue and the output renderer.
+(function () {
+  const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
+
+  qpyodide.RESTART_NOTICE =
+    'Stopped. Python was restarted, so variables from earlier cells were cleared. Setup cells were run again.'
+
+  const STOP_TITLE_INTERRUPT = 'Stop'
+  const STOP_TITLE_RESTART = 'Stop (restarts Python and clears variables)'
+  const COPY_CONFIRM_MS = 2000
+
+  /** The options the engine's run() takes, from a cell's string options. */
+  qpyodide.runOptionsFor = function runOptionsFor(options) {
+    const number = (value) => {
+      if (value === undefined || value === null || String(value).trim() === '') return null
+      const parsed = Number(value)
+      return Number.isFinite(parsed) ? parsed : null
+    }
+    return {
+      label: options.label,
+      warning: String(options.warning) !== 'false',
+      figWidth: number(options['fig-width']),
+      figHeight: number(options['fig-height']),
+      dpi: number(options.dpi),
+    }
+  }
+
+  function element(tag, { id, className, text, attributes = {} } = {}) {
+    const node = document.createElement(tag)
+    if (id) node.id = id
+    if (className) node.className = className
+    if (text !== undefined) node.textContent = text
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value)
+    return node
+  }
+
+  function icon(className) {
+    return element('i', { className, attributes: { 'aria-hidden': 'true' } })
+  }
+
+  function iconButton(id, className, iconClass, label) {
+    const button = element('button', { id, className: `qpyodide-button ${className}`, attributes: { type: 'button', 'aria-label': label } })
+    button.title = label
+    button.appendChild(icon(iconClass))
+    return button
+  }
+
+  function placeholder() {
+    const card = element('div', { className: 'qpyodide-placeholder' })
+    const spinner = element('span', { className: 'qpyodide-icon-spinner', attributes: { 'aria-hidden': 'true' } })
+    card.append(icon('fa-brands fa-python qpyodide-icon-python'), spinner, element('span', { text: 'Loading Python…' }))
+    return card
+  }
+
+  function addClasses(node, classes) {
+    for (const name of String(classes || '').split(/\s+/)) {
+      if (name) node.classList.add(name)
+    }
+  }
+
+  // One observer for every editor on the page. Editors are created the first
+  // time their cell comes within 200px of the viewport, so a page with many
+  // cells does not build dozens of Monaco instances up front.
+  let lazyObserver = null
+  const lazyTargets = new Map()
+
+  function whenNearViewport(target, callback) {
+    if (typeof IntersectionObserver !== 'function') {
+      callback()
+      return
+    }
+    if (!lazyObserver) {
+      lazyObserver = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue
+          const run = lazyTargets.get(entry.target)
+          lazyTargets.delete(entry.target)
+          lazyObserver.unobserve(entry.target)
+          if (run) run()
+        }
+      }, { rootMargin: '200px' })
+    }
+    lazyTargets.set(target, callback)
+    lazyObserver.observe(target)
+  }
+
+  /** What every kind of cell shares: options, an output area and a run helper. */
+  class Cell {
+    constructor({ id, code, options }, engine) {
+      this.id = id
+      this.originalCode = code
+      this.options = options
+      this.engine = engine
+      this.pending = null
+    }
+
+    get label() {
+      return this.options.label
+    }
+
+    /** Ask the engine to run `code`; null if this cell already has a run waiting or going. */
+    execute(code, hooks, { front = false, onStart } = {}) {
+      if (this.pending) return null
+      const state = { done: false, handle: null }
+      this.pending = state
+      this.renderer.clear()
+      hooks.onPending?.()
+
+      const handlers = {
+        onQueued: () => hooks.onQueued?.(),
+        onPackages: (names) => hooks.onPackages?.(names),
+        onLoaded: () => hooks.onLoaded?.(),
+        onStart: () => {
+          qpyodide.history?.log(this.label, code)
+          hooks.onStart?.()
+          onStart?.()
+        },
+        onStream: (name, text) => this.renderer.stream(name, text),
+        onDisplay: (data, metadata) => this.renderer.display(data, metadata),
+        onDone: (result) => {
+          state.done = true
+          if (this.pending === state) this.pending = null
+          this.renderer.flush()
+          if (result.error) this.renderer.error(result.error)
+          if (result.restarted) this.renderer.notice(qpyodide.RESTART_NOTICE)
+          hooks.onDone?.(result)
+        },
+      }
+
+      state.handle = this.engine.run(code, qpyodide.runOptionsFor(this.options), handlers, front ? { front: true } : {})
+      return state.handle
+    }
+  }
+
+  class InteractiveCell extends Cell {
+    constructor(cellData, engine) {
+      super(cellData, engine)
+      this.editor = null
+      this.editorPromise = null
+      this.ticker = null
+      this.build()
+      whenNearViewport(this.editorArea, () => this.ensureEditor())
+    }
+
+    build() {
+      const id = this.id
+      const root = element('div', { id: `qpyodide-interactive-area-${id}`, className: 'qpyodide-interactive-area' })
+      addClasses(root, this.options.classes)
+      root.dataset.id = this.label
+
+      const toolbar = element('div', { className: 'qpyodide-editor-toolbar' })
+      const left = element('div', { className: 'qpyodide-editor-toolbar-left-buttons' })
+      const right = element('div', { className: 'qpyodide-editor-toolbar-right-buttons' })
+
+      this.runButton = element('button', {
+        id: `qpyodide-button-run-${id}`,
+        className: 'qpyodide-button qpyodide-button-run',
+        attributes: { type: 'button' },
+      })
+      this.runButton.title = 'Run code (Shift + Enter)'
+      this.runButton.append(icon('fa-solid fa-play qpyodide-icon-run-code'), ' ', element('span', { text: 'Run Code' }))
+      this.runButton.addEventListener('click', () => this.run())
+
+      this.stopButton = iconButton(`qpyodide-button-stop-${id}`, 'qpyodide-button-stop', 'fa-solid fa-stop', 'Stop')
+      this.stopButton.title = this.engine.canInterrupt ? STOP_TITLE_INTERRUPT : STOP_TITLE_RESTART
+      this.stopButton.hidden = true
+      this.stopButton.addEventListener('click', () => this.stop())
+
+      this.status = element('span', {
+        id: `qpyodide-cell-status-${id}`,
+        className: 'qpyodide-cell-status',
+        attributes: { 'aria-live': 'polite' },
+      })
+
+      const reset = iconButton(`qpyodide-button-reset-${id}`, 'qpyodide-button-reset', 'fa-solid fa-arrows-rotate', 'Reset code')
+      reset.addEventListener('click', () => this.reset())
+
+      this.copyButton = iconButton(`qpyodide-button-copy-${id}`, 'qpyodide-button-copy', 'fa-regular fa-copy', 'Copy code')
+      this.copyButton.addEventListener('click', () => this.copy())
+
+      left.append(this.runButton, this.stopButton, this.status)
+      right.append(reset, this.copyButton)
+      toolbar.append(left, right)
+
+      this.editorArea = element('div', { id: `qpyodide-editor-${id}`, className: 'qpyodide-editor' })
+      this.editorPlaceholder = element('pre', { className: 'qpyodide-editor-placeholder', text: this.originalCode })
+      this.editorArea.appendChild(this.editorPlaceholder)
+
+      this.output = element('div', {
+        id: `qpyodide-output-${id}`,
+        className: 'qpyodide-output',
+        attributes: { 'aria-live': 'polite' },
+      })
+      this.renderer = new qpyodide.OutputRenderer(this.output, this.options)
+
+      root.append(toolbar, this.editorArea, this.output)
+      this.element = root
+    }
+
+    ensureEditor() {
+      if (this.editorPromise) return this.editorPromise
+      this.editorPromise = Promise.resolve()
+        .then(() => qpyodide.createEditor(this.editorArea, {
+          code: this.originalCode,
+          options: this.options,
+          onRunAll: (code) => this.run(code),
+          onRunSelection: (code) => this.run(code),
+        }))
+        .then((editor) => {
+          this.editor = editor
+          this.editorPlaceholder.remove()
+          return editor
+        })
+        .catch((error) => {
+          // Without Monaco the cell still runs its original code.
+          console.warn(`quarto-pyodide: the editor for ${this.label} could not be created.`, error)
+          return null
+        })
+      return this.editorPromise
+    }
+
+    get code() {
+      return this.editor ? this.editor.getValue() : this.originalCode
+    }
+
+    setStatus(text) {
+      this.status.textContent = text
+    }
+
+    stopTicker() {
+      if (this.ticker !== null) clearInterval(this.ticker)
+      this.ticker = null
+    }
+
+    run(code = this.code, { front = false, onStart } = {}) {
+      let started = null
+      // "Loading pandas…" stays up until the packages have loaded; the
+      // running time then takes over.
+      let loading = false
+      const showElapsed = () => {
+        const seconds = Math.floor((Date.now() - started) / 1000)
+        if (seconds >= 1) this.setStatus(`Running… ${seconds} s`)
+      }
+      return this.execute(code, {
+        onPending: () => {
+          this.runButton.disabled = true
+          this.stopButton.hidden = false
+          this.setStatus('')
+        },
+        onQueued: () => {
+          this.setStatus(this.engine.state === 'starting' ? 'Waiting for Python to start…' : 'Queued')
+        },
+        onPackages: (names) => {
+          loading = true
+          this.setStatus(`Loading ${names.join(', ')}…`)
+        },
+        onLoaded: () => {
+          loading = false
+          if (started !== null) showElapsed()
+        },
+        onStart: () => {
+          this.setStatus('')
+          started = Date.now()
+          this.stopTicker()
+          this.ticker = setInterval(() => {
+            if (!loading) showElapsed()
+          }, 1000)
+        },
+        onDone: (result) => {
+          this.stopTicker()
+          this.runButton.disabled = false
+          this.stopButton.hidden = true
+          if (result.stopped) this.setStatus('Stopped')
+          else if (result.error) this.setStatus('Error')
+          else this.setStatus(`Done in ${(result.elapsedMs / 1000).toFixed(1)} s`)
+        },
+      }, { front, onStart })
+    }
+
+    stop() {
+      this.pending?.handle?.stop()
+    }
+
+    reset() {
+      this.editor?.setValue(this.originalCode)
+    }
+
+    copy() {
+      const clipboard = navigator.clipboard
+      if (!clipboard) return
+      clipboard.writeText(this.code || '').then(() => {
+        this.copyButton.replaceChildren(icon('fa-solid fa-check'))
+        clearTimeout(this.copyTimer)
+        this.copyTimer = setTimeout(() => {
+          this.copyButton.replaceChildren(icon('fa-regular fa-copy'))
+        }, COPY_CONFIRM_MS)
+      }, () => {})
+    }
+
+    runStartup({ front = false, onStart } = {}) {
+      if (this.options.autorun !== 'true') return null
+      return this.run(this.code, { front, onStart })
+    }
+  }
+
+  /** Runs once at startup; the reader sees only its output. */
+  class OutputCell extends Cell {
+    constructor(cellData, engine) {
+      super(cellData, engine)
+      const root = element('div', { id: `qpyodide-output-area-${this.id}`, className: 'qpyodide-output-area' })
+      addClasses(root, this.options.classes)
+      root.dataset.id = this.label
+      this.placeholder = placeholder()
+      this.output = element('div', { id: `qpyodide-output-${this.id}`, className: 'qpyodide-output' })
+      this.renderer = new qpyodide.OutputRenderer(this.output, this.options)
+      root.append(this.placeholder, this.output)
+      this.element = root
+    }
+
+    runStartup({ front = false, onStart } = {}) {
+      return this.execute(this.originalCode, {
+        onDone: () => this.placeholder.remove(),
+      }, { front, onStart })
+    }
+  }
+
+  /** Runs at startup and after every restart; shows nothing unless it fails. */
+  class SetupCell extends Cell {
+    constructor(cellData, engine) {
+      super(cellData, engine)
+      const root = element('div', { id: `qpyodide-setup-area-${this.id}`, className: 'qpyodide-setup-area' })
+      addClasses(root, this.options.classes)
+      root.dataset.id = this.label
+      this.placeholder = placeholder()
+      this.output = element('div', { id: `qpyodide-output-${this.id}`, className: 'qpyodide-output' })
+      this.renderer = new qpyodide.OutputRenderer(this.output, { ...this.options, results: 'hide' })
+      root.append(this.placeholder, this.output)
+      this.element = root
+    }
+
+    runStartup({ front = false, onStart } = {}) {
+      return this.execute(this.originalCode, {
+        onDone: (result) => {
+          this.placeholder.remove()
+          this.element.hidden = !result.error
+        },
+      }, { front, onStart })
+    }
+  }
+
+  qpyodide.createCell = function createCell(cellData, engine) {
+    switch (cellData.options.context) {
+      case 'setup':
+        return new SetupCell(cellData, engine)
+      case 'output':
+        return new OutputCell(cellData, engine)
+      default:
+        return new InteractiveCell(cellData, engine)
+    }
+  }
+})()
 
 </script>
 
@@ -459,7 +2046,7 @@ globalThis._qpyodideGetInstance = function() {
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./qpyodide-test-graphic-output.html">Tests</a></li><li class="breadcrumb-item"><a href="./qpyodide-test-url.html">Test: Accessing Data via URL</a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./qpyodide-test-editor-options.html">Tests</a></li><li class="breadcrumb-item"><a href="./qpyodide-test-url.html">Test: Accessing Data via URL</a></li></ol></nav>
         <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
@@ -511,6 +2098,12 @@ globalThis._qpyodideGetInstance = function() {
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="./qpyodide-test-editor-options.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Test: Editor Options</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="./qpyodide-test-graphic-output.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Test: Graphics Output</span></a>
   </div>
@@ -523,7 +2116,37 @@ globalThis._qpyodideGetInstance = function() {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./qpyodide-test-url.html" class="sidebar-item-text sidebar-link active">
+  <a href="./qpyodide-test-packages.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Test: Packages</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-test-revealjs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Test: Slides</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-test-rich-output.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Test: Rich Output</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-test-stop-and-restart.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Test: Stop and Restart</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-test-theme-switch.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Test: Dark Mode</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-test-url.html" class="sidebar-item-text sidebar-link active" aria-current="page">
  <span class="menu-text">Test: Accessing Data via URL</span></a>
   </div>
 </li>
@@ -537,18 +2160,18 @@ globalThis._qpyodideGetInstance = function() {
     
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
-<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.46.0/min/vs/loader.js"></script>
-<script type="module" id="qpyodide-monaco-editor-init">
-
-  // Configure the Monaco Editor's loader
+<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.58.0/min/vs/loader.js"></script>
+<script id="qpyodide-monaco-editor-init">
+  // Point Monaco's AMD loader at the same release. A classic script, so the
+  // configuration is in place before any cell asks for the editor.
   require.config({
     paths: {
-      'vs': 'https://cdn.jsdelivr.net/npm/monaco-editor@0.46.0/min/vs'
+      'vs': 'https://cdn.jsdelivr.net/npm/monaco-editor@0.58.0/min/vs'
     }
   });
 </script>
 
-<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./qpyodide-test-graphic-output.html">Tests</a></li><li class="breadcrumb-item"><a href="./qpyodide-test-url.html">Test: Accessing Data via URL</a></li></ol></nav>
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./qpyodide-test-editor-options.html">Tests</a></li><li class="breadcrumb-item"><a href="./qpyodide-test-url.html">Test: Accessing Data via URL</a></li></ol></nav>
 <div class="quarto-title">
 <h1 class="title">Test: Accessing Data via URL</h1>
 </div>
@@ -567,7 +2190,8 @@ globalThis._qpyodideGetInstance = function() {
 </header>
 
 
-<p>This test is designed to check if HTTP requests are shimmed so that the operation can be performed.</p>
+<p>This test checks that HTTP requests from Python work in the browser: <code>pyodide-http</code> patches <code>requests</code> and <code>urllib</code> when Python starts.</p>
+<p><strong>Look for:</strong> the first rows of the penguins data as an HTML table.</p>
 <div id="qpyodide-insertion-location-1"></div>
 <noscript>Please enable JavaScript to experience the dynamic code cell content on this page.</noscript>
 
@@ -687,8 +2311,14 @@ globalThis._qpyodideGetInstance = function() {
           if (!link.classList.contains('no-external-icon')) {
           }
         }
-        if (opensNewContext(link)) {
-          describeNewWindow(link);
+      }
+      // Describe every link that opens a new tab, including the navigation
+      // links the selector above leaves without an external icon. Dropdown
+      // toggles open their menu instead of following the link.
+      var allLinks = (root || window.document).querySelectorAll('a[href]:not([data-bs-toggle="dropdown"])');
+      for (var j = 0; j < allLinks.length; j++) {
+        if (opensNewContext(allLinks[j])) {
+          describeNewWindow(allLinks[j]);
         }
       }
       };
@@ -1097,540 +2727,117 @@ globalThis._qpyodideGetInstance = function() {
   </div>
 </footer>
 <script type="module">
-/**
- * Factory function to create different types of cells based on options.
- * @param {Object} cellData - JSON object containing code, id, and options.
- * @returns {BaseCell} Instance of the appropriate cell class.
- */
-globalThis.qpyodideCreateCell = function(cellData) {
-    switch (cellData.options.context) {
-        case 'interactive':
-            return new InteractiveCell(cellData);
-        case 'output':
-            return new OutputCell(cellData);
-        case 'setup':
-            return new SetupCell(cellData);
-        default:
-            return new InteractiveCell(cellData);
-            // throw new Error('Invalid cell type specified in options.');
-    }
-}  
+// quarto-pyodide startup: builds the page's cells from the filter's config,
+// starts Python in its worker, and runs setup, output and autorun cells.
+(function () {
+  const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
-/**
- * CellContainer class for managing a collection of cells.
- * @class
- */
-class CellContainer {
-    /**
-     * Constructor for CellContainer.
-     * Initializes an empty array to store cells.
-     * @constructor
-     */
-    constructor() {
-        this.cells = [];
+  qpyodide.startup = function startup(config, { doc = document, createEngine = (opts) => new qpyodide.PyodideEngine(opts) } = {}) {
+    const status = qpyodide.status
+    // The filter stores each source as a JSON string.
+    const source = (id) => {
+      const text = doc.getElementById(id)?.textContent
+      return text ? JSON.parse(text) : ''
     }
 
-    /**
-     * Add a cell to the container.
-     * @param {BaseCell} cell - Instance of a cell (BaseCell or its subclasses).
-     */
-    addCell(cell) {
-        this.cells.push(cell);
+    const engine = createEngine({
+      indexURL: new URL(config.indexURL, doc.baseURI).href,
+      homeDir: config.homeDir,
+      packages: Array.isArray(config.packages) ? config.packages : [],
+      workerSource: source('qpyodide-worker-source'),
+      runtimeSource: source('qpyodide-python-runtime'),
+    })
+
+    status.mount({
+      showStartupMessage: config.showStartupMessage !== false,
+      showHeaderMessage: config.showHeaderMessage === true,
+      isolated: engine.canInterrupt,
+    })
+    qpyodide.history.mountLinks({ onRestart: () => engine.restart() })
+    qpyodide.watchTheme(doc)
+
+    const cells = (config.cells || []).map((cellData) => {
+      const cell = qpyodide.createCell(cellData, engine)
+      const location = doc.getElementById(`qpyodide-insertion-location-${cellData.id}`)
+      if (location) location.appendChild(cell.element)
+      return cell
+    })
+
+    const context = (cell) => cell.options.context
+    const startupCells = cells.filter(
+      (cell) => context(cell) === 'setup' || context(cell) === 'output' || cell.options.autorun === 'true',
+    )
+
+    // Startup runs that have not finished yet, or that a restart cut short,
+    // by cell. A restart runs these again along with every setup cell.
+    const owed = new Map()
+
+    // Queue startup runs in document order; each one names its place in the
+    // header as it starts.
+    const queueStartup = (list, front) => {
+      const handles = []
+      list.forEach((cell, index) => {
+        const handle = cell.runStartup({
+          front,
+          onStart: () => status.progress(`Running setup cells (${index + 1} of ${list.length})`),
+        })
+        if (!handle) return
+        handles.push(handle)
+        owed.set(cell, handle)
+        handle.done.then((result) => {
+          if (owed.get(cell) === handle && !result.restarted) owed.delete(cell)
+        })
+      })
+      return handles
     }
 
-    /**
-     * Execute all cells in the container.
-     */
-    async executeAllCells() {
-        for (const cell of this.cells) {
-            await cell.executeCode();
-        }
+    // After a restart: withdraw the startup runs still queued for the old
+    // worker, then queue setup cells and anything still owed afresh, in
+    // document order, so that Ready waits for all of them.
+    const requeueStartup = () => {
+      const again = startupCells.filter((cell) => context(cell) === 'setup' || owed.has(cell))
+      for (const handle of owed.values()) handle.stop()
+      owed.clear()
+      return queueStartup(again, true)
     }
 
-    /**
-     * Execute all cells in the container.
-     */
-    async autoRunExecuteAllCells() {
-        for (const cell of this.cells) {
-            await cell.autoRunExecuteCode();
-        }
-    }
-}
-  
+    // Every ready event gets a number. Only the latest may report Ready, so
+    // runs ended by a restart cannot announce the worker they belonged to.
+    let generation = 0
+    let initialHandles = []
 
-/**
- * BaseCell class for handling code execution using Pyodide.
- * @class
- */
-class BaseCell {
-    /**
-     * Constructor for BaseCell.
-     * @constructor
-     * @param {Object} cellData - JSON object containing code, id, and options.
-     */
-    constructor(cellData) {
-        this.code = cellData.code;
-        this.id = cellData.id;
-        this.options = cellData.options;
-        this.insertionLocation = document.getElementById(`qpyodide-insertion-location-${this.id}`);
-        this.executionLock = false;
-    }
+    engine.on('status', (message) => status.progress(message))
+    engine.on('fatal', (reason) => status.fatal(reason))
+    engine.on('restarting', () => {
+      generation += 1
+      status.progress('Restarting Python…')
+    })
+    engine.on('ready', (info, { restarted }) => {
+      const current = ++generation
+      const handles = restarted ? requeueStartup() : null
+      // Startup runs are queued right after start(), so read them a turn later.
+      Promise.resolve()
+        .then(() => Promise.all((handles || initialHandles).map((handle) => handle.done)))
+        .then(() => {
+          if (current !== generation) return
+          status.ready(info.pythonVersion, info.failedPackages)
+          if (info.failedPackages.length) {
+            console.warn(`quarto-pyodide: couldn't install these packages: ${info.failedPackages.join(', ')}`)
+          }
+        })
+    })
 
-    cellOptions() {
-        // Subclass this? 
-        console.log(this.options);
-        return this.options;
-    }
+    status.progress('Downloading Python…')
+    engine.start()
+    initialHandles = queueStartup(startupCells, false)
 
-    /**
-     * Execute the Python code using Pyodide.
-     * @returns {*} Result of the code execution.
-     */
-    async executeCode() {
-        // Execute code using Pyodide
-        const result = getPyodide().runPython(this.code);
-        return result;
-    }
-};
-
-/**
- * InteractiveCell class for creating editable code editor with Monaco Editor.
- * @class
- * @extends BaseCell
- */
-class InteractiveCell extends BaseCell {
-
-    /**
-     * Constructor for InteractiveCell.
-     * @constructor
-     * @param {Object} cellData - JSON object containing code, id, and options.
-     */
-    constructor(cellData) {
-        super(cellData);
-        this.editor = null;
-        this.setupElement();
-        this.setupMonacoEditor();
-    }
-
-    /**
-     * Set up the interactive cell elements
-     */
-    setupElement() {
-
-        // Create main div element
-        var mainDiv = document.createElement('div');
-        mainDiv.id = `qpyodide-interactive-area-${this.id}`;
-        mainDiv.className = `qpyodide-interactive-area`;
-        if (this.options.classes) {
-            mainDiv.className += " " + this.options.classes
-        }
-
-        // Add a unique cell identifier that users can customize
-        if (this.options.label) {
-            mainDiv.setAttribute('data-id', this.options.label);
-        }
-
-        // Create toolbar div
-        var toolbarDiv = document.createElement('div');
-        toolbarDiv.className = 'qpyodide-editor-toolbar';
-        toolbarDiv.id = `qpyodide-editor-toolbar-${this.id}`;
-
-        // Create a div to hold the left buttons
-        var leftButtonsDiv = document.createElement('div');
-        leftButtonsDiv.className = 'qpyodide-editor-toolbar-left-buttons';
-
-        // Create a div to hold the right buttons
-        var rightButtonsDiv = document.createElement('div');
-        rightButtonsDiv.className = 'qpyodide-editor-toolbar-right-buttons';
-
-        // Create Run Code button
-        var runCodeButton = document.createElement('button');
-        runCodeButton.className = 'btn btn-default qpyodide-button qpyodide-button-run';
-        runCodeButton.disabled = true;
-        runCodeButton.type = 'button';
-        runCodeButton.id = `qpyodide-button-run-${this.id}`;
-        runCodeButton.textContent = '🟡 Loading Pyodide...';
-        runCodeButton.title = `Run code (Shift + Enter)`;
-
-        // Append buttons to the leftButtonsDiv
-        leftButtonsDiv.appendChild(runCodeButton);
-
-        // Create Reset button
-        var resetButton = document.createElement('button');
-        resetButton.className = 'btn btn-light btn-xs qpyodide-button qpyodide-button-reset';
-        resetButton.type = 'button';
-        resetButton.id = `qpyodide-button-reset-${this.id}`;
-        resetButton.title = 'Start over';
-        resetButton.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i>';
-
-        // Create Copy button
-        var copyButton = document.createElement('button');
-        copyButton.className = 'btn btn-light btn-xs qpyodide-button qpyodide-button-copy';
-        copyButton.type = 'button';
-        copyButton.id = `qpyodide-button-copy-${this.id}`;
-        copyButton.title = 'Copy code';
-        copyButton.innerHTML = '<i class="fa-regular fa-copy"></i>';
-
-        // Append buttons to the rightButtonsDiv
-        rightButtonsDiv.appendChild(resetButton);
-        rightButtonsDiv.appendChild(copyButton);
-
-        // Create console area div
-        var consoleAreaDiv = document.createElement('div');
-        consoleAreaDiv.id = `qpyodide-console-area-${this.id}`;
-        consoleAreaDiv.className = 'qpyodide-console-area';
-
-        // Create editor div
-        var editorDiv = document.createElement('div');
-        editorDiv.id = `qpyodide-editor-${this.id}`;
-        editorDiv.className = 'qpyodide-editor';
-
-        // Create output code area div
-        var outputCodeAreaDiv = document.createElement('div');
-        outputCodeAreaDiv.id = `qpyodide-output-code-area-${this.id}`;
-        outputCodeAreaDiv.className = 'qpyodide-output-code-area';
-        outputCodeAreaDiv.setAttribute('aria-live', 'assertive');
-
-        // Create pre element inside output code area
-        var preElement = document.createElement('pre');
-        preElement.style.visibility = 'hidden';
-        outputCodeAreaDiv.appendChild(preElement);
-
-        // Create output graph area div
-        var outputGraphAreaDiv = document.createElement('div');
-        outputGraphAreaDiv.id = `qpyodide-output-graph-area-${this.id}`;
-        outputGraphAreaDiv.className = 'qpyodide-output-graph-area';
-
-        // Append buttons to the toolbar
-        toolbarDiv.appendChild(leftButtonsDiv);
-        toolbarDiv.appendChild(rightButtonsDiv);
-
-        // Append all elements to the main div
-        mainDiv.appendChild(toolbarDiv);
-        consoleAreaDiv.appendChild(editorDiv);
-        consoleAreaDiv.appendChild(outputCodeAreaDiv);
-        mainDiv.appendChild(consoleAreaDiv);
-        mainDiv.appendChild(outputGraphAreaDiv);
-
-        // Insert the dynamically generated object at the document location.
-        this.insertionLocation.appendChild(mainDiv);
-    }
-
-    /**
-     * Set up Monaco Editor for code editing.
-     */
-    setupMonacoEditor() {
-
-        // Retrieve the previously created document elements
-        this.runButton = document.getElementById(`qpyodide-button-run-${this.id}`);
-        this.resetButton = document.getElementById(`qpyodide-button-reset-${this.id}`);
-        this.copyButton = document.getElementById(`qpyodide-button-copy-${this.id}`);
-        this.editorDiv = document.getElementById(`qpyodide-editor-${this.id}`);
-        this.outputCodeDiv = document.getElementById(`qpyodide-output-code-area-${this.id}`);
-        this.outputGraphDiv = document.getElementById(`qpyodide-output-graph-area-${this.id}`);
-        
-        // Store reference to the object
-        var thiz = this;
-
-        // Load the Monaco Editor and create an instance
-        require(['vs/editor/editor.main'], function () {
-            thiz.editor = monaco.editor.create(
-                thiz.editorDiv, {
-                    value: thiz.code,
-                    language: 'python',
-                    theme: 'vs-light',
-                    automaticLayout: true,           // Works wonderfully with RevealJS
-                    scrollBeyondLastLine: false,
-                    minimap: {
-                        enabled: false
-                    },
-                    fontSize: '17.5pt',              // Bootstrap is 1 rem
-                    renderLineHighlight: "none",     // Disable current line highlighting
-                    hideCursorInOverviewRuler: true,  // Remove cursor indictor in right hand side scroll bar
-                    readOnly: thiz.options['read-only'] ?? false
-                }
-            );
-        
-            // Store the official counter ID to be used in keyboard shortcuts
-            thiz.editor.__qpyodideCounter = thiz.id;
-        
-            // Store the official div container ID
-            thiz.editor.__qpyodideEditorId = `qpyodide-editor-${thiz.id}`;
-        
-            // Store the initial code value and options
-            thiz.editor.__qpyodideinitialCode = thiz.code;
-            thiz.editor.__qpyodideOptions = thiz.options;
-        
-            // Set at the model level the preferred end of line (EOL) character to LF.
-            // This prevent `\r\n` from being given to the Pyodide engine if the user is on Windows.
-            // See details in: https://github.com/coatless/quarto-Pyodide/issues/94
-            // Associated error text: 
-            // Error: <text>:1:7 unexpected input
-        
-            // Retrieve the underlying model
-            const model = thiz.editor.getModel();
-            // Set EOL for the model
-            model.setEOL(monaco.editor.EndOfLineSequence.LF);
-        
-            // Dynamically modify the height of the editor window if new lines are added.
-            let ignoreEvent = false;
-            const updateHeight = () => {
-            const contentHeight = thiz.editor.getContentHeight();
-            // We're avoiding a width change
-            //editorDiv.style.width = `${width}px`;
-            thiz.editorDiv.style.height = `${contentHeight}px`;
-                try {
-                    ignoreEvent = true;
-            
-                    // The key to resizing is this call
-                    thiz.editor.layout();
-                } finally {
-                    ignoreEvent = false;
-                }
-            };
-        
-            // Helper function to check if selected text is empty
-            function isEmptyCodeText(selectedCodeText) {
-                return (selectedCodeText === null || selectedCodeText === undefined || selectedCodeText === "");
-            }
-        
-            // Registry of keyboard shortcuts that should be re-added to each editor window
-            // when focus changes.
-            const addPyodideKeyboardShortCutCommands = () => {
-            // Add a keydown event listener for Shift+Enter to run all code in cell
-            thiz.editor.addCommand(monaco.KeyMod.Shift | monaco.KeyCode.Enter, () => {
-                // Retrieve all text inside the editor
-                thiz.runCode(thiz.editor.getValue());
-            });
-        
-            // Add a keydown event listener for CMD/Ctrl+Enter to run selected code
-            thiz.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
-                    // Get the selected text from the editor
-                    const selectedText = thiz.editor.getModel().getValueInRange(thiz.editor.getSelection());
-                    // Check if no code is selected
-                    if (isEmptyCodeText(selectedText)) {
-                        // Obtain the current cursor position
-                        let currentPosition = thiz.editor.getPosition();
-                        // Retrieve the current line content
-                        let currentLine = thiz.editor.getModel().getLineContent(currentPosition.lineNumber);
-                
-                        // Propose a new position to move the cursor to
-                        let newPosition = new monaco.Position(currentPosition.lineNumber + 1, 1);
-                
-                        // Check if the new position is beyond the last line of the editor
-                        if (newPosition.lineNumber > thiz.editor.getModel().getLineCount()) {
-                            // Add a new line at the end of the editor
-                            thiz.editor.executeEdits("addNewLine", [{
-                            range: new monaco.Range(newPosition.lineNumber, 1, newPosition.lineNumber, 1),
-                            text: "\n", 
-                            forceMoveMarkers: true,
-                            }]);
-                        }
-                        
-                        // Run the entire line of code.
-                        thiz.runCode(currentLine);
-                
-                        // Move cursor to new position
-                        thiz.editor.setPosition(newPosition);
-                    } else {
-                        // Code to run when Ctrl+Enter is pressed with selected code
-                        thiz.runCode(selectedText);
-                    }
-                });
-            }
-        
-            // Register an on focus event handler for when a code cell is selected to update
-            // what keyboard shortcut commands should work.
-            // This is a workaround to fix a regression that happened with multiple
-            // editor windows since Monaco 0.32.0 
-            // https://github.com/microsoft/monaco-editor/issues/2947
-            thiz.editor.onDidFocusEditorText(addPyodideKeyboardShortCutCommands);
-        
-            // Register an on change event for when new code is added to the editor window
-            thiz.editor.onDidContentSizeChange(updateHeight);
-        
-            // Manually re-update height to account for the content we inserted into the call
-            updateHeight();
-                
-        });
-
-        
-        // Add a click event listener to the run button
-        thiz.runButton.onclick = function () {
-            thiz.runCode(
-                thiz.editor.getValue()
-            );
-        };
-        
-        // Add a click event listener to the reset button
-        thiz.copyButton.onclick = function () {
-            // Retrieve current code data
-            const data = thiz.editor.getValue();
-            
-            // Write code data onto the clipboard.
-            navigator.clipboard.writeText(data || "");
-        };
-        
-        // Add a click event listener to the copy button
-        thiz.resetButton.onclick = function () {
-            thiz.editor.setValue(thiz.editor.__qpyodideinitialCode);
-        };
-    }
-
-    disableInteractiveCells() {
-        // Enable locking of execution for the cell
-        this.executionLock = true;
-
-        // Disallowing execution of other code cells
-        document.querySelectorAll(".qpyodide-button-run").forEach((btn) => {
-            btn.disabled = true;
-        });
-    }
-
-    enableInteractiveCells() {
-        // Remove locking of execution for the cell
-        this.executionLock = false;
-
-        // All execution of other code cells
-        document.querySelectorAll(".qpyodide-button-run").forEach((btn) => {
-            btn.disabled = false;
-        });
-    }
-
-    /**
-     * Execute the Python code inside the editor.
-     */
-    async runCode(code) {
-        
-        // Check if we have an execution lock
-        if (this.executeLock) return; 
-        
-        this.disableInteractiveCells();
-
-        // Force wait procedure
-        await mainPyodide;
-
-        // Clear the output stock
-        qpyodideResetOutputArray();
-
-        // Generate a new canvas element, avoid attaching until the end
-        let graphFigure = document.createElement("figure");
-        document.pyodideMplTarget = graphFigure;
-
-        console.log("Running code!");
-        // Obtain results from the base class
-        try {
-            // Always check to see if the user adds new packages
-            await mainPyodide.loadPackagesFromImports(code);
-
-            // Process result
-            const output = await mainPyodide.runPythonAsync(code);
-
-            // Add output
-            qpyodideAddToOutputArray(output, "stdout");
-        } catch (err) {
-            // Add error message
-            qpyodideAddToOutputArray(err, "stderr");
-            // TODO: There has to be a way to remove the Pyodide portion of the errors... 
-        }
-
-        const result = qpyodideRetrieveOutput();
-
-        // Nullify the output area of content
-        this.outputCodeDiv.innerHTML = "";
-        this.outputGraphDiv.innerHTML = "";        
-
-        // Design an output object for messages
-        const pre = document.createElement("pre");
-        if (/\S/.test(result)) {
-            // Display results as HTML elements to retain output styling
-            const div = document.createElement("div");
-            div.innerHTML = result;
-            pre.appendChild(div);
-        } else {
-            // If nothing is present, hide the element.
-            pre.style.visibility = "hidden";
-        }
-
-        // Add output under interactive div
-        this.outputCodeDiv.appendChild(pre);
-
-        // Place the graphics onto the page
-        if (graphFigure) {
-
-            if (this.options['fig-cap']) {
-                // Create figcaption element
-                const figcaptionElement = document.createElement('figcaption');
-                figcaptionElement.innerText = this.options['fig-cap'];
-                // Append figcaption to figure
-                graphFigure.appendChild(figcaptionElement);    
-            }
-
-            this.outputGraphDiv.appendChild(graphFigure);
-        }
-
-        // Re-enable execution
-        this.enableInteractiveCells();
-    }
-};
-
-/**
- * OutputCell class for customizing and displaying output.
- * @class
- * @extends BaseCell
- */
-class OutputCell extends BaseCell {
-    /**
-     * Constructor for OutputCell.
-     * @constructor
-     * @param {Object} cellData - JSON object containing code, id, and options.
-     */
-    constructor(cellData) {
-      super(cellData);
-    }
-  
-    /**
-     * Display customized output on the page.
-     * @param {*} output - Result to be displayed.
-     */
-    displayOutput(output) {
-        const results = this.executeCode();
-        return results;
-    }
+    qpyodide.page = { engine, cells }
+    return qpyodide.page
   }
 
-/**
- * SetupCell class for suppressed output.
- * @class
- * @extends BaseCell
- */
-class SetupCell extends BaseCell {
-    /**
-     * Constructor for SetupCell.
-     * @constructor
-     * @param {Object} cellData - JSON object containing code, id, and options.
-     */
-    constructor(cellData) {
-        super(cellData);
-    }
+  if (globalThis.qpyodideConfig) qpyodide.startup(globalThis.qpyodideConfig)
+})()
 
-    /**
-     * Execute the Python code without displaying the results.
-     */
-    runSetupCode() {
-        // Execute code without displaying output
-        this.executeCode();
-    }
-};
-</script>
-<script type="module">
-// Handle cell initialization initialization
-qpyodideCellDetails.map(
-    (entry) => {
-      // Handle the creation of the element
-      qpyodideCreateCell(entry);
-    }
-  );
 </script>
 
 

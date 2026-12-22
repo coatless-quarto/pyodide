@@ -1,12 +1,167 @@
 [
   {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "quarto-pyodide Test Website",
+    "objectID": "qpyodide-test-rich-output.html",
+    "href": "qpyodide-test-rich-output.html",
+    "title": "Test: Rich Output",
     "section": "",
-    "text": "Welcome\nWelcome to the test suite website for the quarto-pyodide. This website is meant to examine how different features of the extension are working or not working across different browsers.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "text": "This page tests how values and display() calls are shown.",
     "crumbs": [
-      "Home"
+      "Tests",
+      "Test: Rich Output"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-rich-output.html#the-last-expression",
+    "href": "qpyodide-test-rich-output.html#the-last-expression",
+    "title": "Test: Rich Output",
+    "section": "The last expression",
+    "text": "The last expression\nLook for: 2 printed under the cell. A trailing semicolon (second cell) hides the value.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Rich Output"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-rich-output.html#prints-and-displays-keep-their-order",
+    "href": "qpyodide-test-rich-output.html#prints-and-displays-keep-their-order",
+    "title": "Test: Rich Output",
+    "section": "Prints and displays keep their order",
+    "text": "Prints and displays keep their order\nLook for: before, then a bold x, then after.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Rich Output"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-rich-output.html#a-dataframe",
+    "href": "qpyodide-test-rich-output.html#a-dataframe",
+    "title": "Test: Rich Output",
+    "section": "A DataFrame",
+    "text": "A DataFrame\nLook for: an HTML table, not plain text.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Rich Output"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-rich-output.html#ipython.display",
+    "href": "qpyodide-test-rich-output.html#ipython.display",
+    "title": "Test: Rich Output",
+    "section": "IPython.display",
+    "text": "IPython.display\nLook for: an HTML heading, rendered Markdown with bold text, and LaTeX. The LaTeX is typeset when the page already loads MathJax (this page does, because of the equation here: \\(e^{i\\pi} + 1 = 0\\)); otherwise it shows as text.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Rich Output"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-rich-output.html#an-altair-chart",
+    "href": "qpyodide-test-rich-output.html#an-altair-chart",
+    "title": "Test: Rich Output",
+    "section": "An altair chart",
+    "text": "An altair chart\nLook for: an interactive bar chart.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Rich Output"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-rich-output.html#a-plotly-chart",
+    "href": "qpyodide-test-rich-output.html#a-plotly-chart",
+    "title": "Test: Rich Output",
+    "section": "A plotly chart",
+    "text": "A plotly chart\nLook for: an interactive bar chart after plotly is installed from PyPI.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Rich Output"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-rich-output.html#errors",
+    "href": "qpyodide-test-rich-output.html#errors",
+    "title": "Test: Rich Output",
+    "section": "Errors",
+    "text": "Errors\nLook for: a red box with a short traceback that points at &lt;unnamed-chunk-…&gt; lines, not at Pyodide’s internals.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Rich Output"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-rich-output.html#long-output",
+    "href": "qpyodide-test-rich-output.html#long-output",
+    "title": "Test: Rich Output",
+    "section": "Long output",
+    "text": "Long output\nLook for: the first 5,000 lines, then “Output truncated: 15000 more lines not shown.” The page stays responsive while it prints.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Rich Output"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-packages.html",
+    "href": "qpyodide-test-packages.html",
+    "title": "Test: Packages",
+    "section": "",
+    "text": "This page tests installing packages.\nLook for: the header shows “Installing packages: cowsay, a-package-that-does-not-exist-anywhere” while Python starts, then “🟢 Ready (Python 3.x.y). Couldn’t install: a-package-that-does-not-exist-anywhere”. The package that exists is still installed.",
+    "crumbs": [
+      "Tests",
+      "Test: Packages"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-packages.html#a-document-package",
+    "href": "qpyodide-test-packages.html#a-document-package",
+    "title": "Test: Packages",
+    "section": "A document package",
+    "text": "A document package\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Packages"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-packages.html#a-package-pyodide-ships-loaded-on-import",
+    "href": "qpyodide-test-packages.html#a-package-pyodide-ships-loaded-on-import",
+    "title": "Test: Packages",
+    "section": "A package Pyodide ships, loaded on import",
+    "text": "A package Pyodide ships, loaded on import\nLook for: the cell status says “Loading numpy…” the first time this runs.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Packages"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-packages.html#a-package-from-pypi-installed-in-a-cell",
+    "href": "qpyodide-test-packages.html#a-package-from-pypi-installed-in-a-cell",
+    "title": "Test: Packages",
+    "section": "A package from PyPI, installed in a cell",
+    "text": "A package from PyPI, installed in a cell\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Packages"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-packages.html#input-is-not-available",
+    "href": "qpyodide-test-packages.html#input-is-not-available",
+    "title": "Test: Packages",
+    "section": "input() is not available",
+    "text": "input() is not available\nLook for: an error saying input() isn’t available and to assign the value in code instead.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Packages"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-theme-switch.html",
+    "href": "qpyodide-test-theme-switch.html",
+    "title": "Test: Dark Mode",
+    "section": "",
+    "text": "This page tests the light and dark themes.\nLook for: switching the page to dark mode with the toggle in the top bar turns the editors dark too, and output, errors and the toolbar stay readable. Switching back turns them light again.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Dark Mode"
     ]
   },
   {
@@ -14,18 +169,62 @@
     "href": "qpyodide-test-graphic-output.html",
     "title": "Test: Graphics Output",
     "section": "",
-    "text": "This webpage tests the interactive and output contexts for showing a graph.",
+    "text": "This page tests showing a matplotlib figure from interactive and output cells.\nLook for: each figure appears as an image once its cell finishes, with or without plt.show(). Hovering over (or tabbing to) a figure shows a download button that saves it as a PNG file. Nothing is printed to the error stream.",
     "crumbs": [
       "Tests",
       "Test: Graphics Output"
     ]
   },
   {
-    "objectID": "qpyodide-test-graphic-output.html#interactive",
-    "href": "qpyodide-test-graphic-output.html#interactive",
+    "objectID": "qpyodide-test-graphic-output.html#interactive-without-plt.show",
+    "href": "qpyodide-test-graphic-output.html#interactive-without-plt.show",
     "title": "Test: Graphics Output",
-    "section": "Interactive",
-    "text": "Interactive\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "section": "Interactive, without plt.show()",
+    "text": "Interactive, without plt.show()\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Graphics Output"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-graphic-output.html#interactive-with-plt.show",
+    "href": "qpyodide-test-graphic-output.html#interactive-with-plt.show",
+    "title": "Test: Graphics Output",
+    "section": "Interactive, with plt.show()",
+    "text": "Interactive, with plt.show()\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Graphics Output"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-graphic-output.html#figure-size-and-caption",
+    "href": "qpyodide-test-graphic-output.html#figure-size-and-caption",
+    "title": "Test: Graphics Output",
+    "section": "Figure size and caption",
+    "text": "Figure size and caption\nLook for: a small figure (4 × 3 inches at 72 dpi, so 288 px wide) with a caption underneath.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Graphics Output"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-graphic-output.html#two-figures-from-one-cell",
+    "href": "qpyodide-test-graphic-output.html#two-figures-from-one-cell",
+    "title": "Test: Graphics Output",
+    "section": "Two figures from one cell",
+    "text": "Two figures from one cell\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Graphics Output"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-graphic-output.html#output-context",
+    "href": "qpyodide-test-graphic-output.html#output-context",
+    "title": "Test: Graphics Output",
+    "section": "Output context",
+    "text": "Output context\nLook for: the figure appears on its own, with no editor, after Python starts.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
     "crumbs": [
       "Tests",
       "Test: Graphics Output"
@@ -36,7 +235,7 @@
     "href": "qpyodide-test-url.html",
     "title": "Test: Accessing Data via URL",
     "section": "",
-    "text": "This test is designed to check if HTTP requests are shimmed so that the operation can be performed.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "text": "This test checks that HTTP requests from Python work in the browser: pyodide-http patches requests and urllib when Python starts.\nLook for: the first rows of the penguins data as an HTML table.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
     "crumbs": [
       "Tests",
       "Test: Accessing Data via URL"
@@ -47,7 +246,7 @@
     "href": "qpyodide-test-internal-cell.html",
     "title": "Test: Cell Context Options",
     "section": "",
-    "text": "Test page for verifying cell context options set explicitly with context.",
+    "text": "Test page for cell context options set explicitly with context.\nLook for: the setup cell shows nothing once Python is ready; the output cell shows the values set by the setup cell and a figure, with no editor; the autorun cell has already run when the page reaches Ready.",
     "crumbs": [
       "Tests",
       "Test: Cell Context Options"
@@ -58,7 +257,7 @@
     "href": "qpyodide-test-internal-cell.html#interactive",
     "title": "Test: Cell Context Options",
     "section": "Interactive",
-    "text": "Interactive\n\nEditable\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.\n\n\nRead-only\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "text": "Interactive\n\nEditable\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.\n\n\nRead-only\nLook for: typing in this editor does nothing.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.\n\n\nAutorun\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
     "crumbs": [
       "Tests",
       "Test: Cell Context Options"
@@ -84,6 +283,225 @@
     "crumbs": [
       "Tests",
       "Test: Cell Context Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-internal-cell.html#a-setup-cell-that-fails",
+    "href": "qpyodide-test-internal-cell.html#a-setup-cell-that-fails",
+    "title": "Test: Cell Context Options",
+    "section": "A setup cell that fails",
+    "text": "A setup cell that fails\nLook for: a red error box with the traceback where this setup cell is.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Cell Context Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-stop-and-restart.html",
+    "href": "qpyodide-test-stop-and-restart.html",
+    "title": "Test: Stop and Restart",
+    "section": "",
+    "text": "This page tests stopping a running cell and restarting Python.\nWhat Stop does depends on how the page is served. On a cross-origin isolated page (served with Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp) Stop interrupts Python and keeps your variables. Anywhere else, Stop restarts Python, which clears variables and runs the setup cells again. The second status line in the page header says which one applies.",
+    "crumbs": [
+      "Tests",
+      "Test: Stop and Restart"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-stop-and-restart.html#make-a-variable",
+    "href": "qpyodide-test-stop-and-restart.html#make-a-variable",
+    "title": "Test: Stop and Restart",
+    "section": "1. Make a variable",
+    "text": "1. Make a variable\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Stop and Restart"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-stop-and-restart.html#run-a-loop-that-never-ends-then-press-stop",
+    "href": "qpyodide-test-stop-and-restart.html#run-a-loop-that-never-ends-then-press-stop",
+    "title": "Test: Stop and Restart",
+    "section": "2. Run a loop that never ends, then press Stop",
+    "text": "2. Run a loop that never ends, then press Stop\nLook for: the Run button is disabled and a Stop button appears while the cell runs. The status counts seconds. After Stop:\n\nisolated page: “Execution interrupted.” and the status “Stopped”;\nplain page: “Stopped. Python was restarted, so variables from earlier cells were cleared. Setup cells were run again.”\n\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Stop and Restart"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-stop-and-restart.html#check-what-survived",
+    "href": "qpyodide-test-stop-and-restart.html#check-what-survived",
+    "title": "Test: Stop and Restart",
+    "section": "3. Check what survived",
+    "text": "3. Check what survived\nLook for: 42 on an isolated page; a NameError on a plain page.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.\nLook for: the setup cell’s value in both cases.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Stop and Restart"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-stop-and-restart.html#stop-a-queued-cell",
+    "href": "qpyodide-test-stop-and-restart.html#stop-a-queued-cell",
+    "title": "Test: Stop and Restart",
+    "section": "4. Stop a queued cell",
+    "text": "4. Stop a queued cell\nRun the slow cell, then press Run on the cell under it straight away.\nLook for: the second cell says “Queued”. Pressing its Stop removes it from the queue (“Stopped”) without touching the slow cell.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Stop and Restart"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-stop-and-restart.html#restart-from-the-sidebar",
+    "href": "qpyodide-test-stop-and-restart.html#restart-from-the-sidebar",
+    "title": "Test: Stop and Restart",
+    "section": "5. Restart from the sidebar",
+    "text": "5. Restart from the sidebar\nLook for: “Restart Python” in the right margin. Clicking it shows “Restarting Python…” in the header, then Ready again.",
+    "crumbs": [
+      "Tests",
+      "Test: Stop and Restart"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-revealjs.html#what-to-look-for",
+    "href": "qpyodide-test-revealjs.html#what-to-look-for",
+    "title": "Test: Slides",
+    "section": "What to look for",
+    "text": "What to look for\nThe cells on the next slides have editors sized to their code, with text at half the slide’s font size. Output scrolls inside the slide instead of running off it. The “View Python history” and “Restart Python” items are in the slide menu (press m, then Tools).",
+    "crumbs": [
+      "Tests",
+      "Test: Slides"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-revealjs.html#a-cell-on-slide-2",
+    "href": "qpyodide-test-revealjs.html#a-cell-on-slide-2",
+    "title": "Test: Slides",
+    "section": "A cell on slide 2",
+    "text": "A cell on slide 2\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Slides"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-revealjs.html#a-figure-on-slide-3",
+    "href": "qpyodide-test-revealjs.html#a-figure-on-slide-3",
+    "title": "Test: Slides",
+    "section": "A figure on slide 3",
+    "text": "A figure on slide 3\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Slides"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-revealjs.html#long-output-on-slide-4",
+    "href": "qpyodide-test-revealjs.html#long-output-on-slide-4",
+    "title": "Test: Slides",
+    "section": "Long output on slide 4",
+    "text": "Long output on slide 4\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Slides"
+    ]
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "quarto-pyodide Test Website",
+    "section": "",
+    "text": "Welcome\nWelcome to the test suite website for quarto-pyodide. These pages check by hand how the extension behaves in different browsers. Each page covers one feature and says what to look for.\nThe automated tests live next to these pages, in tests/_unit, tests/_render and tests/_e2e; run them with npm test and npm run test:e2e.\nLook for: the header reaches “🟢 Ready”, and running the cell prints the welcome line. While Python loads, the page scrolls and responds normally.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Home"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-editor-options.html",
+    "href": "qpyodide-test-editor-options.html",
+    "title": "Test: Editor Options",
+    "section": "",
+    "text": "This page tests the editor options. Each section says what to look for.",
+    "crumbs": [
+      "Tests",
+      "Test: Editor Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-editor-options.html#font-scale",
+    "href": "qpyodide-test-editor-options.html#font-scale",
+    "title": "Test: Editor Options",
+    "section": "Font scale",
+    "text": "Font scale\nLook for: the second editor’s text is half the size of the first.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Editor Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-editor-options.html#maximum-height",
+    "href": "qpyodide-test-editor-options.html#maximum-height",
+    "title": "Test: Editor Options",
+    "section": "Maximum height",
+    "text": "Maximum height\nLook for: the editor stops growing at 100 px and scrolls.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Editor Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-editor-options.html#word-wrap",
+    "href": "qpyodide-test-editor-options.html#word-wrap",
+    "title": "Test: Editor Options",
+    "section": "Word wrap",
+    "text": "Word wrap\nLook for: the long line wraps in the first editor and scrolls sideways in the second.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Editor Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-editor-options.html#line-highlights",
+    "href": "qpyodide-test-editor-options.html#line-highlights",
+    "title": "Test: Editor Options",
+    "section": "Line highlights",
+    "text": "Line highlights\nLook for: lines 1 and 3 to 4 are highlighted.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Editor Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-editor-options.html#read-only",
+    "href": "qpyodide-test-editor-options.html#read-only",
+    "title": "Test: Editor Options",
+    "section": "Read-only",
+    "text": "Read-only\nLook for: typing does nothing, but Run and Copy still work.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Editor Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-editor-options.html#quick-suggestions",
+    "href": "qpyodide-test-editor-options.html#quick-suggestions",
+    "title": "Test: Editor Options",
+    "section": "Quick suggestions",
+    "text": "Quick suggestions\nLook for: typing pri shows a suggestion list.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Editor Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-editor-options.html#keyboard-shortcuts",
+    "href": "qpyodide-test-editor-options.html#keyboard-shortcuts",
+    "title": "Test: Editor Options",
+    "section": "Keyboard shortcuts",
+    "text": "Keyboard shortcuts\nLook for: Shift+Enter runs the whole cell; Ctrl/Cmd+Enter runs the selection, or the current line and moves to the next one.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "crumbs": [
+      "Tests",
+      "Test: Editor Options"
     ]
   }
 ]
