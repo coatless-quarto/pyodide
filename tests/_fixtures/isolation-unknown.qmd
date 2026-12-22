@@ -1,0 +1,13 @@
+---
+title: isolation-unknown
+format: html
+engine: markdown
+filters:
+  - pyodide
+pyodide:
+  cross-origin-isolation: maybe
+---
+
+```{pyodide-python}
+1 + 1
+```

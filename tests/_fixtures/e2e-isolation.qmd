@@ -1,0 +1,20 @@
+---
+title: E2E isolation
+format: html
+engine: markdown
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+x = 41
+```
+
+```{pyodide-python}
+while True:
+    pass
+```
+
+```{pyodide-python}
+x + 1
+```

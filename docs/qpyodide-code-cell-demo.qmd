@@ -259,7 +259,7 @@ for second in range(60):
     time.sleep(1)
 ```
 
-What Stop does depends on how the page is served. On a page served with cross-origin isolation headers, it interrupts the cell and keeps your variables. Anywhere else it restarts Python, which clears every variable defined so far. The [FAQ](qpyodide-faq.qmd#what-does-the-stop-button-do) explains how to set that up. "Restart" in the Python panel in the margin restarts Python at any time.
+In most browsers Stop interrupts the cell and keeps your variables. In Safari it restarts Python, which clears every variable defined so far. The [FAQ](qpyodide-faq.qmd#what-does-the-stop-button-do) explains when it does which. "Restart" in the Python panel in the margin restarts Python at any time.
 
 ## Running every cell
 

@@ -140,6 +140,23 @@ pyodide:
 
 Turning it on also turns on `show-startup-message`.
 
+## `cross-origin-isolation`
+
+Lets Stop interrupt a cell and keep your variables. Browsers only allow that on [cross-origin isolated](https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated) pages, which normally takes two response headers from your host. GitHub Pages and many others can't send them, so quarto-pyodide adds them in the reader's browser instead. Where that isn't possible, Stop restarts Python.
+
+- `auto`, the default, isolates the page unless that would break something on it. Isolation stops embedded pages such as videos, comments and annotations from loading, so pages that have them are left alone.
+- `true` isolates the page even if it has embedded pages.
+- `false` never does.
+
+```yaml
+pyodide:
+  cross-origin-isolation: false
+```
+
+Rendering puts a small file, `qpyodide-isolation-worker.js`, at the root of your website, or next to a document that isn't part of one. Publish it along with your pages. The browser runs it as a service worker that adds the headers to pages with Python cells. The first time a reader opens such a page on your site, it reloads once right away.
+
+Stop still restarts Python in Safari, which ignores these headers, in documents with `embed-resources: true`, on pages opened from disk and on sites that have a service worker of their own. Set [`show-header-message`](#show-header-message) to see which case applies to a page.
+
 ## `cell-options`
 
 Defaults for any [cell option](qpyodide-cell-options.qmd), applied to every cell in the document. A `#|` line in a cell overrides the default for that cell.

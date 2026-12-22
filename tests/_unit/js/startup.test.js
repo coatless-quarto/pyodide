@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { loadBrowserScripts } from '../../_harness/load-globals.js'
 
 class FakeEngine {
@@ -361,5 +361,19 @@ describe('startup', () => {
     expect(line()).toBe(null)
     start(DOC, { showStartupMessage: true, panel: 'margin' })
     expect(line()).not.toBe(null)
+  })
+
+  it('waits to hear whether an isolating page reloads before it starts Python', async () => {
+    const load = async (reloading) => {
+      const startup = vi.fn()
+      const qpyodide = { isolate: vi.fn(async () => reloading) }
+      ctx = loadBrowserScripts(FILES, { globals: { qpyodide, qpyodideConfig: { isolationWorker: './w.js' } } })
+      ctx.qpyodide.startup = startup
+      await settle()
+      expect(qpyodide.isolate).toHaveBeenCalledWith('./w.js')
+      return startup.mock.calls.length
+    }
+    expect(await load(true)).toBe(0)
+    expect(await load(false)).toBe(1)
   })
 })

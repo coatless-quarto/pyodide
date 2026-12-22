@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
 import * as cheerio from 'cheerio'
 import { renderFixture, renderFixtureWithLog, renderEpubText, normalizeVersion } from '../_harness/render.js'
 
@@ -163,6 +163,36 @@ describe('document options', () => {
     const { html, log } = renderFixtureWithLog('meta-panel')
     expect(log).toMatch(/panel.*sideways.*margin.*corner.*none/)
     expect(config(html).panel).toBe('margin')
+  })
+
+  it('marks the page for isolation and puts the service worker beside it', () => {
+    const worker = 'tests/_fixtures/qpyodide-isolation-worker.js'
+    rmSync(worker, { force: true })
+    const html = renderFixture('basic-cell')
+    const mark = html.indexOf('<meta name="quarto-isolation" content="auto">')
+    expect(mark).toBeGreaterThan(0)
+    expect(mark, 'the service worker reads the page up to the mark').toBeLessThan(html.indexOf('id="qpyodide-styles"'))
+    expect(config(html).isolationWorker).toBe('./qpyodide-isolation-worker.js')
+    expect(existsSync(worker)).toBe(true)
+  })
+
+  it('cross-origin-isolation: true says so in the mark', () => {
+    expect(renderFixture('isolation-true')).toContain('<meta name="quarto-isolation" content="true">')
+  })
+
+  it.each(['isolation-false', 'isolation-one-file'])('%s has neither the mark nor the file', (name) => {
+    const worker = 'tests/_fixtures/qpyodide-isolation-worker.js'
+    rmSync(worker, { force: true })
+    const html = renderFixture(name)
+    expect(html).not.toContain('<meta name="quarto-isolation"')
+    expect(config(html).isolationWorker).toBe(undefined)
+    expect(existsSync(worker)).toBe(false)
+  })
+
+  it('warns about an unknown cross-origin-isolation value and goes on with auto', () => {
+    const { html, log } = renderFixtureWithLog('isolation-unknown')
+    expect(log).toContain('cross-origin-isolation: maybe')
+    expect(html).toContain('<meta name="quarto-isolation" content="auto">')
   })
 
   it('normalises a relative base-url with a build variant', () => {

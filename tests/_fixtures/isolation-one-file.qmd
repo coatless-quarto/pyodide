@@ -1,0 +1,12 @@
+---
+title: isolation-one-file
+format: html
+engine: markdown
+filters:
+  - pyodide
+embed-resources: true
+---
+
+```{pyodide-python}
+1 + 1
+```
