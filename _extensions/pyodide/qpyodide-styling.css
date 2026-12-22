@@ -11,9 +11,9 @@ body {
   --qpyodide-error-bg: #fdecea;
   --qpyodide-error-border: #f1aeb5;
   --qpyodide-muted: #6c757d;
-  --qpyodide-run: #0d7a20;
-  --qpyodide-run-bg: rgba(13, 122, 32, 0.1);
-  --qpyodide-run-bg-hover: rgba(13, 122, 32, 0.18);
+  --qpyodide-ready: #0d7a20;
+  --qpyodide-button-bg: #ffffff;
+  --qpyodide-button-border: #c9ced4;
   --qpyodide-stop: #b3261e;
   --qpyodide-highlight-line: rgba(255, 213, 79, 0.35);
   --qpyodide-placeholder-bg: rgba(250, 250, 250, 0.65);
@@ -38,9 +38,9 @@ body.quarto-dark {
   --qpyodide-error-bg: #3b1d1d;
   --qpyodide-error-border: #7a2e2e;
   --qpyodide-muted: #adb5bd;
-  --qpyodide-run: #5cd17a;
-  --qpyodide-run-bg: rgba(92, 209, 122, 0.14);
-  --qpyodide-run-bg-hover: rgba(92, 209, 122, 0.24);
+  --qpyodide-ready: #5cd17a;
+  --qpyodide-button-bg: #363b40;
+  --qpyodide-button-border: #545b62;
   --qpyodide-stop: #ff8a80;
   --qpyodide-highlight-line: rgba(255, 213, 79, 0.18);
   --qpyodide-placeholder-bg: rgba(255, 255, 255, 0.04);
@@ -135,18 +135,25 @@ body.quarto-dark {
   display: none;
 }
 
-.qpyodide-button-run {
-  color: var(--qpyodide-run);
-  font-weight: 600;
-  background-color: var(--qpyodide-run-bg);
-}
-
-.qpyodide-button-run:hover {
-  background-color: var(--qpyodide-run-bg-hover);
-  border-color: transparent;
-}
-
+/* The buttons that do something to Python look pressable; the rest are quiet. */
+.qpyodide-button-run,
 .qpyodide-button-stop {
+  font-weight: 500;
+  background-color: var(--qpyodide-button-bg);
+  border-color: var(--qpyodide-button-border);
+}
+
+.qpyodide-button-run:not(:disabled):hover,
+.qpyodide-button-stop:hover {
+  border-color: var(--qpyodide-muted);
+}
+
+.qpyodide-button-run i,
+.qpyodide-button-stop i {
+  font-size: 0.8em;
+}
+
+.qpyodide-button-stop i {
   color: var(--qpyodide-stop);
 }
 
@@ -167,10 +174,6 @@ body.quarto-dark {
 
 .qpyodide-cell-status i {
   margin-right: 0.35rem;
-}
-
-[data-phase="done"] .qpyodide-cell-status i {
-  color: var(--qpyodide-run);
 }
 
 [data-phase="error"] .qpyodide-cell-status {
@@ -820,8 +823,8 @@ body.quarto-dark {
 
 [data-phase="ready"] > .qpyodide-mark,
 .qpyodide-toc-mark[data-phase="done"] {
-  background-color: var(--qpyodide-run);
-  border-color: var(--qpyodide-run);
+  background-color: var(--qpyodide-ready);
+  border-color: var(--qpyodide-ready);
 }
 
 [data-phase="starting"] > .qpyodide-mark,
