@@ -6,10 +6,18 @@ class FakeEngine {
     this.calls = []
     this.state = 'ready'
     this.canInterrupt = false
+    this.runCount = 0
+    this.restarting = []
   }
 
-  on() {
+  on(event, handler) {
+    if (event === 'restarting') this.restarting.push(handler)
     return this
+  }
+
+  restart() {
+    this.runCount = 0
+    for (const handler of this.restarting) handler()
   }
 
   run(code, options, handlers = {}, extra = {}) {
@@ -135,7 +143,7 @@ describe('cells', () => {
     expect(stop.title).toBe('Stop (restarts Python and clears variables)')
     // Stop is on the line under the code that shows while the cell is busy.
     expect(stop.closest('#qpyodide-activity-3').hidden).toBe(true)
-    expect($(cell, '.qpyodide-editor + #qpyodide-activity-3 + #qpyodide-output-3')).not.toBe(null)
+    expect($(cell, '.qpyodide-editor + #qpyodide-activity-3 + .qpyodide-run-number + #qpyodide-output-3')).not.toBe(null)
 
     const status = $(cell, '#qpyodide-cell-status-3')
     expect(status.classList.contains('qpyodide-cell-status')).toBe(true)
@@ -713,5 +721,39 @@ describe('cells', () => {
       finish(engine.calls[0], { ...OK, ok: false, stopped: true })
       expect($(cell, 'form')).toBe(null)
     })
+  })
+
+  it('numbers its runs in the order they start, counting afresh after a restart', () => {
+    const [a, b] = [interactive(), q.createCell({ id: 4, code: 'x', options: OPTIONS }, engine)]
+    const numbers = () => [a, b].map((cell) => cell.element.querySelector('.qpyodide-run-number').textContent)
+    expect(numbers()).toEqual(['', ''])
+    a.run()
+    b.run()
+    expect(numbers(), 'a queued cell has no number yet').toEqual(['', ''])
+    const [first, second] = engine.calls
+    second.handlers.onStart()
+    finish(second)
+    first.handlers.onStart()
+    finish(first)
+    expect(numbers()).toEqual(['Run [2]', 'Run [1]'])
+    expect(a.element.querySelector('.qpyodide-run-number').title).toBe('Run 2 since Python started')
+
+    a.run()
+    expect(numbers(), 'the old number stays as long as the old output does').toEqual(['Run [2]', 'Run [1]'])
+    engine.calls[2].handlers.onStart()
+    finish(engine.calls[2])
+    expect(numbers()).toEqual(['Run [3]', 'Run [1]'])
+
+    engine.restart()
+    expect(numbers()).toEqual(['', ''])
+    b.run()
+    engine.calls[3].handlers.onStart()
+    expect(numbers()).toEqual(['', 'Run [1]'])
+  })
+
+  it('does not count the setup and output cells, which nobody ran', () => {
+    for (const context of ['setup', 'output']) q.createCell({ id: 9, code: 'y', options: { ...OPTIONS, context } }, engine).runStartup()
+    for (const call of engine.calls) call.handlers.onStart()
+    expect(engine.runCount).toBe(0)
   })
 })

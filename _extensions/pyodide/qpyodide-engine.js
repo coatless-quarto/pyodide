@@ -56,6 +56,8 @@
       this.queue = []
       this.active = null
       this.nextId = 1
+      // How many times readers have run a cell since Python started.
+      this.runCount = 0
       this.listeners = { status: [], ready: [], fatal: [], restarting: [] }
     }
 
@@ -74,6 +76,7 @@
 
     /** Replace the worker. A running cell is stopped; queued cells wait for the new one. */
     restart() {
+      this.runCount = 0
       this.emit('restarting')
       const active = this.active
       this.terminateWorker()

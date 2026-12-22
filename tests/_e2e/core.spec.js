@@ -151,6 +151,22 @@ test.describe('startup failure', () => {
   })
 })
 
+test.describe('dashboard', () => {
+  const fixture = useFixture('e2e-dashboard')
+
+  test('long output pushes the next cell down instead of covering it', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 600 })
+    await page.goto(fixture.url)
+    await runCell(page, 1)
+    await expect(cellOutput(page, 1)).toContainText('39')
+    const [output, next] = await Promise.all(['#qpyodide-output-1', '#qpyodide-interactive-area-2'].map((cell) => page.locator(cell).boundingBox()))
+    expect(next.y).toBeGreaterThanOrEqual(output.y + output.height)
+
+    const [panel, expand] = await page.evaluate(() => ['.qpyodide-float', '.bslib-full-screen-enter'].map((part) => document.querySelector(part).getBoundingClientRect().toJSON()))
+    expect(panel.right, "the Python button leaves room for the card's own").toBeLessThanOrEqual(expand.left)
+  })
+})
+
 test.describe('revealjs', () => {
   const fixture = useFixture('e2e-revealjs')
 
@@ -171,6 +187,12 @@ test.describe('revealjs', () => {
     await waitReady(page)
     await runCell(page, 1)
     await expect(cellOutput(page, 1)).toHaveText('2')
+
+    const gap = await page.evaluate(() => {
+      const [first, second] = [...document.querySelectorAll('.qpyodide-interactive-area')].map((cell) => cell.getBoundingClientRect())
+      return second.top - first.bottom
+    })
+    expect(gap, 'cells on a slide have room between them').toBeGreaterThan(4)
 
     // The window sits outside the slides, which is where reveal sets its fonts.
     await page.evaluate(() => qpyodide.history.openDialog())

@@ -69,6 +69,7 @@ body:is(.quarto-dark, .qpyodide-dark) {
   overflow: hidden;
   /* Links from the Python panel land below a fixed navbar. */
   scroll-margin-top: 5rem;
+  position: relative;
 }
 
 .qpyodide-editor-toolbar {
@@ -353,6 +354,57 @@ body:is(.quarto-dark, .qpyodide-dark) {
   }
 }
 
+/* Which run the output is from, under the line numbers. */
+.qpyodide-run-number {
+  position: absolute;
+  left: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  /* Ends where the line numbers do. */
+  min-width: calc(var(--qpyodide-gutter, 2.6rem) - 12px);
+  padding: calc(0.85rem + 1px) 0 0;
+  color: var(--qpyodide-muted);
+  font-family: var(--bs-font-monospace, monospace);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  text-align: right;
+  user-select: none;
+}
+
+.qpyodide-run-number:empty {
+  display: none;
+}
+
+/* Without output beside it, the number has a line to itself. Not while the cell
+   is busy, when output may be on its way. */
+:is([data-phase="done"], [data-phase="error"], [data-phase="stopped"]) .qpyodide-run-number:has(+ .qpyodide-output:empty):not(:empty) {
+  position: static;
+  display: block;
+  padding: 0.3rem calc(100% - var(--qpyodide-gutter, 2.6rem) + 12px) 0.3rem 0;
+  border-top: 1px solid var(--qpyodide-border);
+}
+
+/* Output on narrow screens starts at the edge, so the number goes above it. */
+@media (max-width: 575.98px) {
+  .qpyodide-run-number:has(+ .qpyodide-output:not(:empty)):not(:empty) {
+    position: static;
+    display: block;
+    padding: 0.4rem 0.75rem 0;
+    text-align: left;
+    border-top: 1px solid var(--qpyodide-border);
+  }
+
+  .qpyodide-interactive-area .qpyodide-run-number:not(:empty) + .qpyodide-output:not(:empty) {
+    padding-top: 0;
+    border-top: none;
+  }
+
+  .qpyodide-interactive-area .qpyodide-run-number:not(:empty) + .qpyodide-output > .qpyodide-output-error:first-child,
+  .qpyodide-interactive-area .qpyodide-run-number:not(:empty) + .qpyodide-output > .qpyodide-output-input:first-child form {
+    margin-top: 0.4rem;
+  }
+}
+
 /* input(): a panel while Python waits, then one line of output. */
 .qpyodide-output-input {
   /* The same side padding as `pre`, so questions line up with the output. */
@@ -592,6 +644,13 @@ body:is(.quarto-dark, .qpyodide-dark) {
   }
 }
 
+/* Touch screens have no pointer to bring the button up. */
+@media (hover: none) {
+  .qpyodide-figure-download {
+    opacity: 1;
+  }
+}
+
 /* ----------------------------------------------------------------- dialog */
 
 .qpyodide-dialog {
@@ -775,16 +834,16 @@ body:is(.quarto-dark, .qpyodide-dark) {
   color: var(--qpyodide-stop);
 }
 
-/* In line with the words above it, past the icon. */
 .qpyodide-page-status {
-  padding: 0 0 0.2rem 1.12rem;
+  margin-bottom: 0.2rem;
+  font-size: 0.8rem;
   line-height: 1.1rem;
   color: var(--qpyodide-muted);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
-ul li .qpyodide-page-status a {
+.qpyodide-page-status a {
   padding: 0;
   color: inherit;
   font-weight: inherit;
@@ -793,6 +852,11 @@ ul li .qpyodide-page-status a {
 .qpyodide-page-status a[href] {
   text-decoration: underline;
   text-underline-offset: 0.15em;
+}
+
+/* The reason can be long. */
+.qpyodide-page-status[data-phase="failed"] .qpyodide-page-detail {
+  display: block;
 }
 
 /* A dot for the page's state: still when idle, turning while busy. */
@@ -950,7 +1014,9 @@ ul li .qpyodide-page-status a {
 }
 
 .qpyodide-float .qpyodide-page-status {
-  padding: 0 0.6rem 0.4rem 1.72rem;
+  margin: 0 0 0.25rem;
+  padding: 0.4rem 0.6rem 0.5rem;
+  border-bottom: 1px solid var(--qpyodide-border);
 }
 
 @media print {
@@ -962,6 +1028,19 @@ ul li .qpyodide-page-status a {
   }
 }
 
+/* -------------------------------------------------------------- dashboards */
+
+/* Cells keep their height and the card scrolls. Otherwise long output runs
+   over the next cell. */
+.quarto-dashboard [id^="qpyodide-insertion-location-"] {
+  flex-shrink: 0;
+}
+
+/* Next to the button in the corner that expands a card. */
+.quarto-dashboard .qpyodide-float {
+  right: 4rem;
+}
+
 /* ---------------------------------------------------------------- revealjs */
 
 .reveal div.qpyodide-interactive-area {
@@ -969,7 +1048,7 @@ ul li .qpyodide-page-status a {
   box-shadow: none;
   max-width: 100%;
   max-height: 100%;
-  margin: 0;
+  margin: 0 0 0.4em;
   padding: 0;
 }
 
@@ -980,6 +1059,10 @@ ul li .qpyodide-page-status a {
 .reveal .qpyodide-cell-status,
 .reveal .qpyodide-activity {
   font-size: 0.45em;
+}
+
+.reveal .qpyodide-run-number {
+  font-size: 0.4em;
 }
 
 .reveal .qpyodide-activity .qpyodide-button {

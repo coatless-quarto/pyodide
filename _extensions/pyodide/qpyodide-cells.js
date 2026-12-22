@@ -339,8 +339,20 @@
       })
       this.renderer = new qpyodide.OutputRenderer(this.output, this.options)
 
-      root.append(toolbar, this.editorArea, this.activity, this.output)
+      this.runNumber = element('span', { className: 'qpyodide-run-number' })
+      // A restart clears the variables those runs left behind.
+      this.engine.on('restarting', () => this.showNumber(null))
+
+      root.append(toolbar, this.editorArea, this.activity, this.runNumber, this.output)
       this.element = root
+    }
+
+    /** Number the run whose output is below, as Jupyter does. */
+    showNumber(count) {
+      this.runNumber.title = count ? `Run ${count} since Python started` : ''
+      this.runNumber.replaceChildren(...(count
+        ? [element('span', { className: 'qpyodide-visually-hidden', text: 'Run ' }), `[${count}]`]
+        : []))
     }
 
     ensureEditor() {
@@ -457,6 +469,7 @@
           this.setPhase('queued')
         },
         onStart: () => {
+          this.showNumber(++this.engine.runCount)
           this.ranMs = 0
           this.showRunning()
           this.stopTicker()

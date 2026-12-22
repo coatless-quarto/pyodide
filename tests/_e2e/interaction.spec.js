@@ -266,7 +266,7 @@ test.describe('the whole page', () => {
     await page.locator('#qpyodide-run-all').click()
 
     await expect(pageStatus(page, 'headline')).toHaveText('Running wait-a-bit')
-    await expect(pageStatus(page, 'detail')).toHaveText('3 cells waiting')
+    await expect(pageStatus(page, 'detail')).toHaveText(', 3 waiting')
     await expect(cellActivity(page, LAST)).toHaveText('Queued behind 3 cells')
     await expect(mark(page, 'first')).toHaveAttribute('data-phase', 'running')
     await expect(mark(page, 'fourth')).toHaveAttribute('data-phase', 'queued')
@@ -275,6 +275,7 @@ test.describe('the whole page', () => {
     await expect(cellOutput(page, FIRST)).toHaveText('one\n')
     await expect(cellStatus(page, LAST)).toHaveText('Not run')
     await expect(cellOutput(page, LAST)).toHaveText('')
+    await expect(page.locator('.qpyodide-run-number')).toHaveText(['Run [1]', 'Run [2]', 'Run [3]', ''])
     await expect(mark(page, 'first')).toHaveAttribute('data-phase', 'done')
     await expect(mark(page, 'third')).toHaveAttribute('data-phase', 'error')
     await expect(mark(page, 'fourth')).toHaveCount(0)
