@@ -275,12 +275,39 @@ def _hook_matplotlib(module):
         apply(module)
 
 
+def fit_vega_width(spec):
+    """Let a chart fill the output if its author did not choose a width.
+
+    Vega gives each bar or category 20 pixels by default, which leaves a chart
+    with a few of them very narrow. It can only stretch single and layered
+    charts, not ones made of several panels.
+    """
+    parts = [spec, *spec.get("layer", [])]
+    view = spec.get("config", {}).get("view", {})
+    chosen = (
+        any("width" in part for part in parts)
+        or "discreteWidth" in view
+        or "step" in view
+        # altair itself always sets 300.
+        or view.get("continuousWidth", 300) != 300
+    )
+    panels = any({"row", "column", "facet"} & set(part.get("encoding", {})) for part in parts)
+    if chosen or panels or not ("mark" in spec or "layer" in spec):
+        return spec
+    return {**spec, "width": "container"}
+
+
 def _hook_altair(module):
     # The default "universal" template loads vega only after its own script
     # has returned; vega's UMD bundles then register with Monaco's AMD loader
     # instead of creating their globals. "standard" loads them with plain
     # script tags, which the page runs in order with `define.amd` hidden.
     module.renderers.enable("html", template="standard", fullhtml=False)
+    to_html = module.renderers.get()
+    module.renderers.register(
+        "quarto-pyodide", lambda spec, **options: to_html(fit_vega_width(spec), **options)
+    )
+    module.renderers.enable("quarto-pyodide")
 
     # altair's own show() imports IPython, which Pyodide does not have.
     # Skip quietly if the class moves: an error here would break the import.

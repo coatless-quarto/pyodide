@@ -33,9 +33,9 @@ format:
 - Pages whose only theme is dark get dark cells and readable output.
 - Python's status shows in the panel instead of under the page title. Pages without a panel, such as slides, keep the line under the title. Set `show-startup-message` to choose for yourself.
 - Pages show up sooner. The text no longer waits for the code editor and icons to arrive from other servers, and editors are built one at a time when the browser is idle.
-- The last expression of a cell shows its richest representation: HTML, Markdown, LaTeX, SVG, PNG, JPEG or plain text. pandas DataFrames show as tables.
+- The last expression of a cell shows its richest representation: HTML, Markdown, LaTeX, SVG, PNG, JPEG or plain text. pandas DataFrames show as tables. Long column names wrap so more columns fit, and a table that is still too wide fades at the edge and scrolls.
 - `display()` and `IPython.display` work. Their output keeps its place among printed lines.
-- Charts from altair, plotly and bokeh render as interactive charts.
+- Charts from altair, plotly and bokeh render as interactive charts. An altair chart fills the width of the output unless you give it a width.
 - Tracebacks are trimmed to the frames from your own cell and name the cell's label.
 - A cell that imports packages for the first time names them while they install, as in "Installing matplotlib and 9 packages it needs".
 - Printed text appears while a cell runs, including a partial line from `print("Working...", end="")`.

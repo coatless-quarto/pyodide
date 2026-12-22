@@ -272,14 +272,14 @@ body:is(.quarto-dark, .qpyodide-dark) {
 /* pandas tables come with a plain black border and no spacing. */
 .qpyodide-output table.dataframe {
   margin: 0.35rem 0;
-  font-size: 0.9em;
+  font-size: 0.85em;
   font-variant-numeric: tabular-nums;
   border: none;
   border-collapse: collapse;
 }
 
 .qpyodide-output table.dataframe :is(th, td) {
-  padding: 0.25rem 0.75rem;
+  padding: 0.25rem 0.5rem;
   text-align: right;
   white-space: nowrap;
   border: none;
@@ -288,6 +288,13 @@ body:is(.quarto-dark, .qpyodide-dark) {
 
 .qpyodide-output table.dataframe :is(th, td):first-child {
   padding-left: 0;
+}
+
+/* Names break at an underscore or a space if the table is short of room. */
+.qpyodide-output table.dataframe thead th {
+  white-space: normal;
+  line-height: 1.25;
+  vertical-align: bottom;
 }
 
 .qpyodide-output table.dataframe tbody th {
@@ -501,6 +508,27 @@ body:is(.quarto-dark, .qpyodide-dark) {
 .qpyodide-output-asis {
   margin-bottom: 0.5rem;
   overflow-x: auto;
+}
+
+/* Fade the side that hides part of a wide table: many systems only show a
+   scrollbar while scrolling. */
+.qpyodide-more-left,
+.qpyodide-more-right {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-left, 0px),
+    #000 calc(100% - var(--fade-right, 0px)),
+    transparent
+  );
+}
+
+.qpyodide-more-left {
+  --fade-left: 3.5rem;
+}
+
+.qpyodide-more-right {
+  --fade-right: 3.5rem;
 }
 
 .qpyodide-output img {
