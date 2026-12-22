@@ -116,7 +116,7 @@ pyodide:
   panel: corner
 ```
 
-With `margin` or `corner`, the table of contents also marks the sections whose cells are running, queued, done or failed. Slides have no panel. They get the same controls in the slide menu unless you choose `none`.
+With `margin` or `corner`, the table of contents also marks the sections whose cells are running, queued, done or failed. Dashboards have no margin, so the panel always sits in the corner there. Slides have no panel. They get the same controls in the slide menu unless you choose `none`.
 
 ## `show-startup-message`
 

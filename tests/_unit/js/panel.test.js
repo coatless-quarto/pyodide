@@ -101,6 +101,14 @@ describe('the Python panel', () => {
     expect($('#TOC .qpyodide-toc-mark')).not.toBe(null)
   })
 
+  it('sits in the corner of a dashboard, which has no margin', () => {
+    ctx = loadBrowserScripts(['qpyodide-history.js', 'qpyodide-panel.js'], { bodyHtml: PAGE })
+    ctx.document.body.className = 'quarto-dashboard'
+    new ctx.qpyodide.PagePanel({ engine: {}, delay: 0 }).mount()
+    expect($('#quarto-margin-sidebar')).toBe(null)
+    expect($('#qpyodide-float').classList.contains('qpyodide-float-always')).toBe(true)
+  })
+
   it('makes no sidebar for the corner', () => {
     load(PAGE, {}, { placement: 'corner' })
     expect($('#quarto-margin-sidebar')).toBe(null)
@@ -140,8 +148,11 @@ describe('the Python panel', () => {
   // `page-layout: full` runs the text under the right margin when Quarto has
   // nothing to put there.
   it('makes room for the panel on a full-width page', () => {
-    load(PAGE.replace('<main ', '<main class="content column-page" '))
+    const header = '<header id="title-block-header"><div class="quarto-title-meta column-page"></div></header>'
+    load(PAGE.replace('<main ', '<main class="content column-page" ').replace('<p>', `${header}<p>`))
     expect($('main').className).toBe('content column-page-left')
+    // Quarto folds the margin away as long as anything reaches into it.
+    expect($('.quarto-title-meta').className).toBe('quarto-title-meta column-page-left')
   })
 
   it('joins an existing margin sidebar', () => {

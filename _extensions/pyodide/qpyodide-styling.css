@@ -711,6 +711,35 @@ body:is(.quarto-dark, .qpyodide-dark) {
   color: var(--qpyodide-code-tag);
 }
 
+/* On slides the window sits outside `.reveal`, which is what sets the fonts
+   and styles the buttons there. */
+.reveal-viewport .qpyodide-dialog {
+  font-family: var(--r-main-font, sans-serif);
+}
+
+.reveal-viewport .qpyodide-dialog h2 {
+  font-family: var(--r-heading-font, inherit);
+}
+
+.reveal-viewport .qpyodide-dialog pre {
+  font-family: var(--r-code-font, monospace);
+}
+
+.reveal-viewport .qpyodide-dialog .btn {
+  padding: 0.375rem 0.75rem;
+  color: inherit;
+  font: inherit;
+  background-color: transparent;
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.reveal-viewport .qpyodide-dialog .btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
 /* ------------------------------------------------------ the Python panel */
 
 /* Quarto and the theme style the heading and the links, as they do for "Edit
