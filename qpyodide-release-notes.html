@@ -389,20 +389,24 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <h2 class="anchored" data-anchor-id="features">Features</h2>
 <ul>
 <li>Python runs in a Web Worker. The page keeps scrolling and responding while Pyodide loads and while a cell runs. You can edit other cells in the meantime.</li>
-<li>Every interactive cell has a Stop button. A cell you run while another is busy waits with the status “Queued”. A running cell shows how long it has been going. On a cross-origin isolated page Stop interrupts Python and keeps your variables. Elsewhere it restarts Python and runs the setup cells again. See the <a href="./qpyodide-faq.html#what-does-the-stop-button-do">FAQ</a>.</li>
-<li>A “Restart Python” link sits in the page margin (in the slide menu for revealjs).</li>
+<li>Cells have a new look: the code, its output and what the cell is doing share one card. While a cell is busy, a line under the code says whether it is queued, installing packages, running or waiting for an answer, with a Stop button. Afterwards the cell shows how long your code took, leaving out installs, and a number such as <code>[3]</code> for the third run, as in Jupyter. On a cross-origin isolated page Stop interrupts Python and keeps your variables. Elsewhere it restarts Python and runs the setup cells again. See the <a href="./qpyodide-faq.html#what-does-the-stop-button-do">FAQ</a>.</li>
+<li>A Python panel in the page margin shows what Python is doing across the whole page. From there you can run every cell in order, stop them all, or restart Python. The table of contents marks the sections whose cells are running, queued, done or failed. On narrow screens the panel is behind a button in the corner, and in revealjs its controls are in the slide menu. The new <code>panel</code> document option moves it to the corner everywhere or leaves it out.</li>
+<li>Pages can use quarto-pyodide and <a href="https://github.com/coatless/quarto-webr">quarto-webr</a> together. The two share one code editor, whichever filter comes first.</li>
+<li>Pages whose only theme is dark get dark cells and readable output.</li>
+<li>Python’s status shows in the panel instead of under the page title. Pages without a panel, such as slides, keep the line under the title. Set <code>show-startup-message</code> to choose for yourself.</li>
+<li>Pages show up sooner. The text no longer waits for the code editor and icons to arrive from other servers, and editors are built one at a time when the browser is idle.</li>
 <li>The last expression of a cell shows its richest representation: HTML, Markdown, LaTeX, SVG, PNG, JPEG or plain text. pandas DataFrames show as tables.</li>
 <li><code>display()</code> and <code>IPython.display</code> work. Their output keeps its place among printed lines.</li>
 <li>Charts from altair, plotly and bokeh render as interactive charts.</li>
 <li>Tracebacks are trimmed to the frames from your own cell and name the cell’s label.</li>
-<li>Packages imported for the first time show “Loading numpy…” (or similar) as the cell’s status until they have loaded.</li>
+<li>A cell that imports packages for the first time names them while they install, as in “Installing matplotlib and 9 packages it needs”.</li>
 <li>Printed text appears while a cell runs, including a partial line from <code>print("Working...", end="")</code>.</li>
-<li>Edits to a cell’s code are saved in the reader’s browser and come back after a refresh. Reset code brings back the original. Set the new <code>save-edits</code> cell option to <code>false</code> to turn this off. (<a href="https://github.com/coatless-quarto/pyodide/issues/21">#21</a>)</li>
+<li>Edits to a cell’s code are saved in the reader’s browser and come back after a refresh. Reset brings back the original. Set the new <code>save-edits</code> cell option to <code>false</code> to turn this off. (<a href="https://github.com/coatless-quarto/pyodide/issues/21">#21</a>)</li>
 <li><code>input()</code> works in interactive cells. The question and a text box appear in the cell’s output, and Python waits for the answer. (<a href="https://github.com/coatless-quarto/pyodide/issues/27">#27</a>)</li>
 <li>Long output stops at 5,000 lines with a note saying how many more lines there were. A long plain-text value is cut the same way, and a cell shows at most 1,000 <code>display()</code> outputs.</li>
 <li>New <code>version</code> document option to pick the Pyodide release. Quarto warns when the release, from <code>version</code> or named in <code>base-url</code>, is older than 0.27.</li>
 <li>New <code>cell-options</code> document option to set defaults for every cell in a document.</li>
-<li>New <code>show-header-message</code> document option. It adds a line to the page header saying whether Stop can interrupt Python.</li>
+<li>New <code>show-header-message</code> document option. It adds a line under the page title saying whether Stop can interrupt Python.</li>
 <li>New <code>fig-alt</code> cell option for the alt text of figures.</li>
 <li>New editor cell options: <code>editor-font-scale</code>, <code>editor-max-height</code>, <code>editor-quick-suggestions</code>, <code>editor-word-wrap</code> and <code>editor-code-line-numbers</code>.</li>
 <li>Cells without a <code>label</code> are named <code>unnamed-chunk-1</code>, <code>unnamed-chunk-2</code> and so on, as in quarto-webr.</li>

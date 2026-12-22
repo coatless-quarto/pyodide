@@ -103,7 +103,7 @@
     "href": "qpyodide-test-packages.html",
     "title": "Test: Packages",
     "section": "",
-    "text": "This page tests installing packages.\nLook for: the header shows “Installing packages: cowsay, a-package-that-does-not-exist-anywhere” while Python starts, then “🟢 Ready (Python 3.x.y). Couldn’t install: a-package-that-does-not-exist-anywhere”. The package that exists is still installed.",
+    "text": "This page tests installing packages.\nLook for: the Python panel shows “Installing packages: cowsay, a-package-that-does-not-exist-anywhere” while Python starts, then a green dot and “Couldn’t install: a-package-that-does-not-exist-anywhere”. The package that exists is still installed.",
     "crumbs": [
       "Tests",
       "Test: Packages"
@@ -125,7 +125,7 @@
     "href": "qpyodide-test-packages.html#a-package-pyodide-ships-loaded-on-import",
     "title": "Test: Packages",
     "section": "A package Pyodide ships, loaded on import",
-    "text": "A package Pyodide ships, loaded on import\nLook for: the cell status says “Loading numpy…” the first time this runs.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "text": "A package Pyodide ships, loaded on import\nLook for: the line under the code says “Installing numpy” the first time this runs.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
     "crumbs": [
       "Tests",
       "Test: Packages"
@@ -301,7 +301,7 @@
     "href": "qpyodide-test-stop-and-restart.html",
     "title": "Test: Stop and Restart",
     "section": "",
-    "text": "This page tests stopping a running cell and restarting Python.\nWhat Stop does depends on how the page is served. On a cross-origin isolated page (served with Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp) Stop interrupts Python and keeps your variables. Anywhere else, Stop restarts Python, which clears variables and runs the setup cells again. The second status line in the page header says which one applies.",
+    "text": "This page tests stopping a running cell and restarting Python.\nWhat Stop does depends on how the page is served. On a cross-origin isolated page (served with Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp) Stop interrupts Python and keeps your variables. Anywhere else, Stop restarts Python, which clears variables and runs the setup cells again. The second status line under the title says which one applies.",
     "crumbs": [
       "Tests",
       "Test: Stop and Restart"
@@ -345,18 +345,18 @@
     "href": "qpyodide-test-stop-and-restart.html#stop-a-queued-cell",
     "title": "Test: Stop and Restart",
     "section": "4. Stop a queued cell",
-    "text": "4. Stop a queued cell\nRun the slow cell, then press Run on the cell under it straight away.\nLook for: the second cell says “Queued”. Pressing its Stop removes it from the queue (“Stopped”) without touching the slow cell.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "text": "4. Stop a queued cell\nRun the slow cell, then press Run on the cell under it straight away.\nLook for: the second cell says “Queued next in line”. Pressing its Stop removes it from the queue (“Not run”) without touching the slow cell.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
     "crumbs": [
       "Tests",
       "Test: Stop and Restart"
     ]
   },
   {
-    "objectID": "qpyodide-test-stop-and-restart.html#restart-from-the-sidebar",
-    "href": "qpyodide-test-stop-and-restart.html#restart-from-the-sidebar",
+    "objectID": "qpyodide-test-stop-and-restart.html#restart-from-the-panel",
+    "href": "qpyodide-test-stop-and-restart.html#restart-from-the-panel",
     "title": "Test: Stop and Restart",
-    "section": "5. Restart from the sidebar",
-    "text": "5. Restart from the sidebar\nLook for: “Restart Python” in the right margin. Clicking it shows “Restarting Python…” in the header, then Ready again.",
+    "section": "5. Restart from the panel",
+    "text": "5. Restart from the panel\nLook for: “Restart” in the Python panel in the right margin. Clicking it shows “Restarting Python…” there, then the green dot again.",
     "crumbs": [
       "Tests",
       "Test: Stop and Restart"
@@ -367,7 +367,7 @@
     "href": "qpyodide-test-revealjs.html#what-to-look-for",
     "title": "Test: Slides",
     "section": "What to look for",
-    "text": "What to look for\nThe cells on the next slides have editors sized to their code, with text at half the slide’s font size. Output scrolls inside the slide instead of running off it. The “View Python history” and “Restart Python” items are in the slide menu (press m, then Tools).",
+    "text": "What to look for\nThe cells on the next slides have editors sized to their code, with text at half the slide’s font size. Output scrolls inside the slide instead of running off it. The “Run all cells”, “View Python history” and “Restart Python” items are in the slide menu (press m, then Tools).",
     "crumbs": [
       "Tests",
       "Test: Slides"
@@ -411,7 +411,7 @@
     "href": "index.html",
     "title": "quarto-pyodide Test Website",
     "section": "",
-    "text": "Welcome\nWelcome to the test suite website for quarto-pyodide. These pages check by hand how the extension behaves in different browsers. Each page covers one feature and says what to look for.\nThe automated tests live next to these pages, in tests/_unit, tests/_render and tests/_e2e; run them with npm test and npm run test:e2e.\nLook for: the header reaches “🟢 Ready”, and running the cell prints the welcome line. While Python loads, the page scrolls and responds normally.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
+    "text": "Welcome\nWelcome to the test suite website for quarto-pyodide. These pages check by hand how the extension behaves in different browsers. Each page covers one feature and says what to look for.\nThe automated tests live next to these pages, in tests/_unit, tests/_render and tests/_e2e; run them with npm test and npm run test:e2e.\nLook for: the dot in the Python panel turns green, and running the cell prints the welcome line. While Python loads, the page scrolls and responds normally.\n\nPlease enable JavaScript to experience the dynamic code cell content on this page.",
     "crumbs": [
       "Home"
     ]

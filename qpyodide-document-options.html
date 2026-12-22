@@ -324,6 +324,7 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
   <li><a href="#build-variant" id="toc-build-variant" class="nav-link" data-scroll-target="#build-variant"><code>build-variant</code></a></li>
   <li><a href="#home-dir" id="toc-home-dir" class="nav-link" data-scroll-target="#home-dir"><code>home-dir</code></a></li>
   <li><a href="#packages" id="toc-packages" class="nav-link" data-scroll-target="#packages"><code>packages</code></a></li>
+  <li><a href="#panel" id="toc-panel" class="nav-link" data-scroll-target="#panel"><code>panel</code></a></li>
   <li><a href="#show-startup-message" id="toc-show-startup-message" class="nav-link" data-scroll-target="#show-startup-message"><code>show-startup-message</code></a></li>
   <li><a href="#show-header-message" id="toc-show-header-message" class="nav-link" data-scroll-target="#show-header-message"><code>show-header-message</code></a></li>
   <li><a href="#cell-options" id="toc-cell-options" class="nav-link" data-scroll-target="#cell-options"><code>cell-options</code></a></li>
@@ -424,16 +425,21 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <td>Packages to install when Python starts.</td>
 </tr>
 <tr class="even">
-<td><code>show-startup-message</code></td>
-<td><code>true</code></td>
-<td>Show the Pyodide status in the page header.</td>
+<td><code>panel</code></td>
+<td><code>margin</code></td>
+<td>Where to show what Python is doing, with its controls: <code>margin</code>, <code>corner</code> or <code>none</code>.</td>
 </tr>
 <tr class="odd">
+<td><code>show-startup-message</code></td>
+<td>only without a panel</td>
+<td>Show Python’s status under the page title.</td>
+</tr>
+<tr class="even">
 <td><code>show-header-message</code></td>
 <td><code>false</code></td>
 <td>Also show whether Stop can interrupt Python. Turns on <code>show-startup-message</code>.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>cell-options</code></td>
 <td>none</td>
 <td>Defaults for every cell in the document.</td>
@@ -473,32 +479,44 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">packages</span><span class="kw">:</span></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="at">scikit-learn</span></span>
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="at">cowsay</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>While they install, the header shows “Installing packages: scikit-learn, cowsay”. If a package can’t be installed, the others still are. The header names the one that failed: “🟢 Ready (Python 3.14.2). Couldn’t install: …”.</p>
+<p>While they install, the Python panel shows “Installing packages: scikit-learn, cowsay”. If a package can’t be installed, the others still are, and the panel names the one that failed.</p>
 <p>You don’t need to list packages that cells import. Pyodide loads the packages it ships the first time a cell imports them.</p>
+</section>
+<section id="panel" class="level2">
+<h2 class="anchored" data-anchor-id="panel"><code>panel</code></h2>
+<p>The Python panel is a short list of links that run every cell in order, stop them, open the history and restart Python. The dot next to its name turns green when Python is ready, and the panel says what Python is doing the rest of the time. Choose where it goes:</p>
+<ul>
+<li><code>margin</code> puts it in the right margin, under the table of contents. On narrow screens, which have no margin, it is behind a button in the corner.</li>
+<li><code>corner</code> puts it behind a button in the bottom right corner on every screen, and leaves the margin alone.</li>
+<li><code>none</code> leaves it out. Cells still show their own progress and have their own Stop buttons.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pyodide</span><span class="kw">:</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">panel</span><span class="kw">:</span><span class="at"> corner</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>With <code>margin</code> or <code>corner</code>, the table of contents also marks the sections whose cells are running, queued, done or failed. Dashboards have no margin, so the panel always sits in the corner there. Slides have no panel. They get the same controls in the slide menu unless you choose <code>none</code>.</p>
 </section>
 <section id="show-startup-message" class="level2">
 <h2 class="anchored" data-anchor-id="show-startup-message"><code>show-startup-message</code></h2>
-<p>Set it to <code>false</code> to hide the “Pyodide Status” line in the page header.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pyodide</span><span class="kw">:</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">show-startup-message</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The header still appears if Python can’t start, so readers learn why nothing runs.</p>
+<p>A line under the page title that says whether Python is loading, ready or failed. The panel says the same, so the line only shows on pages without one, such as slides. Set it to <code>true</code> or <code>false</code> to decide for yourself.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pyodide</span><span class="kw">:</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">show-startup-message</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The line still appears if Python can’t start, so readers learn why nothing runs.</p>
 </section>
 <section id="show-header-message" class="level2">
 <h2 class="anchored" data-anchor-id="show-header-message"><code>show-header-message</code></h2>
-<p>Adds a second line to the status header that says what Stop will do on this page: “🟢 Cross-origin isolated: Stop interrupts Python” or “🟡 Not cross-origin isolated: Stop restarts Python”. The <a href="./qpyodide-faq.html#what-does-the-stop-button-do">FAQ</a> explains the difference.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pyodide</span><span class="kw">:</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">show-header-message</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Adds a second line to the status that says what Stop will do on this page: “Cross-origin isolated: Stop interrupts Python” or “Not cross-origin isolated: Stop restarts Python”. The <a href="./qpyodide-faq.html#what-does-the-stop-button-do">FAQ</a> explains the difference.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pyodide</span><span class="kw">:</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">show-header-message</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Turning it on also turns on <code>show-startup-message</code>.</p>
 </section>
 <section id="cell-options" class="level2">
 <h2 class="anchored" data-anchor-id="cell-options"><code>cell-options</code></h2>
 <p>Defaults for any <a href="./qpyodide-cell-options.html">cell option</a>, applied to every cell in the document. A <code>#|</code> line in a cell overrides the default for that cell.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pyodide</span><span class="kw">:</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">cell-options</span><span class="kw">:</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">editor-font-scale</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.8</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">editor-max-height</span><span class="kw">:</span><span class="at"> </span><span class="dv">300</span></span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">fig-width</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">fig-height</span><span class="kw">:</span><span class="at"> </span><span class="dv">3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pyodide</span><span class="kw">:</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">cell-options</span><span class="kw">:</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">editor-font-scale</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.8</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">editor-max-height</span><span class="kw">:</span><span class="at"> </span><span class="dv">300</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">fig-width</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">fig-height</span><span class="kw">:</span><span class="at"> </span><span class="dv">3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 
 </section>
