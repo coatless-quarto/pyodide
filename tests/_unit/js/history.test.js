@@ -57,6 +57,14 @@ describe('python history', () => {
     expect(ctx.document.getElementById('qpyodide-restart-link').textContent.trim()).toBe('Restart Python')
   })
 
+  // `page-layout: full` runs the text under the right margin when Quarto has
+  // nothing to put there.
+  it('mountLinks makes room for the links on a full-width page', () => {
+    const ctx = load(PAGE.replace('<main ', '<main class="content column-page" '))
+    ctx.qpyodide.history.mountLinks({ onRestart: () => {} })
+    expect(ctx.document.querySelector('main').className).toBe('content column-page-left')
+  })
+
   it('mountLinks reuses an existing margin sidebar', () => {
     const ctx = load('<div id="quarto-margin-sidebar"><nav id="TOC"></nav></div><main id="quarto-document-content"></main>')
     ctx.qpyodide.history.mountLinks({ onRestart: () => {} })
