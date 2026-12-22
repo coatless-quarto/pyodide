@@ -13,6 +13,7 @@ tests/_fixtures/*.epub
 tests/_fixtures/*_files/
 tests/_fixtures/.quarto/
 tests/_fixtures/e2e-many-cells.qmd
+tests/_fixtures/qpyodide-isolation-worker.js
 test-results/
 playwright-report/
 __pycache__/

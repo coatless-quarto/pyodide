@@ -115,6 +115,19 @@ function M.escapeForInlineScript(text)
   return (text:gsub("<", "\\u003c"))
 end
 
+--- Whether the page is rendered with its resources inside it. Only the record
+--- Quarto keeps of the render says so.
+---@param infoPath string|nil The file `QUARTO_EXECUTE_INFO` names
+---@return boolean
+function M.isSingleFile(infoPath)
+  local file = infoPath and io.open(infoPath, "r")
+  if not file then return false end
+  local read, info = pcall(pandoc.json.decode, file:read("a"), false)
+  file:close()
+  local settings = read and type(info) == "table" and info.format and info.format.pandoc or {}
+  return settings["embed-resources"] == true or settings["self-contained"] == true
+end
+
 --- Make code safe to place between HTML tags.
 ---@param text string
 ---@return string

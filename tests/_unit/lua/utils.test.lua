@@ -47,6 +47,22 @@ tap.eq(utils.isSupportedVersion("latest"), true, "version: unparseable is not wa
 tap.eq(utils.escapeForInlineScript('{"c":"</script><!--"}'), '{"c":"\\u003c/script>\\u003c!--"}',
        "escape: no raw <")
 
+-- isSingleFile
+local function singleFile(text)
+  local path = os.tmpname()
+  local file = assert(io.open(path, "w"))
+  file:write(text)
+  file:close()
+  local answer = utils.isSingleFile(path)
+  os.remove(path)
+  return answer
+end
+tap.eq(singleFile('{"format":{"pandoc":{"embed-resources":true}}}'), true, "isSingleFile: embed-resources")
+tap.eq(singleFile('{"format":{"pandoc":{"self-contained":true}}}'), true, "isSingleFile: its older name")
+tap.eq(singleFile('{"format":{"pandoc":{"embed-resources":false}}}'), false, "isSingleFile: resources beside the page")
+tap.eq(singleFile("not JSON"), false, "isSingleFile: a record it can't read")
+tap.eq(utils.isSingleFile(nil), false, "isSingleFile: no record")
+
 -- escapeForHtml
 tap.eq(utils.escapeForHtml('a < b & "c" </pre>'), 'a &lt; b &amp; "c" &lt;/pre&gt;', "escape: code reads the same in HTML")
 

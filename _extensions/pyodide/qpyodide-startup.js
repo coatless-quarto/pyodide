@@ -131,5 +131,13 @@
     return qpyodide.page
   }
 
-  if (globalThis.qpyodideConfig) qpyodide.startup(globalThis.qpyodideConfig)
+  const config = globalThis.qpyodideConfig
+  if (config?.isolationWorker) {
+    // A page that is about to reload has no use for Python.
+    qpyodide.isolate(config.isolationWorker).then((reloading) => {
+      if (!reloading) qpyodide.startup(config)
+    })
+  } else if (config) {
+    qpyodide.startup(config)
+  }
 })()

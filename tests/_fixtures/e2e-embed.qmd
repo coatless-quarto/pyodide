@@ -1,0 +1,15 @@
+---
+title: E2E embedded page
+format: html
+engine: markdown
+filters:
+  - pyodide
+---
+
+```{=html}
+<iframe id="embedded" src="e2e-interaction.html" width="600" height="200"></iframe>
+```
+
+```{pyodide-python}
+1 + 1
+```

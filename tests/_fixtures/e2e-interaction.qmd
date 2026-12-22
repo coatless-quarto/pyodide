@@ -8,6 +8,8 @@ format:
 engine: markdown
 filters:
   - pyodide
+pyodide:
+  cross-origin-isolation: false
 ---
 
 ```{pyodide-python}

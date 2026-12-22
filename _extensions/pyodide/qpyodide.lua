@@ -44,6 +44,11 @@ local panel = "margin"
 ---@type string
 local showHeaderMessage = "false"
 
+--- Whether a service worker makes the page cross-origin isolated: `auto` if
+--- nothing on the page would suffer, `true` even then, or `false`.
+---@type string
+local crossOriginIsolation = "auto"
+
 --- Packages to install with micropip once Python starts.
 ---@type string[]
 local packages = {}
@@ -151,6 +156,16 @@ local pyodideOptions = {
     end
   end },
 
+  -- Let Stop interrupt Python on hosts that can't send the headers it needs.
+  { key = "cross-origin-isolation", apply = function(value)
+    local choice = pandoc.utils.stringify(value)
+    if choice == "auto" or choice == "true" or choice == "false" then
+      crossOriginIsolation = choice
+    else
+      quarto.log.warning("The Pyodide option `cross-origin-isolation: " .. choice .. "` is not one of `auto`, `true` or `false`. Using `auto`.")
+    end
+  end },
+
   -- Install these packages with micropip at startup.
   { key = "packages",
     ---@param value table
@@ -211,6 +226,17 @@ local function readTemplateFile(template)
   return content
 end
 
+--- The service worker's file. Quarto copies it to the root of the website, or
+--- next to a document on its own, so that it may handle every page there.
+local ISOLATION_WORKER = "qpyodide-isolation-worker.js"
+
+--- Whether the page gets the service worker. A page that carries its resources
+--- is meant to be a single file.
+---@return boolean
+local function usesIsolationWorker()
+  return crossOriginIsolation ~= "false" and not utils.isSingleFile(os.getenv("QUARTO_EXECUTE_INFO"))
+end
+
 --- The page's settings: one JSON object, safe inside an inline script.
 ---@return string
 local function documentSettings()
@@ -222,6 +248,7 @@ local function documentSettings()
     showStartupMessage = showStartUpMessage and showStartUpMessage == "true",
     panel = panel,
     showHeaderMessage = showHeaderMessage == "true",
+    isolationWorker = usesIsolationWorker() and ((quarto.project.offset or ".") .. "/" .. ISOLATION_WORKER) or nil,
     cells = qpyodideCapturedCodeBlocks,
   }))
   -- A function replacement keeps `%` in the JSON from being read as a pattern.
@@ -255,6 +282,7 @@ end
 
 --- Page scripts, in the order they must run.
 local PAGE_SCRIPTS = {
+  "qpyodide-isolation.js",
   "qpyodide-engine.js",
   "qpyodide-output.js",
   "qpyodide-editor.js",
@@ -273,6 +301,15 @@ local function ensurePyodideSetup()
   local origin = originOf(indexURL)
   if origin then
     quarto.doc.include_text("in-header", '<link rel="preconnect" href="' .. origin .. '" crossorigin>')
+  end
+
+  -- The service worker looks for this mark, so it comes before the scripts.
+  if usesIsolationWorker() then
+    quarto.doc.include_text("in-header", '<meta name="quarto-isolation" content="' .. crossOriginIsolation .. '">')
+    quarto.doc.add_html_dependency({
+      name = "qpyodide-isolation-worker",
+      serviceworkers = { ISOLATION_WORKER },
+    })
   end
 
   -- Nothing here loads from another server: that would leave the page blank
