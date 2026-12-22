@@ -9,7 +9,7 @@ filters:
 
 The cells on the next slides have editors sized to their code, with text at
 half the slide's font size. Output scrolls inside the slide instead of running
-off it. The "View Python history" and "Restart Python" items are in the slide
+off it. The "Run all cells", "View Python history" and "Restart Python" items are in the slide
 menu (press `m`, then Tools).
 
 ## A cell on slide 2

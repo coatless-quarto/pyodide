@@ -1,5 +1,5 @@
 // quarto-pyodide history: a log of every run, viewable in a dialog and
-// downloadable as a .py file, plus the "Restart Python" link.
+// downloadable as a .py file.
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
@@ -10,44 +10,6 @@
       date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate()),
       pad(date.getHours()), pad(date.getMinutes()), pad(date.getSeconds()),
     ].join('-')
-  }
-
-  function isRevealJS() {
-    return document.querySelector('.reveal .slides') !== null
-  }
-
-  function link(id, iconClass, label, onClick) {
-    const anchor = document.createElement('a')
-    anchor.href = '#'
-    anchor.id = id
-    const icon = document.createElement('i')
-    icon.className = `bi ${iconClass}`
-    icon.setAttribute('aria-hidden', 'true')
-    anchor.append(icon, ` ${label}`)
-    anchor.addEventListener('click', (event) => {
-      event.preventDefault()
-      onClick()
-    })
-    return anchor
-  }
-
-  function marginSidebar() {
-    let sidebar = document.getElementById('quarto-margin-sidebar')
-    if (sidebar) return sidebar
-    sidebar = document.createElement('div')
-    sidebar.id = 'quarto-margin-sidebar'
-    sidebar.className = 'sidebar margin-sidebar'
-    sidebar.style.top = '0px'
-    sidebar.style.maxHeight = 'calc(0px + 100vh)'
-    const content = document.getElementById('quarto-document-content')
-    if (content) {
-      // A full-width page would run its text underneath the links.
-      if (content.classList.contains('column-page')) content.classList.replace('column-page', 'column-page-left')
-      content.before(sidebar)
-    } else {
-      document.body.appendChild(sidebar)
-    }
-    return sidebar
   }
 
   // Monaco token types that get a colour, named after their first part.
@@ -100,23 +62,6 @@
     colourCode(pre, code)
     run.append(header, pre)
     return run
-  }
-
-  function addToRevealMenu(links) {
-    const list = document.querySelector('div[data-panel="Custom0"] > ul.slide-menu-items')
-    if (!list) return
-    const last = list.querySelector('li.slide-tool-item:last-child')
-    let next = last ? parseInt(last.dataset.item, 10) + 1 : 0
-    for (const anchor of links) {
-      const item = document.createElement('li')
-      item.className = 'slide-tool-item'
-      item.dataset.item = String(next++)
-      const kbd = document.createElement('kbd')
-      kbd.textContent = ' '
-      anchor.prepend(kbd)
-      item.appendChild(anchor)
-      list.appendChild(item)
-    }
   }
 
   const history = {
@@ -204,37 +149,6 @@
       // The latest run is what people usually come for.
       list.scrollTop = list.scrollHeight
       return dialog
-    },
-
-    mountLinks({ onRestart }) {
-      const links = () => [
-        link('qpyodide-history-link', 'bi-file-code', 'View Python history', () => history.openDialog()),
-        link('qpyodide-restart-link', 'bi-arrow-clockwise', 'Restart Python', () => onRestart()),
-      ]
-
-      if (isRevealJS()) {
-        const Reveal = globalThis.Reveal
-        const add = () => addToRevealMenu(links())
-        if (Reveal && typeof Reveal.isReady === 'function' && !Reveal.isReady()) {
-          Reveal.on('ready', add)
-        } else {
-          add()
-        }
-        return
-      }
-
-      const container = document.createElement('div')
-      container.className = 'quarto-code-links qpyodide-code-links'
-      const heading = document.createElement('h2')
-      heading.textContent = 'Python'
-      const list = document.createElement('ul')
-      for (const anchor of links()) {
-        const item = document.createElement('li')
-        item.appendChild(anchor)
-        list.appendChild(item)
-      }
-      container.append(heading, list)
-      marginSidebar().appendChild(container)
     },
   }
 

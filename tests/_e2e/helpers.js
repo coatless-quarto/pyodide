@@ -27,13 +27,18 @@ export async function serveFixture(name, { isolated = false } = {}) {
   }
 }
 
-export const statusText = (page) => page.locator('#qpyodide-status-message-text')
+/** What the page says about Python: in the panel, or the title line where there is no panel. */
+export const statusText = (page) =>
+  page.locator('#qpyodide-page-status .qpyodide-page-headline, .reveal #qpyodide-status-message-text').first()
 
 export const cellStatus = (page, id) => page.locator(`#qpyodide-cell-status-${id}`)
 
+/** What a busy cell says it is doing. The line only shows if that takes a moment. */
+export const cellActivity = (page, id) => page.locator(`#qpyodide-activity-${id}:not([hidden]) .qpyodide-activity-message`)
+
 export const cellOutput = (page, id) => page.locator(`#qpyodide-output-${id}`)
 
-/** Wait for the header to say Python is ready. */
+/** Wait for the page to say Python is ready. */
 export async function waitReady(page) {
   await expect(statusText(page)).toHaveText(/Ready/)
 }

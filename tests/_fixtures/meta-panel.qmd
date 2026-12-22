@@ -1,0 +1,13 @@
+---
+title: Meta panel
+format: html
+engine: markdown
+filters:
+  - pyodide
+pyodide:
+  panel: sideways
+---
+
+```{pyodide-python}
+1
+```

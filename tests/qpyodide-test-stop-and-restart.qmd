@@ -13,7 +13,7 @@ What Stop does depends on how the page is served. On a cross-origin isolated
 page (served with `Cross-Origin-Opener-Policy: same-origin` and
 `Cross-Origin-Embedder-Policy: require-corp`) Stop interrupts Python and keeps
 your variables. Anywhere else, Stop restarts Python, which clears variables and
-runs the setup cells again. The second status line in the page header says
+runs the setup cells again. The second status line under the title says
 which one applies.
 
 ```{pyodide-python}
@@ -59,8 +59,8 @@ from_setup
 
 Run the slow cell, then press Run on the cell under it straight away.
 
-**Look for:** the second cell says "Queued". Pressing its Stop removes it from
-the queue ("Stopped") without touching the slow cell.
+**Look for:** the second cell says "Queued next in line". Pressing its Stop
+removes it from the queue ("Not run") without touching the slow cell.
 
 ```{pyodide-python}
 import time
@@ -72,7 +72,7 @@ print("slow cell done")
 print("queued cell ran")
 ```
 
-## 5. Restart from the sidebar
+## 5. Restart from the panel
 
-**Look for:** "Restart Python" in the right margin. Clicking it shows
-"Restarting Python…" in the header, then Ready again.
+**Look for:** the restart button in the Python panel in the right margin.
+Clicking it shows "Restarting Python…" there, then "Ready" again.

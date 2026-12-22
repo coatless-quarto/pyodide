@@ -155,12 +155,30 @@ describe('worker source', () => {
     it('posts packages as they start loading and loaded once they have', async () => {
       const finished = runner.run({ runId: 3, code: 'import numpy' })
       packageOptions.messageCallback('Loading numpy, openblas')
-      expect(posts).toEqual([{ type: 'packages', runId: 3, names: ['numpy', 'openblas'] }])
+      expect(posts).toEqual([{ type: 'packages', runId: 3, names: ['numpy', 'openblas'], wanted: [] }])
       releasePackages()
       await turn()
       expect(posts.at(-1)).toEqual({ type: 'loaded', runId: 3 })
       finishCode(undefined)
       await finished
+    })
+
+    it('says which packages the cell imports itself, going by import name', () => {
+      const packages = {
+        'scikit-learn': { name: 'scikit-learn', imports: ['sklearn'] },
+        matplotlib: { name: 'matplotlib', imports: ['pylab', 'matplotlib'] },
+        numpy: { name: 'numpy', imports: ['numpy'] },
+      }
+      let destroyed = 0
+      const found = { toJs: () => ['sklearn.svm', 'matplotlib', 'os'], destroy: () => { destroyed += 1 } }
+      const pyodide = { lockfile: { packages }, pyodide_py: { code: { find_imports: () => found } } }
+      const names = ['matplotlib', 'numpy', 'scikit-learn']
+      const { wantedPackages } = ctx.qpyodideWorker
+      expect(wantedPackages(pyodide, 'code', names)).toEqual(['matplotlib', 'scikit-learn'])
+      expect(destroyed).toBe(1)
+      // Before Pyodide 0.28 the lock file is only on the private API.
+      expect(wantedPackages({ ...pyodide, lockfile: undefined, _api: { lockfile_packages: packages } }, 'code', names)).toEqual(['matplotlib', 'scikit-learn'])
+      expect(wantedPackages({}, 'code', names)).toEqual([])
     })
 
     it('posts no loaded message when the cell imports nothing new', async () => {

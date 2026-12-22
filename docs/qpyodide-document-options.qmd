@@ -43,7 +43,8 @@ pyodide:
 | `build-variant` | `full` | The Pyodide build to load: `full` or `debug`. |
 | `home-dir` | `/home/pyodide` | Python's home directory and starting working directory. |
 | `packages` | none | Packages to install when Python starts. |
-| `show-startup-message` | `true` | Show the Pyodide status in the page header. |
+| `panel` | `margin` | Where to show what Python is doing, with its controls: `margin`, `corner` or `none`. |
+| `show-startup-message` | only without a panel | Show Python's status under the page title. |
 | `show-header-message` | `false` | Also show whether Stop can interrupt Python. Turns on `show-startup-message`. |
 | `cell-options` | none | Defaults for every cell in the document. |
 
@@ -98,24 +99,39 @@ pyodide:
     - cowsay
 ```
 
-While they install, the header shows "Installing packages: scikit-learn, cowsay". If a package can't be installed, the others still are. The header names the one that failed: "🟢 Ready (Python 3.14.2). Couldn't install: …".
+While they install, the Python panel shows "Installing packages: scikit-learn, cowsay". If a package can't be installed, the others still are, and the panel names the one that failed.
 
 You don't need to list packages that cells import. Pyodide loads the packages it ships the first time a cell imports them.
 
-## `show-startup-message`
+## `panel`
 
-Set it to `false` to hide the "Pyodide Status" line in the page header.
+The Python panel shows what Python is doing across the page. It runs every cell in order, stops them, restarts Python and opens the history. Choose where it goes:
+
+- `margin` puts it in the right margin, under the table of contents. On narrow screens, which have no margin, it is behind a button in the corner.
+- `corner` puts it behind a button in the bottom right corner on every screen, and leaves the margin alone.
+- `none` leaves it out. Cells still show their own progress and have their own Stop buttons.
 
 ```yaml
 pyodide:
-  show-startup-message: false
+  panel: corner
 ```
 
-The header still appears if Python can't start, so readers learn why nothing runs.
+With `margin` or `corner`, the table of contents also marks the sections whose cells are running, queued, done or failed. Slides have no panel. They get the same controls in the slide menu unless you choose `none`.
+
+## `show-startup-message`
+
+A line under the page title that says whether Python is loading, ready or failed. The panel says the same, so the line only shows on pages without one, such as slides. Set it to `true` or `false` to decide for yourself.
+
+```yaml
+pyodide:
+  show-startup-message: true
+```
+
+The line still appears if Python can't start, so readers learn why nothing runs.
 
 ## `show-header-message`
 
-Adds a second line to the status header that says what Stop will do on this page: "🟢 Cross-origin isolated: Stop interrupts Python" or "🟡 Not cross-origin isolated: Stop restarts Python". The [FAQ](qpyodide-faq.qmd#what-does-the-stop-button-do) explains the difference.
+Adds a second line to the status that says what Stop will do on this page: "Cross-origin isolated: Stop interrupts Python" or "Not cross-origin isolated: Stop restarts Python". The [FAQ](qpyodide-faq.qmd#what-does-the-stop-button-do) explains the difference.
 
 ```yaml
 pyodide:

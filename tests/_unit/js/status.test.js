@@ -12,7 +12,7 @@ describe('status header', () => {
     ctx.qpyodide.status.mount(SHOW)
     const area = ctx.document.querySelector('#title-block-header > .quarto-title-meta > #qpyodide-status-message-area')
     expect(area).not.toBe(null)
-    expect(area.querySelector('.quarto-title-meta-heading').textContent).toBe('Pyodide Status')
+    expect(area.querySelector('.quarto-title-meta-heading').textContent).toBe('Python')
     const text = ctx.document.getElementById('qpyodide-status-message-text')
     expect(text.tagName).toBe('P')
     expect(text.getAttribute('aria-live')).toBe('polite')
@@ -25,9 +25,9 @@ describe('status header', () => {
   })
 
   it('creates a header when there is no title block', () => {
-    const ctx = load('<script id="qpyodide-monaco-editor-init"></script><p id="first">text</p>')
+    const ctx = load('<main><p id="first">text</p></main>')
     ctx.qpyodide.status.mount(SHOW)
-    const header = ctx.document.getElementById('qpyodide-monaco-editor-init').nextElementSibling
+    const header = ctx.document.querySelector('main').firstElementChild
     expect(header.tagName).toBe('HEADER')
     expect(header.id).toBe('title-block-header')
     expect(header.querySelector('#qpyodide-status-message-text')).not.toBe(null)
@@ -48,12 +48,13 @@ describe('status header', () => {
     expect(ctx.document.getElementById('qpyodide-status-message-area')).toBe(null)
   })
 
-  it('progress shows a spinner and the message', () => {
+  it('progress shows the same dot as the panel and the message', () => {
     const ctx = load()
     ctx.qpyodide.status.mount(SHOW)
     ctx.qpyodide.status.progress('Starting Python…')
     const text = ctx.document.getElementById('qpyodide-status-message-text')
-    expect(text.querySelector('.qpyodide-icon-spinner')).not.toBe(null)
+    expect(text.dataset.phase).toBe('starting')
+    expect(text.querySelector('.qpyodide-mark').getAttribute('aria-hidden')).toBe('true')
     expect(text.textContent.trim()).toBe('Starting Python…')
   })
 
@@ -68,13 +69,13 @@ describe('status header', () => {
     const ctx = load()
     ctx.qpyodide.status.mount({ ...SHOW, showStartupMessage: false })
     ctx.qpyodide.status.fatal('boom')
-    expect(ctx.document.getElementById('qpyodide-status-message-text').textContent).toBe("🔴 Python couldn't start: boom")
+    expect(ctx.document.getElementById('qpyodide-status-message-text').textContent.trim()).toBe("Couldn't start: boom")
   })
 
   it('fatal mounts even when mount was never called', () => {
     const ctx = load()
     ctx.qpyodide.status.fatal('boom')
-    expect(ctx.document.getElementById('qpyodide-status-message-text').textContent).toBe("🔴 Python couldn't start: boom")
+    expect(ctx.document.getElementById('qpyodide-status-message-text').textContent.trim()).toBe("Couldn't start: boom")
   })
 
   it('ready shows the Python version', () => {
@@ -83,28 +84,28 @@ describe('status header', () => {
     ctx.qpyodide.status.progress('Starting Python…')
     ctx.qpyodide.status.ready('3.14.2')
     const text = ctx.document.getElementById('qpyodide-status-message-text')
-    expect(text.textContent).toBe('🟢 Ready (Python 3.14.2)')
-    expect(text.querySelector('.qpyodide-icon-spinner')).toBe(null)
+    expect(text.textContent.trim()).toBe('Ready (version 3.14.2)')
+    expect(text.dataset.phase).toBe('ready')
   })
 
   it('ready lists failed packages', () => {
     const ctx = load()
     ctx.qpyodide.status.mount(SHOW)
     ctx.qpyodide.status.ready('3.14.2', ['nope'])
-    expect(ctx.document.getElementById('qpyodide-status-message-text').textContent)
-      .toBe("🟢 Ready (Python 3.14.2). Couldn't install: nope")
+    expect(ctx.document.getElementById('qpyodide-status-message-text').textContent.trim())
+      .toBe("Ready (version 3.14.2). Couldn't install: nope")
   })
 
   it('header message reflects isolation', () => {
     const isolated = load()
     isolated.qpyodide.status.mount({ ...SHOW, showHeaderMessage: true, isolated: true })
     expect(isolated.document.getElementById('qpyodide-coop-coep-header').textContent)
-      .toBe('🟢 Cross-origin isolated: Stop interrupts Python')
+      .toBe('Cross-origin isolated: Stop interrupts Python')
 
     const plain = load()
     plain.qpyodide.status.mount({ ...SHOW, showHeaderMessage: true, isolated: false })
     expect(plain.document.getElementById('qpyodide-coop-coep-header').textContent)
-      .toBe('🟡 Not cross-origin isolated: Stop restarts Python')
+      .toBe('Not cross-origin isolated: Stop restarts Python')
   })
 
   it('no header message unless asked for', () => {

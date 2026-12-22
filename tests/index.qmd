@@ -12,7 +12,7 @@ Each page covers one feature and says what to look for.
 The automated tests live next to these pages, in `tests/_unit`, `tests/_render`
 and `tests/_e2e`; run them with `npm test` and `npm run test:e2e`.
 
-**Look for:** the header reaches "🟢 Ready", and running the cell prints the
+**Look for:** the Python panel reaches "Ready", and running the cell prints the
 welcome line. While Python loads, the page scrolls and responds normally.
 
 ```{pyodide-python}

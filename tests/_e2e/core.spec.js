@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { useFixture, waitReady, runCell, cellOutput, cellStatus, statusText, HEAVY_TEST, HEAVY_CELL } from './helpers.js'
+import { useFixture, waitReady, runCell, cellOutput, cellStatus, cellActivity, statusText, HEAVY_TEST, HEAVY_CELL } from './helpers.js'
 
 test.describe('core cells', () => {
   const fixture = useFixture('e2e-core')
@@ -7,16 +7,17 @@ test.describe('core cells', () => {
   test('boots and runs 1 + 1', async ({ page }) => {
     await page.goto(fixture.url)
     await waitReady(page)
-    await expect(statusText(page)).toHaveText('🟢 Ready (Python 3.14.2)')
+    await expect(statusText(page)).toHaveText('Ready')
+    await expect(page.locator('#qpyodide-page-status .qpyodide-page-time')).toHaveText('Python 3.14.2')
     await runCell(page, 1)
     await expect(cellOutput(page, 1)).toHaveText('2')
-    await expect(cellStatus(page, 1)).toHaveText(/^Done in \d+\.\d s$/)
+    await expect(cellStatus(page, 1)).toHaveText(/^Done in (\d+ ms|\d+\.\d s)$/)
   })
 
   test('a run requested before ready waits, then runs', async ({ page }) => {
     await page.goto(fixture.url)
     await page.locator('#qpyodide-button-run-1').click()
-    await expect(cellStatus(page, 1)).toHaveText('Waiting for Python to start…')
+    await expect(cellActivity(page, 1)).toHaveText('Waiting for Python to start')
     await expect(cellOutput(page, 1)).toHaveText('2')
     await expect(cellStatus(page, 1)).toHaveText(/^Done/)
   })
@@ -26,7 +27,7 @@ test.describe('core cells', () => {
     await waitReady(page)
     await page.locator('#qpyodide-button-run-2').click()
     await expect(cellOutput(page, 2)).toContainText('0')
-    await expect(cellStatus(page, 2)).toHaveText(/Running/)
+    await expect(cellActivity(page, 2)).toHaveText('Running')
     await expect(cellOutput(page, 2)).not.toContainText('3')
     await expect(cellStatus(page, 2)).toHaveText(/^Done/)
     await expect(cellOutput(page, 2)).toHaveText('0\n1\n2\n3\n')
@@ -37,7 +38,7 @@ test.describe('core cells', () => {
     await waitReady(page)
     await page.locator('#qpyodide-button-run-9').click()
     await expect(cellOutput(page, 9)).toHaveText('start\n', { timeout: 2000 })
-    await expect(cellStatus(page, 9)).toHaveText(/Running/)
+    await expect(cellActivity(page, 9)).toHaveText('Running')
     await expect(cellStatus(page, 9)).toHaveText(/^Done/)
     await expect(cellOutput(page, 9)).toHaveText('start\nend\n')
   })
@@ -130,7 +131,7 @@ test.describe('document packages', () => {
   test('installs document packages and reports failures', async ({ page }) => {
     await page.goto(fixture.url)
     await expect(statusText(page)).toHaveText(/Ready/)
-    await expect(statusText(page)).toHaveText(/Couldn't install: qpyodide-no-such-package$/)
+    await expect(page.locator('#qpyodide-page-status .qpyodide-page-detail')).toHaveText("Couldn't install: qpyodide-no-such-package")
     await runCell(page, 1)
     await expect(cellOutput(page, 1)).toContainText('hi')
     await expect(cellStatus(page, 1)).toHaveText(/^Done/)
@@ -140,9 +141,10 @@ test.describe('document packages', () => {
 test.describe('startup failure', () => {
   const fixture = useFixture('e2e-failure')
 
-  test('a startup failure is visible even with the startup message off', async ({ page }) => {
+  test('a startup failure is visible even with the status line off', async ({ page }) => {
     await page.goto(fixture.url)
-    await expect(statusText(page)).toHaveText(/^🔴 Python couldn't start/)
+    await expect(statusText(page)).toHaveText("Python couldn't start")
+    await expect(page.locator('#qpyodide-status-message-text')).toHaveText(/Couldn't start: ./)
     await runCell(page, 1)
     await expect(cellStatus(page, 1)).toHaveText('Error')
     await expect(cellOutput(page, 1).locator('.qpyodide-output-error')).toContainText("Python couldn't start")

@@ -3,6 +3,16 @@
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
+  // The icons on buttons.
+  const FONT_AWESOME = {
+    href: 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css',
+    properties: {
+      integrity: 'sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==',
+      crossOrigin: 'anonymous',
+      referrerPolicy: 'no-referrer',
+    },
+  }
+
   qpyodide.startup = function startup(config, { doc = document, createEngine = (opts) => new qpyodide.PyodideEngine(opts) } = {}) {
     const status = qpyodide.status
     // The filter stores each source as a JSON string.
@@ -19,12 +29,20 @@
       runtimeSource: source('qpyodide-python-runtime'),
     })
 
+    const panel = new qpyodide.PagePanel({ engine, placement: config.panel })
+    panel.mount()
+    qpyodide.loadStylesheet(FONT_AWESOME.href, FONT_AWESOME.properties).catch((error) => console.warn(`quarto-pyodide: ${error.message}`))
+
     status.mount({
-      showStartupMessage: config.showStartupMessage !== false,
+      // The panel says the same, so the title line is for pages without one.
+      showStartupMessage: config.showStartupMessage ?? !panel.visible,
       showHeaderMessage: config.showHeaderMessage === true,
       isolated: engine.canInterrupt,
     })
-    qpyodide.history.mountLinks({ onRestart: () => engine.restart() })
+    const progress = (message) => {
+      status.progress(message)
+      panel.progress(message)
+    }
     qpyodide.watchTheme(doc)
 
     const cells = (config.cells || []).map((cellData) => {
@@ -33,6 +51,7 @@
       if (location) location.appendChild(cell.element)
       return cell
     })
+    panel.watch(cells)
 
     const context = (cell) => cell.options.context
     const startupCells = cells.filter(
@@ -50,7 +69,7 @@
       list.forEach((cell, index) => {
         const handle = cell.runStartup({
           front,
-          onStart: () => status.progress(`Running setup cells (${index + 1} of ${list.length})`),
+          onStart: () => progress(`Running setup cells (${index + 1} of ${list.length})`),
         })
         if (!handle) return
         handles.push(handle)
@@ -77,11 +96,15 @@
     let generation = 0
     let initialHandles = []
 
-    engine.on('status', (message) => status.progress(message))
-    engine.on('fatal', (reason) => status.fatal(reason))
+    engine.on('status', progress)
+    engine.on('fatal', (reason) => {
+      status.fatal(reason)
+      panel.fatal(reason)
+    })
     engine.on('restarting', () => {
       generation += 1
-      status.progress('Restarting Python…')
+      progress('Restarting Python…')
+      panel.restarting()
     })
     engine.on('ready', (info, { restarted }) => {
       const current = ++generation
@@ -92,13 +115,14 @@
         .then(() => {
           if (current !== generation) return
           status.ready(info.pythonVersion, info.failedPackages)
+          panel.ready(info.pythonVersion, info.failedPackages)
           if (info.failedPackages.length) {
             console.warn(`quarto-pyodide: couldn't install these packages: ${info.failedPackages.join(', ')}`)
           }
         })
     })
 
-    status.progress('Downloading Python…')
+    progress('Downloading Python…')
     engine.start()
     initialHandles = queueStartup(startupCells, false)
 

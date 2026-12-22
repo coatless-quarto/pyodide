@@ -227,6 +227,22 @@ describe('output renderer', () => {
     expect(ctx.window.define.amd).toBe(amd)
   })
 
+  it('hides an AMD loader that arrives while scripts run, too', async () => {
+    const amd = {}
+    const shown = r.display({ 'text/html': '<script src="https://example.invalid/slow.js"></script>' }, {})
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    ctx.window.eval('window.define = function () {}')
+    ctx.window.define.amd = amd
+    ctx.qpyodide.noticeAmdLoader()
+    expect(ctx.window.define.amd).toBe(undefined)
+    r.clear()
+    await Promise.race([shown, new Promise((resolve) => setTimeout(resolve, 200))])
+    expect(ctx.window.define.amd).toBe(amd)
+    // With no scripts running there is nothing to hide it from.
+    ctx.qpyodide.noticeAmdLoader()
+    expect(ctx.window.define.amd).toBe(amd)
+  })
+
   it('clearing output mid-load stops its scripts and restores define.amd', async () => {
     // jsdom never loads the external script, like a slow CDN; the reader
     // re-runs the cell before it arrives.
