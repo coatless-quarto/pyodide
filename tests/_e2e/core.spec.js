@@ -171,6 +171,13 @@ test.describe('revealjs', () => {
     await waitReady(page)
     await runCell(page, 1)
     await expect(cellOutput(page, 1)).toHaveText('2')
+
+    // The window sits outside the slides, which is where reveal sets its fonts.
+    await page.evaluate(() => qpyodide.history.openDialog())
+    const dialog = page.locator('#qpyodide-history-dialog')
+    const slideFont = await page.locator('.reveal').evaluate((node) => getComputedStyle(node).fontFamily)
+    await expect(dialog.locator('h2')).toHaveCSS('font-family', slideFont, { timeout: 5000 })
+    await expect(dialog.locator('pre')).toHaveCSS('font-family', /mono/i, { timeout: 5000 })
   })
 })
 

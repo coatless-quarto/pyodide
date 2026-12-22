@@ -63,8 +63,11 @@
     sidebar.style.maxHeight = 'calc(0px + 100vh)'
     const content = document.getElementById('quarto-document-content')
     if (content) {
-      // A full-width page would run its text underneath the panel.
-      if (content.classList.contains('column-page')) content.classList.replace('column-page', 'column-page-left')
+      // A full-width page would run its text underneath the panel, and Quarto
+      // folds the margin away as long as anything reaches into it.
+      for (const wide of document.querySelectorAll('main.column-page, #title-block-header .column-page')) {
+        wide.classList.replace('column-page', 'column-page-left')
+      }
       content.before(sidebar)
     } else {
       document.body.appendChild(sidebar)
@@ -202,6 +205,8 @@
         return
       }
 
+      // Dashboards have no margin.
+      if (document.body.classList.contains('quarto-dashboard')) this.placement = 'corner'
       if (this.placement !== 'corner') marginSidebar().appendChild(this.links())
       this.mountFloat()
       // Quarto folds and unfolds entries as the reader scrolls.
