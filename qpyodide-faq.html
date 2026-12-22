@@ -342,6 +342,7 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
   <li><a href="#why-does-the-page-keep-responding-while-python-runs" id="toc-why-does-the-page-keep-responding-while-python-runs" class="nav-link" data-scroll-target="#why-does-the-page-keep-responding-while-python-runs">Why does the page keep responding while Python runs?</a></li>
   <li><a href="#can-python-code-change-the-page" id="toc-can-python-code-change-the-page" class="nav-link" data-scroll-target="#can-python-code-change-the-page">Can Python code change the page?</a></li>
   <li><a href="#what-does-the-stop-button-do" id="toc-what-does-the-stop-button-do" class="nav-link" data-scroll-target="#what-does-the-stop-button-do">What does the Stop button do?</a></li>
+  <li><a href="#is-my-code-still-there-after-a-refresh" id="toc-is-my-code-still-there-after-a-refresh" class="nav-link" data-scroll-target="#is-my-code-still-there-after-a-refresh">Is my code still there after a refresh?</a></li>
   <li><a href="#my-site-sets-a-content-security-policy.-what-does-quarto-pyodide-need" id="toc-my-site-sets-a-content-security-policy.-what-does-quarto-pyodide-need" class="nav-link" data-scroll-target="#my-site-sets-a-content-security-policy.-what-does-quarto-pyodide-need">My site sets a Content-Security-Policy. What does quarto-pyodide need?</a></li>
   </ul></li>
   <li><a href="#sharing-documents" id="toc-sharing-documents" class="nav-link" data-scroll-target="#sharing-documents">Sharing Documents</a>
@@ -471,6 +472,10 @@ Cross-Origin-Embedder-Policy: require-corp</code></pre>
 <p>On such a page Stop interrupts Python as if you pressed Ctrl+C. The cell ends with “Execution interrupted.” and your variables are kept. If Python doesn’t respond, for example because it is waiting for a download, pressing Stop a second time restarts it.</p>
 <p>On any other page Stop has no way to interrupt Python, so it restarts Python instead. Your variables are cleared, the setup cells run again and the cell says so.</p>
 <p>Turn on <a href="./qpyodide-document-options.html#show-header-message"><code>show-header-message</code></a> to see which case applies to a page. Not every host lets you set response headers. <code>require-corp</code> also blocks content from other sites that doesn’t opt in to being embedded, so check the rest of your site still loads after you add them. Pressing Stop on a cell that is only queued removes it from the queue in either case.</p>
+</section>
+<section id="is-my-code-still-there-after-a-refresh" class="level3">
+<h3 class="anchored" data-anchor-id="is-my-code-still-there-after-a-refresh">Is my code still there after a refresh?</h3>
+<p>Yes. Changes you make to a cell are saved in your browser and come back when you return to the page. They stay on that browser and device. Python itself starts fresh, so run your cells again to get the variables back. Press Reset code to return to the author’s version. Authors can turn this off with the <a href="./qpyodide-cell-options.html#save-edits"><code>save-edits</code></a> cell option.</p>
 </section>
 <section id="my-site-sets-a-content-security-policy.-what-does-quarto-pyodide-need" class="level3">
 <h3 class="anchored" data-anchor-id="my-site-sets-a-content-security-policy.-what-does-quarto-pyodide-need">My site sets a Content-Security-Policy. What does quarto-pyodide need?</h3>
