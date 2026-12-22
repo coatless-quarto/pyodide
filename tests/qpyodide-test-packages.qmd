@@ -12,8 +12,8 @@ pyodide:
 This page tests installing packages.
 
 **Look for:** the Python panel shows "Installing packages: cowsay,
-a-package-that-does-not-exist-anywhere" while Python starts, then
-"Ready" and "Couldn't install: a-package-that-does-not-exist-anywhere".
+a-package-that-does-not-exist-anywhere" while Python starts, then a green dot
+and "Couldn't install: a-package-that-does-not-exist-anywhere".
 The package that exists is still installed.
 
 ## A document package

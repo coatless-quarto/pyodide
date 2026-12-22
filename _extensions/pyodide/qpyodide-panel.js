@@ -32,32 +32,24 @@
     return node
   }
 
-  function icon(className) {
-    const node = element('i', className)
-    node.setAttribute('aria-hidden', 'true')
-    return node
-  }
-
-  function button(id, className, iconClass, { text, title, onClick }) {
-    const node = element('button', `qpyodide-button ${className}`)
-    node.id = id
-    node.type = 'button'
-    node.title = title
-    node.append(icon(iconClass))
-    if (text) node.append(element('span', '', text))
-    else node.setAttribute('aria-label', title)
-    node.addEventListener('click', onClick)
-    return node
-  }
-
+  /** An action that looks like the links Quarto puts in the margin. */
   function link(id, iconClass, label, onClick) {
     const anchor = element('a')
     anchor.href = '#'
     anchor.id = id
-    anchor.append(icon(`bi ${iconClass}`), ` ${label}`)
+    anchor.setAttribute('role', 'button')
+    const icon = element('i', `bi ${iconClass}`)
+    icon.setAttribute('aria-hidden', 'true')
+    anchor.append(icon, label)
     anchor.addEventListener('click', (event) => {
       event.preventDefault()
       onClick()
+    })
+    // Buttons answer to the space bar, which scrolls the page from a link.
+    anchor.addEventListener('keydown', (event) => {
+      if (event.key !== ' ') return
+      event.preventDefault()
+      anchor.click()
     })
     return anchor
   }
@@ -89,56 +81,68 @@
       const item = element('li', 'slide-tool-item')
       item.dataset.item = String(next++)
       anchor.prepend(element('kbd', '', ' '))
+      anchor.lastChild.before(' ')
       item.appendChild(anchor)
       list.appendChild(item)
     }
   }
 
-  /** The card with the status and controls. The margin and the corner each have one. */
-  class PanelCard {
+  /**
+   * The controls, and what Python is doing. The margin and the corner each have
+   * them. Quarto's class for lists of links lets the page's theme style them.
+   */
+  class PanelLinks {
     constructor(suffix, actions) {
-      this.root = element('div', 'qpyodide-panel')
+      this.root = element('div', 'quarto-code-links qpyodide-panel')
       this.root.setAttribute('role', 'group')
       this.root.setAttribute('aria-label', 'Python')
 
-      this.status = element('div', 'qpyodide-page-status')
-      this.status.id = `qpyodide-page-status${suffix}`
+      this.heading = element('h2', '', 'Python')
       const mark = element('span', 'qpyodide-mark')
       mark.setAttribute('aria-hidden', 'true')
-      const body = element('div', 'qpyodide-page-body')
+      this.heading.append(mark)
+
+      this.run = link(`qpyodide-run-all${suffix}`, 'bi-play', 'Run all cells', actions.runAll)
+      this.run.title = 'Run every cell in order'
+      this.stop = link(`qpyodide-stop-all${suffix}`, 'bi-stop-fill', 'Stop all cells', actions.stopAll)
+      this.stop.title = 'Stop the running cell and empty the queue'
+      this.stop.hidden = true
+      const history = link(`qpyodide-view-history${suffix}`, 'bi-clock-history', 'View history', actions.viewHistory)
+      history.title = 'View Python history'
+      const restart = link(`qpyodide-restart${suffix}`, 'bi-arrow-clockwise', 'Restart', actions.restart)
+      restart.title = 'Restart Python (clears variables)'
+
+      // Under Run and Stop, so that neither moves when there is news.
+      this.status = element('div', 'qpyodide-page-status')
+      this.status.id = `qpyodide-page-status${suffix}`
       this.headline = element('a', 'qpyodide-page-headline')
+      this.comma = document.createTextNode('')
       this.time = element('span', 'qpyodide-page-time')
       this.detail = element('div', 'qpyodide-page-detail')
-      body.append(this.headline, ' ', this.time, this.detail)
-      this.status.append(mark, body)
+      this.status.append(this.headline, this.comma, this.time, ' ', this.detail)
 
-      const bar = element('div', 'qpyodide-panel-buttons')
-      this.run = button(`qpyodide-run-all${suffix}`, 'qpyodide-button-run', 'fa-solid fa-play', {
-        text: 'Run all', title: 'Run every cell in order', onClick: actions.runAll,
-      })
-      this.stop = button(`qpyodide-stop-all${suffix}`, 'qpyodide-button-stop', 'fa-solid fa-stop', {
-        text: 'Stop all', title: 'Stop the running cell and empty the queue', onClick: actions.stopAll,
-      })
-      this.stop.hidden = true
-      const history = button(`qpyodide-view-history${suffix}`, 'qpyodide-button-history', 'fa-solid fa-clock-rotate-left', {
-        title: 'View Python history', onClick: actions.viewHistory,
-      })
-      const restart = button(`qpyodide-restart${suffix}`, 'qpyodide-button-restart', 'fa-solid fa-arrows-rotate', {
-        title: 'Restart Python', onClick: actions.restart,
-      })
-      restart.title = 'Restart Python (clears variables)'
-      bar.append(this.run, this.stop, history, restart)
-      this.root.append(this.status, bar)
+      const list = element('ul')
+      for (const nodes of [[this.run, this.stop, this.status], [history], [restart]]) {
+        const item = element('li')
+        item.append(...nodes)
+        list.append(item)
+      }
+      this.root.append(this.heading, list)
     }
 
     render({ phase, headline, title = '', cell, time = '', detail = '', busy }) {
+      this.heading.dataset.phase = phase
+      this.heading.title = title
       this.status.dataset.phase = phase
       this.headline.textContent = headline
-      this.headline.title = title
       if (cell) this.headline.href = `#${cell.element.id}`
       else this.headline.removeAttribute('href')
+      this.comma.data = time ? ', ' : ''
       this.time.textContent = time
       this.detail.replaceChildren(detail)
+      // The dot says "Ready" to everyone but a screen reader.
+      this.headline.classList.toggle('qpyodide-visually-hidden', phase === 'ready')
+      this.status.classList.toggle('qpyodide-visually-hidden', phase === 'ready' && !detail)
       // One replaces the other, so the reader's focus moves along with it.
       const [shown, gone] = busy ? [this.stop, this.run] : [this.run, this.stop]
       const hadFocus = document.activeElement === gone
@@ -172,16 +176,16 @@
       return this.views.length > 0
     }
 
-    card(suffix = '') {
-      const card = new PanelCard(suffix, {
+    links(suffix = '') {
+      const links = new PanelLinks(suffix, {
         // A second click of a double click lands here before Stop takes over.
         runAll: () => { if (!this.cells.some((cell) => cell.pending)) this.runAll() },
         stopAll: () => this.stopAll(),
         viewHistory: () => qpyodide.history.openDialog(),
         restart: () => this.engine.restart(),
       })
-      this.views.push(card)
-      return card.root
+      this.views.push(links)
+      return links.root
     }
 
     mount() {
@@ -198,7 +202,7 @@
         return
       }
 
-      if (this.placement !== 'corner') marginSidebar().appendChild(this.card())
+      if (this.placement !== 'corner') marginSidebar().appendChild(this.links())
       this.mountFloat()
       // Quarto folds and unfolds entries as the reader scrolls.
       const contents = document.getElementById('TOC')
@@ -218,16 +222,16 @@
       this.summaryText = element('span', 'qpyodide-float-text')
       this.summaryRest = element('span', 'qpyodide-visually-hidden')
       this.summary.append(mark, this.summaryText, this.summaryRest)
-      const card = this.card('-float')
-      float.append(this.summary, card)
+      const links = this.links('-float')
+      float.append(this.summary, links)
 
       const close = () => {
         float.open = false
         this.summary.focus({ preventScroll: true })
       }
       // Close after a choice, so the page behind it is visible again.
-      card.addEventListener('click', (event) => {
-        if (event.target.closest('a[href], button')) close()
+      links.addEventListener('click', (event) => {
+        if (event.target.closest('a[href]')) close()
       })
       float.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && float.open) close()
@@ -305,7 +309,7 @@
       if (!cell) {
         const waiting = busy ? `${plural(pending.length, 'cell')} waiting` : ''
         if (this.message) return { phase: 'starting', headline: this.message, detail: waiting, busy }
-        return { phase: 'ready', headline: 'Ready', title: `Python ${this.version}`, detail: waiting || this.idleNote(), busy }
+        return { phase: 'ready', headline: 'Ready', title: `Ready, version ${this.version}`, detail: waiting || this.idleNote(), busy }
       }
       const others = pending.length - 1
       const waiting = others ? `${plural(others, 'cell')} waiting` : ''
@@ -324,7 +328,7 @@
       if (this.stoppedAt?.phase !== 'error') {
         return this.failedPackages.length ? `Couldn't install: ${this.failedPackages.join(', ')}` : ''
       }
-      const note = element('span', '', 'Run all stopped at an error in ')
+      const note = element('span', '', 'Stopped at an error in ')
       const anchor = element('a', '', nameOf(this.stoppedAt))
       anchor.href = `#${this.stoppedAt.element.id}`
       note.append(anchor)

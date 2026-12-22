@@ -244,11 +244,11 @@ for second in range(60):
     time.sleep(1)
 ```
 
-What Stop does depends on how the page is served. On a page served with cross-origin isolation headers, it interrupts the cell and keeps your variables. Anywhere else it restarts Python, which clears every variable defined so far. The [FAQ](qpyodide-faq.qmd#what-does-the-stop-button-do) explains how to set that up. The Python panel in the margin has a button that restarts Python at any time.
+What Stop does depends on how the page is served. On a page served with cross-origin isolation headers, it interrupts the cell and keeps your variables. Anywhere else it restarts Python, which clears every variable defined so far. The [FAQ](qpyodide-faq.qmd#what-does-the-stop-button-do) explains how to set that up. "Restart" in the Python panel in the margin restarts Python at any time.
 
 ## Running every cell
 
-"Run all" in the Python panel queues each cell on the page and runs them in order. It ends at the first error. Meanwhile the panel names the running cell and counts the ones waiting, the table of contents marks each section, and "Stop all" takes the button's place. The [`panel`](qpyodide-document-options.qmd#panel) option moves the panel or turns it off.
+"Run all cells" in the Python panel queues each cell on the page and runs them in order. It ends at the first error. Meanwhile the panel names the running cell and counts the ones waiting, the table of contents marks each section, and "Stop all cells" takes the link's place. The [`panel`](qpyodide-document-options.qmd#panel) option moves the panel or turns it off.
 
 ## External Data
 

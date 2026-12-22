@@ -68,16 +68,27 @@ describe('the Python panel', () => {
   const headline = () => text('#qpyodide-page-status .qpyodide-page-headline')
   const detail = () => text('#qpyodide-page-status .qpyodide-page-detail')
 
-  const buttons = (root) => [...$(root).querySelectorAll('button:not([hidden])')].map((button) => button.getAttribute('aria-label') || button.textContent.trim())
+  const actions = (root) => [...$(root).querySelectorAll('a[role="button"]:not([hidden])')].map((action) => action.textContent.trim())
 
-  it('puts a card with the status and controls in a new margin sidebar', () => {
+  it("puts its controls in a new margin sidebar, as one of Quarto's own lists of links", () => {
     load()
     const sidebar = $('#quarto-margin-sidebar')
     expect(sidebar.nextElementSibling.id).toBe('quarto-document-content')
-    const card = sidebar.querySelector('.qpyodide-panel')
-    expect([card.getAttribute('role'), card.getAttribute('aria-label')]).toEqual(['group', 'Python'])
-    expect(buttons('.qpyodide-panel')).toEqual(['Run all', 'View Python history', 'Restart Python'])
+    // The theme styles this class, so the panel matches the rest of the margin.
+    const panel = sidebar.querySelector('.quarto-code-links.qpyodide-panel')
+    expect([panel.getAttribute('role'), panel.getAttribute('aria-label')]).toEqual(['group', 'Python'])
+    expect(text('.qpyodide-panel > h2')).toBe('Python')
+    expect(actions('.qpyodide-panel > ul')).toEqual(['Run all cells', 'View history', 'Restart'])
     expect($('#qpyodide-restart').title).toBe('Restart Python (clears variables)')
+  })
+
+  it('its links answer to the space bar, as buttons do', () => {
+    load()
+    const restart = $('#qpyodide-restart')
+    const press = new ctx.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
+    restart.dispatchEvent(press)
+    expect(engine.restarts).toBe(1)
+    expect(press.defaultPrevented, 'the page would scroll').toBe(true)
   })
 
   it('can sit in the corner at every width instead', () => {
@@ -150,7 +161,7 @@ describe('the Python panel', () => {
   it('has the same controls in a floating button for narrow screens', () => {
     load()
     expect($('details#qpyodide-float').classList.contains('qpyodide-float-always')).toBe(false)
-    expect(buttons('#qpyodide-float')).toEqual(['Run all', 'View Python history', 'Restart Python'])
+    expect(actions('#qpyodide-float')).toEqual(['Run all cells', 'View history', 'Restart'])
     const ids = [...ctx.document.querySelectorAll('[id]')].map((node) => node.id)
     expect(new Set(ids).size).toBe(ids.length)
   })
@@ -159,18 +170,19 @@ describe('the Python panel', () => {
     const panel = load()
     panel.progress('Downloading Python…')
     expect(headline()).toBe('Downloading Python…')
-    expect($('#qpyodide-page-status').dataset.phase).toBe('starting')
+    expect($('.qpyodide-panel > h2').dataset.phase).toBe('starting')
     panel.ready('3.14.2')
     expect(headline()).toBe('Ready')
-    expect($('#qpyodide-page-status').dataset.phase).toBe('ready')
+    expect($('.qpyodide-panel > h2').dataset.phase).toBe('ready')
     // The version is there for whoever looks for it, but takes no room.
-    expect(text('#qpyodide-page-status .qpyodide-page-time')).toBe('')
-    expect($('#qpyodide-page-status .qpyodide-page-headline').title).toBe('Python 3.14.2')
+    expect($('.qpyodide-panel').textContent).not.toContain('3.14')
+    expect($('.qpyodide-panel > h2').title).toBe('Ready, version 3.14.2')
     expect(text('#qpyodide-float summary')).toBe('Python is ready')
     panel.fatal('blocked')
     expect(detail()).toBe('blocked')
     expect(headline()).toBe("Python couldn't start")
-    expect($('#qpyodide-page-status').dataset.phase).toBe('failed')
+    expect($('.qpyodide-panel > h2').dataset.phase).toBe('failed')
+    expect($('.qpyodide-panel > h2').title).toBe('')
   })
 
   it('names packages that could not be installed', () => {
@@ -203,6 +215,7 @@ describe('the Python panel', () => {
     a.set('running', 3)
     expect(headline()).toBe('Running cell 1')
     expect(text('#qpyodide-page-status .qpyodide-page-time')).toBe('3 s')
+    expect(text('#qpyodide-page-status')).toBe('Running cell 1, 3 s 2 cells waiting')
     expect($('#qpyodide-page-status .qpyodide-page-headline').getAttribute('href')).toBe('#qpyodide-interactive-area-1')
     expect(detail()).toBe('2 cells waiting')
     a.end('done')
@@ -237,10 +250,10 @@ describe('the Python panel', () => {
     b.end('error')
     expect(c.phase).toBe('skipped')
     expect(headline()).toBe('Ready')
-    expect(detail()).toBe('Run all stopped at an error in cell 2')
+    expect(detail()).toBe('Stopped at an error in cell 2')
     expect($('#qpyodide-page-status .qpyodide-page-detail a').getAttribute('href')).toBe('#qpyodide-interactive-area-2')
     b.run()
-    expect(detail()).not.toContain('Run all stopped')
+    expect(detail()).not.toContain('Stopped')
   })
 
   it('Run all also ends when the reader stops a running cell, but not a queued one', () => {

@@ -74,5 +74,5 @@ print("queued cell ran")
 
 ## 5. Restart from the panel
 
-**Look for:** the restart button in the Python panel in the right margin.
-Clicking it shows "Restarting Python…" there, then "Ready" again.
+**Look for:** "Restart" in the Python panel in the right margin.
+Clicking it shows "Restarting Python…" there, then the green dot again.
