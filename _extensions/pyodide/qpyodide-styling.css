@@ -167,6 +167,40 @@ body.quarto-dark {
   border: none;
 }
 
+.qpyodide-output-input {
+  /* The same side padding as `pre`, so questions line up with the output. */
+  padding: 0.5rem 0.75rem 0;
+  color: var(--qpyodide-stdout);
+  font-family: var(--bs-font-monospace, monospace);
+  font-size: 0.875em;
+  white-space: pre-wrap;
+  text-align: left;
+}
+
+.qpyodide-output-input form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.qpyodide-output-input input {
+  flex: 1 1 10rem;
+  min-width: 0;
+  padding: 0.125rem 0.375rem;
+  font: inherit;
+  color: inherit;
+  background-color: transparent;
+  border: 1px solid var(--qpyodide-muted);
+  border-radius: 0.25rem;
+}
+
+.qpyodide-output-input input:focus-visible {
+  outline: 2px solid var(--qpyodide-focus);
+  outline-offset: 1px;
+}
+
 .qpyodide-output-stdout,
 .qpyodide-output-text {
   color: var(--qpyodide-stdout);

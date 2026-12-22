@@ -378,4 +378,45 @@ describe('output renderer', () => {
     frames.forEach((fn) => fn())
     expect(c.textContent).toBe('')
   })
+
+  describe('input', () => {
+    const submit = (text) => {
+      c.querySelector('input').value = text
+      c.querySelector('form').dispatchEvent(new ctx.Event('submit', { bubbles: true, cancelable: true }))
+    }
+
+    it('asks after earlier output and keeps the prompt and answer as text', () => {
+      const answers = []
+      r.stream('stdout', 'before\n')
+      r.input('Name <b>? ', (text) => answers.push(text))
+      expect(c.children[0].textContent).toBe('before\n')
+      expect(c.querySelector('label').textContent).toBe('Name <b>? ')
+      submit('Ada <i>')
+      expect(answers).toEqual(['Ada <i>'])
+      expect(c.querySelector('form')).toBe(null)
+      expect(c.querySelector('.qpyodide-output-input').textContent).toBe('Name <b>? Ada <i>')
+      r.stream('stdout', 'after\n')
+      r.flush()
+      expect(c.lastElementChild.textContent).toBe('after\n')
+    })
+
+    it('names the box when there is no prompt', () => {
+      r.input('', () => {})
+      expect(c.querySelector('input').getAttribute('aria-label')).toBe('Input for Python')
+    })
+
+    it('endInput takes away a box nobody answered', () => {
+      r.input('Name? ', () => {})
+      r.endInput()
+      expect(c.querySelector('form')).toBe(null)
+      expect(c.querySelector('.qpyodide-output-input').textContent).toBe('Name? ')
+    })
+
+    it('still asks when output is hidden, then leaves nothing behind', () => {
+      make({ results: 'hide' })
+      r.input('Name? ', () => {})
+      submit('Ada')
+      expect(c.textContent).toBe('')
+    })
+  })
 })

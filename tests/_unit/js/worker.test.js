@@ -86,9 +86,11 @@ describe('worker source', () => {
     let finishCode
     let ran
     let runner
+    let cleared
 
     beforeEach(() => {
       ran = []
+      cleared = 0
       const pyodide = {
         loadPackagesFromImports: (code, options) => {
           packageOptions = options
@@ -103,7 +105,7 @@ describe('worker source', () => {
           },
         },
       }
-      runner = ctx.qpyodideWorker.createRunner({ pyodide, runtime, post: (message) => posts.push(message), buffer: buf })
+      runner = ctx.qpyodideWorker.createRunner({ pyodide, runtime, post: (message) => posts.push(message), buffer: buf, clearInterrupt: () => { cleared += 1 } })
     })
 
     const dones = () => posts.filter((message) => message.type === 'done')
@@ -170,6 +172,39 @@ describe('worker source', () => {
       expect(posts.map((message) => message.type)).toEqual(['done'])
     })
 
+    it('asks the page for input and hands back the answer to that run only', async () => {
+      const finished = runner.run({ runId: 3, code: 'input()' })
+      releasePackages()
+      await turn()
+      buf.write('stdout', 'a')
+      buf.write('stdout', 'b')
+      const answer = runner.ask('Name? ')
+      expect(posts.slice(-2)).toEqual([
+        { type: 'stream', runId: 3, name: 'stdout', text: 'b' },
+        { type: 'input', runId: 3, prompt: 'Name? ' },
+      ])
+      runner.answer(2, 'wrong run')
+      runner.answer(3, 'Ada')
+      expect(await answer).toBe('Ada')
+      finishCode(undefined)
+      await finished
+    })
+
+    // Python is paused, so the interrupt flag alone goes unseen; left set, it
+    // would fire a second time while the first interrupt is being handled.
+    it('cancel while waiting for input clears the interrupt flag and answers with nothing', async () => {
+      const finished = runner.run({ runId: 3, code: 'input()' })
+      releasePackages()
+      await turn()
+      const answer = runner.ask('')
+      runner.cancel(3)
+      expect(await answer).toBe(undefined)
+      expect(cleared).toBe(1)
+      expect(dones()).toEqual([])
+      finishCode(undefined)
+      await finished
+    })
+
     it('cancel for a different run is ignored', async () => {
       const finished = runner.run({ runId: 3, code: 'x = 1' })
       runner.cancel(2)
@@ -187,7 +222,7 @@ describe('worker source', () => {
     const kwargs = ctx.qpyodideWorker.runKwargs({
       label: 'cell-1', warning: true, figWidth: null, figHeight: 4, dpi: null, pixelRatio: 2,
     })
-    expect(Object.keys(kwargs)).toEqual(['label', 'warning', 'fig_width', 'fig_height', 'dpi', 'pixel_ratio'])
+    expect(Object.keys(kwargs)).toEqual(['label', 'warning', 'fig_width', 'fig_height', 'dpi', 'pixel_ratio', 'allow_input'])
     expect(kwargs.fig_width).toBeUndefined()
     expect(kwargs.dpi).toBeUndefined()
     expect(kwargs.fig_height).toBe(4)

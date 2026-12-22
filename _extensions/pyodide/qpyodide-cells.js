@@ -154,19 +154,23 @@
           hooks.onStart?.()
           onStart?.()
         },
+        onInput: (prompt, reply) => hooks.onInput?.(prompt, reply),
         onStream: (name, text) => this.renderer.stream(name, text),
         onDisplay: (data, metadata) => this.renderer.display(data, metadata),
         onDone: (result) => {
           state.done = true
           if (this.pending === state) this.pending = null
           this.renderer.flush()
+          this.renderer.endInput()
           if (result.error) this.renderer.error(result.error)
           if (result.restarted) this.renderer.notice(qpyodide.RESTART_NOTICE)
           hooks.onDone?.(result)
         },
       }
 
-      state.handle = this.engine.run(code, qpyodide.runOptionsFor(this.options), handlers, front ? { front: true } : {})
+      // Only cells that show their output from the start can ask for input.
+      const options = { ...qpyodide.runOptionsFor(this.options), input: Boolean(hooks.onInput) }
+      state.handle = this.engine.run(code, options, handlers, front ? { front: true } : {})
       return state.handle
     }
   }
@@ -281,11 +285,12 @@
       this.ticker = null
     }
 
-    run(code = this.code, { front = false, onStart } = {}) {
+    run(code = this.code, { front = false, onStart, startup = false } = {}) {
       let started = null
       // "Loading pandas…" stays up until the packages have loaded; the
       // running time then takes over.
       let loading = false
+      let waiting = false
       const showElapsed = () => {
         const seconds = Math.floor((Date.now() - started) / 1000)
         if (seconds >= 1) this.setStatus(`Running… ${seconds} s`)
@@ -312,8 +317,22 @@
           started = Date.now()
           this.stopTicker()
           this.ticker = setInterval(() => {
-            if (!loading) showElapsed()
+            if (!loading && !waiting) showElapsed()
           }, 1000)
+        },
+        onInput: (prompt, reply) => {
+          waiting = true
+          this.setStatus('Waiting for input')
+          // Go to the box, unless the reader is busy elsewhere on the page or
+          // did not start this run.
+          const active = document.activeElement
+          const focus = !startup && (!active || active.contains(this.element) || this.element.contains(active))
+          this.renderer.input(prompt, (text) => {
+            waiting = false
+            this.setStatus('')
+            if (started !== null) showElapsed()
+            reply(text)
+          }, { focus })
         },
         onDone: (result) => {
           this.stopTicker()
@@ -352,7 +371,7 @@
 
     runStartup({ front = false, onStart } = {}) {
       if (this.options.autorun !== 'true') return null
-      return this.run(this.code, { front, onStart })
+      return this.run(this.code, { front, onStart, startup: true })
     }
   }
 
