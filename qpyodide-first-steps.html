@@ -162,6 +162,14 @@ body {
   --qpyodide-highlight-line: rgba(255, 213, 79, 0.35);
   --qpyodide-placeholder-bg: rgba(250, 250, 250, 0.65);
   --qpyodide-focus: #0d6efd;
+  --qpyodide-on-focus: #ffffff;
+  --qpyodide-input-bg: rgba(13, 110, 253, 0.06);
+  /* The colours of Monaco's `vs` theme, and `vs-dark` below. */
+  --qpyodide-code-keyword: #0000ff;
+  --qpyodide-code-string: #a31515;
+  --qpyodide-code-comment: #008000;
+  --qpyodide-code-number: #098658;
+  --qpyodide-code-tag: #800000;
 }
 
 body.quarto-dark {
@@ -179,6 +187,13 @@ body.quarto-dark {
   --qpyodide-highlight-line: rgba(255, 213, 79, 0.18);
   --qpyodide-placeholder-bg: rgba(255, 255, 255, 0.04);
   --qpyodide-focus: #6ea8fe;
+  --qpyodide-on-focus: #0b1a33;
+  --qpyodide-input-bg: rgba(110, 168, 254, 0.1);
+  --qpyodide-code-keyword: #569cd6;
+  --qpyodide-code-string: #ce9178;
+  --qpyodide-code-comment: #608b4e;
+  --qpyodide-code-number: #b5cea8;
+  --qpyodide-code-tag: #569cd6;
 }
 
 .monaco-editor pre {
@@ -274,6 +289,10 @@ body.quarto-dark {
   text-overflow: ellipsis;
 }
 
+.qpyodide-cell-status-waiting {
+  color: var(--qpyodide-focus);
+}
+
 .qpyodide-editor {
   border: 1px solid var(--qpyodide-border);
   border-radius: 0 0 0.375rem 0.375rem;
@@ -313,9 +332,10 @@ body.quarto-dark {
   border: none;
 }
 
+/* input(): a panel while Python waits, then one line of output. */
 .qpyodide-output-input {
   /* The same side padding as `pre`, so questions line up with the output. */
-  padding: 0.5rem 0.75rem 0;
+  padding: 0 0.75rem;
   color: var(--qpyodide-stdout);
   font-family: var(--bs-font-monospace, monospace);
   font-size: 0.875em;
@@ -323,28 +343,95 @@ body.quarto-dark {
   text-align: left;
 }
 
+.qpyodide-output-input:first-child:not(:has(form)) {
+  padding-top: 0.5rem;
+}
+
+.qpyodide-output-input:last-child {
+  padding-bottom: 0.5rem;
+}
+
+/* Questions, answers and printed lines read as one block of text. */
+.qpyodide-output pre:has(+ .qpyodide-output-input) {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.qpyodide-output .qpyodide-output-input + pre {
+  padding-top: 0;
+}
+
 .qpyodide-output-input form {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.25rem;
-  margin: 0;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  /* Out to the edges of the cell; the text stays where it was. */
+  margin: 0.375rem -0.75rem 0;
+  padding: 0.5rem calc(0.75rem - 1px);
+  background-color: var(--qpyodide-input-bg);
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.375rem;
+}
+
+.qpyodide-output-input:first-child form {
+  margin-top: 0;
+}
+
+.qpyodide-output-input label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.qpyodide-output-input label:empty {
+  display: none;
+}
+
+/* The box and its button stay together when a long question pushes them to
+   the next line. */
+.qpyodide-output-input-field {
+  display: flex;
+  flex: 1 1 10rem;
+  gap: 0.5rem;
+  min-width: 0;
 }
 
 .qpyodide-output-input input {
-  flex: 1 1 10rem;
-  min-width: 0;
-  padding: 0.125rem 0.375rem;
+  flex: 1 1 auto;
+  width: 0;
+  padding: 0.25rem 0.5rem;
   font: inherit;
   color: inherit;
-  background-color: transparent;
+  background-color: var(--bs-body-bg, transparent);
   border: 1px solid var(--qpyodide-muted);
   border-radius: 0.25rem;
 }
 
+.qpyodide-output-input button {
+  flex: none;
+  padding: 0.25rem 0.75rem;
+  font-family: var(--bs-body-font-family, sans-serif);
+  font-size: inherit;
+  color: var(--qpyodide-on-focus);
+  background-color: var(--qpyodide-focus);
+  border: 1px solid var(--qpyodide-focus);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
 .qpyodide-output-input input:focus-visible {
   outline: 2px solid var(--qpyodide-focus);
-  outline-offset: 1px;
+  outline-offset: -1px;
+}
+
+.qpyodide-output-input button:focus-visible {
+  outline: 2px solid var(--qpyodide-focus);
+  outline-offset: 2px;
+}
+
+.qpyodide-output-input-answer {
+  color: var(--qpyodide-focus);
+  font-weight: 600;
 }
 
 .qpyodide-output-stdout,
@@ -488,7 +575,14 @@ body.quarto-dark {
   background-color: var(--bs-body-bg, #ffffff);
   border: 1px solid var(--qpyodide-border);
   border-radius: 0.5rem;
-  padding: 1.25rem;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* The runs scroll between a fixed title and fixed buttons. */
+.qpyodide-dialog[open] {
+  display: flex;
+  flex-direction: column;
 }
 
 .qpyodide-dialog::backdrop {
@@ -496,21 +590,99 @@ body.quarto-dark {
 }
 
 .qpyodide-dialog h2 {
-  margin-top: 0;
-  font-size: 1.3rem;
-}
-
-.qpyodide-history-code {
-  max-height: 55vh;
-  overflow: auto;
-  white-space: pre;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  font-size: 1.2rem;
+  border-bottom: 1px solid var(--qpyodide-border);
 }
 
 .qpyodide-dialog-actions {
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
-  margin-top: 1rem;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-history-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  padding: 1rem 1.25rem;
+  overflow-y: auto;
+}
+
+.qpyodide-history-list:focus-visible {
+  outline: 2px solid var(--qpyodide-focus);
+  outline-offset: -2px;
+}
+
+.qpyodide-history-list > p {
+  margin: 0;
+  color: var(--qpyodide-muted);
+}
+
+.qpyodide-history-run {
+  flex: none;
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.375rem;
+  overflow: hidden;
+}
+
+.qpyodide-history-run header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.85rem;
+  background-color: var(--qpyodide-toolbar-bg);
+  border-bottom: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-history-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.qpyodide-history-run time {
+  flex: none;
+  color: var(--qpyodide-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.qpyodide-history-run pre {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  overflow-x: auto;
+  color: var(--qpyodide-stdout);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre;
+  background: transparent;
+  border: none;
+}
+
+.qpyodide-code-keyword {
+  color: var(--qpyodide-code-keyword);
+}
+
+.qpyodide-code-string {
+  color: var(--qpyodide-code-string);
+}
+
+.qpyodide-code-comment {
+  color: var(--qpyodide-code-comment);
+}
+
+.qpyodide-code-number {
+  color: var(--qpyodide-code-number);
+}
+
+.qpyodide-code-tag {
+  color: var(--qpyodide-code-tag);
 }
 
 /* ---------------------------------------------------------------- revealjs */
@@ -1206,7 +1378,8 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
 
     /**
      * Show `prompt` with a text box. Enter calls `onAnswer` with the text and
-     * leaves prompt and answer in the output, as a terminal does.
+     * leaves prompt and answer in the output, as a terminal does. Returns the
+     * element that asks.
      */
     input(prompt, onAnswer, { focus = false } = {}) {
       this.flush()
@@ -1225,7 +1398,13 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
       if (!prompt.trim()) box.setAttribute('aria-label', 'Input for Python')
       label.htmlFor = box.id
       label.textContent = prompt
-      form.append(label, box)
+      const button = document.createElement('button')
+      button.type = 'submit'
+      button.textContent = 'Enter'
+      const field = document.createElement('div')
+      field.className = 'qpyodide-output-input-field'
+      field.append(box, button)
+      form.append(label, field)
       form.addEventListener('submit', (event) => {
         event.preventDefault()
         const text = box.value
@@ -1235,6 +1414,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
       line.appendChild(form)
       this.inputLine = { line, prompt }
       if (focus) box.focus({ preventScroll: true })
+      return line
     }
 
     /** Replace the text box, if there is one, with what was asked and answered. */
@@ -1243,7 +1423,12 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
       const { line, prompt } = this.inputLine
       this.inputLine = null
       if (this.hidden) line.remove()
-      else line.textContent = prompt + text
+      else {
+        const answer = document.createElement('span')
+        answer.className = 'qpyodide-output-input-answer'
+        answer.textContent = text
+        line.replaceChildren(prompt, answer)
+      }
     }
 
     error(error) {
@@ -1662,11 +1847,65 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
     sidebar.style.maxHeight = 'calc(0px + 100vh)'
     const content = document.getElementById('quarto-document-content')
     if (content) {
+      // A full-width page would run its text underneath the links.
+      if (content.classList.contains('column-page')) content.classList.replace('column-page', 'column-page-left')
       content.before(sidebar)
     } else {
       document.body.appendChild(sidebar)
     }
     return sidebar
+  }
+
+  // Monaco token types that get a colour, named after their first part.
+  const COLOURED = new Set(['keyword', 'string', 'comment', 'number', 'tag'])
+
+  /**
+   * Colour the code in `pre` as the cell editors do. Only wraps the text in
+   * spans, so it still copies exactly. Without Monaco the code stays plain.
+   */
+  async function colourCode(pre, code) {
+    try {
+      const { editor } = await qpyodide.loadMonaco()
+      // `tokenize` needs the Python grammar, which `colorize` waits for.
+      await editor.colorize('', 'python', {})
+      const lines = code.split('\n')
+      const parts = editor.tokenize(code, 'python').flatMap((tokens, n) => {
+        const line = lines[n]
+        const spans = tokens.map(({ offset, type }, i) => {
+          const text = line.slice(offset, tokens[i + 1]?.offset)
+          const kind = type.split('.')[0]
+          if (!COLOURED.has(kind)) return text
+          const span = document.createElement('span')
+          span.className = `qpyodide-code-${kind}`
+          span.textContent = text
+          return span
+        })
+        return n ? ['\n', ...spans] : spans
+      })
+      pre.replaceChildren(...parts)
+    } catch {
+      pre.textContent = code
+    }
+  }
+
+  /** One run in the dialog: the cell and time above its code. */
+  function runElement({ label, code, date }) {
+    const run = document.createElement('section')
+    run.className = 'qpyodide-history-run'
+    const header = document.createElement('header')
+    const name = document.createElement('span')
+    name.className = 'qpyodide-history-label'
+    name.textContent = label
+    const time = document.createElement('time')
+    time.dateTime = date.toISOString()
+    time.title = date.toLocaleString()
+    time.textContent = date.toLocaleTimeString()
+    header.append(name, time)
+    const pre = document.createElement('pre')
+    pre.textContent = code
+    colourCode(pre, code)
+    run.append(header, pre)
+    return run
   }
 
   function addToRevealMenu(links) {
@@ -1690,11 +1929,13 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
     entries: [],
 
     log(label, code, date = new Date()) {
-      history.entries.push(`# Ran ${label} at ${date.toLocaleString()}\n${code}`)
+      history.entries.push({ label, code, date })
     },
 
     format() {
-      return history.entries.join('\n\n')
+      return history.entries
+        .map(({ label, code, date }) => `# Ran ${label} at ${date.toLocaleString()}\n${code}`)
+        .join('\n\n')
     },
 
     fileName(title, date) {
@@ -1727,18 +1968,21 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
       const heading = document.createElement('h2')
       heading.id = 'qpyodide-history-dialog-title'
       heading.textContent = 'Python history'
-      dialog.appendChild(heading)
 
+      const list = document.createElement('div')
+      list.className = 'qpyodide-history-list'
+      list.append(...history.entries.map(runElement))
       if (history.entries.length) {
-        const pre = document.createElement('pre')
-        pre.className = 'qpyodide-history-code'
-        pre.textContent = history.format()
-        dialog.appendChild(pre)
+        // Lets keyboard users scroll it.
+        list.tabIndex = 0
+        list.setAttribute('role', 'region')
+        list.setAttribute('aria-labelledby', heading.id)
       } else {
         const empty = document.createElement('p')
         empty.textContent = 'No code has been run yet.'
-        dialog.appendChild(empty)
+        list.append(empty)
       }
+      dialog.append(heading, list)
 
       const actions = document.createElement('div')
       actions.className = 'qpyodide-dialog-actions'
@@ -1746,11 +1990,14 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
       download.type = 'button'
       download.className = 'btn btn-primary'
       download.textContent = 'Download .py'
+      download.disabled = !history.entries.length
       download.addEventListener('click', () => history.download())
       const close = document.createElement('button')
       close.type = 'button'
       close.className = 'btn btn-secondary'
       close.textContent = 'Close'
+      // Otherwise the list, which comes first, opens with a focus ring.
+      close.autofocus = true
       close.addEventListener('click', () => {
         if (typeof dialog.close === 'function') dialog.close()
         else dialog.removeAttribute('open')
@@ -1760,6 +2007,8 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
 
       if (typeof dialog.showModal === 'function') dialog.showModal()
       else dialog.setAttribute('open', '')
+      // The latest run is what people usually come for.
+      list.scrollTop = list.scrollHeight
       return dialog
     },
 
@@ -2078,8 +2327,14 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
       return this.editor ? this.editor.getValue() : this.initialCode
     }
 
-    setStatus(text) {
+    setStatus(text, { waiting = false } = {}) {
       this.status.textContent = text
+      this.status.classList.toggle('qpyodide-cell-status-waiting', waiting)
+    }
+
+    onScreen() {
+      const { top, bottom } = this.element.getBoundingClientRect()
+      return bottom > 0 && top < window.innerHeight
     }
 
     stopTicker() {
@@ -2124,17 +2379,20 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
         },
         onInput: (prompt, reply) => {
           waiting = true
-          this.setStatus('Waiting for input')
+          this.setStatus('Waiting for input', { waiting: true })
           // Go to the box, unless the reader is busy elsewhere on the page or
           // did not start this run.
           const active = document.activeElement
           const focus = !startup && (!active || active.contains(this.element) || this.element.contains(active))
-          this.renderer.input(prompt, (text) => {
+          const line = this.renderer.input(prompt, (text) => {
             waiting = false
             this.setStatus('')
             if (started !== null) showElapsed()
             reply(text)
           }, { focus })
+          // The question can be below the fold, under a long cell. Slides stay
+          // put: scrolling inside one shifts the whole deck.
+          if (focus && this.onScreen() && !this.element.closest('.reveal')) line.scrollIntoView?.({ block: 'nearest' })
         },
         onDone: (result) => {
           this.stopTicker()
@@ -2423,6 +2681,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
+<script>document.body.classList.remove("fullcontent")</script>
 <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.58.0/min/vs/loader.js"></script>
 <script id="qpyodide-monaco-editor-init">
   // Point Monaco's AMD loader at the same release. A classic script, so the
