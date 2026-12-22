@@ -325,8 +325,8 @@
       // A restart clears the variables those runs left behind.
       this.engine.on('restarting', () => this.showNumber(null))
 
-      left.append(this.runButton, this.runNumber)
-      right.append(this.status, this.resetButton, this.copyButton)
+      left.append(this.runButton, this.runNumber, this.status)
+      right.append(this.resetButton, this.copyButton)
       toolbar.append(left, right)
 
       this.editorArea = element('div', { id: `qpyodide-editor-${id}`, className: 'qpyodide-editor' })

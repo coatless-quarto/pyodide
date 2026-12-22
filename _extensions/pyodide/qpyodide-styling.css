@@ -173,7 +173,7 @@ body:is(.quarto-dark, .qpyodide-dark) {
 .qpyodide-cell-status {
   color: var(--qpyodide-muted);
   font-size: 0.85rem;
-  margin-right: 0.25rem;
+  margin-left: 0.35rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
