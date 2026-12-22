@@ -124,6 +124,14 @@ test.describe('plain page', () => {
     await page.keyboard.press('Enter')
     await expect(cellStatus(page, INPUT)).toHaveText(/^Done/)
     await expect(cellOutput(page, INPUT)).toHaveText('Name? AdaAge? 36Ada is 36\n')
+    // The questions line up with what the cell printed.
+    const leftEdges = await cellOutput(page, INPUT).evaluate((output) =>
+      [...output.children].map((line) => {
+        const text = document.createRange()
+        text.selectNodeContents(line)
+        return Math.round(text.getBoundingClientRect().left)
+      }))
+    expect(new Set(leftEdges).size, `left edges: ${leftEdges}`).toBe(1)
     await expect(cellOutput(page, PLAIN)).toHaveText('2')
   })
 

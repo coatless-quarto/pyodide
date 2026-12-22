@@ -168,6 +168,8 @@ body.quarto-dark {
 }
 
 .qpyodide-output-input {
+  /* The same side padding as `pre`, so questions line up with the output. */
+  padding: 0.5rem 0.75rem 0;
   color: var(--qpyodide-stdout);
   font-family: var(--bs-font-monospace, monospace);
   font-size: 0.875em;
