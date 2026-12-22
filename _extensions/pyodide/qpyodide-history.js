@@ -50,6 +50,58 @@
     return sidebar
   }
 
+  // Monaco token types that get a colour, named after their first part.
+  const COLOURED = new Set(['keyword', 'string', 'comment', 'number', 'tag'])
+
+  /**
+   * Colour the code in `pre` as the cell editors do. Only wraps the text in
+   * spans, so it still copies exactly. Without Monaco the code stays plain.
+   */
+  async function colourCode(pre, code) {
+    try {
+      const { editor } = await qpyodide.loadMonaco()
+      // `tokenize` needs the Python grammar, which `colorize` waits for.
+      await editor.colorize('', 'python', {})
+      const lines = code.split('\n')
+      const parts = editor.tokenize(code, 'python').flatMap((tokens, n) => {
+        const line = lines[n]
+        const spans = tokens.map(({ offset, type }, i) => {
+          const text = line.slice(offset, tokens[i + 1]?.offset)
+          const kind = type.split('.')[0]
+          if (!COLOURED.has(kind)) return text
+          const span = document.createElement('span')
+          span.className = `qpyodide-code-${kind}`
+          span.textContent = text
+          return span
+        })
+        return n ? ['\n', ...spans] : spans
+      })
+      pre.replaceChildren(...parts)
+    } catch {
+      pre.textContent = code
+    }
+  }
+
+  /** One run in the dialog: the cell and time above its code. */
+  function runElement({ label, code, date }) {
+    const run = document.createElement('section')
+    run.className = 'qpyodide-history-run'
+    const header = document.createElement('header')
+    const name = document.createElement('span')
+    name.className = 'qpyodide-history-label'
+    name.textContent = label
+    const time = document.createElement('time')
+    time.dateTime = date.toISOString()
+    time.title = date.toLocaleString()
+    time.textContent = date.toLocaleTimeString()
+    header.append(name, time)
+    const pre = document.createElement('pre')
+    pre.textContent = code
+    colourCode(pre, code)
+    run.append(header, pre)
+    return run
+  }
+
   function addToRevealMenu(links) {
     const list = document.querySelector('div[data-panel="Custom0"] > ul.slide-menu-items')
     if (!list) return
@@ -71,11 +123,13 @@
     entries: [],
 
     log(label, code, date = new Date()) {
-      history.entries.push(`# Ran ${label} at ${date.toLocaleString()}\n${code}`)
+      history.entries.push({ label, code, date })
     },
 
     format() {
-      return history.entries.join('\n\n')
+      return history.entries
+        .map(({ label, code, date }) => `# Ran ${label} at ${date.toLocaleString()}\n${code}`)
+        .join('\n\n')
     },
 
     fileName(title, date) {
@@ -108,18 +162,21 @@
       const heading = document.createElement('h2')
       heading.id = 'qpyodide-history-dialog-title'
       heading.textContent = 'Python history'
-      dialog.appendChild(heading)
 
+      const list = document.createElement('div')
+      list.className = 'qpyodide-history-list'
+      list.append(...history.entries.map(runElement))
       if (history.entries.length) {
-        const pre = document.createElement('pre')
-        pre.className = 'qpyodide-history-code'
-        pre.textContent = history.format()
-        dialog.appendChild(pre)
+        // Lets keyboard users scroll it.
+        list.tabIndex = 0
+        list.setAttribute('role', 'region')
+        list.setAttribute('aria-labelledby', heading.id)
       } else {
         const empty = document.createElement('p')
         empty.textContent = 'No code has been run yet.'
-        dialog.appendChild(empty)
+        list.append(empty)
       }
+      dialog.append(heading, list)
 
       const actions = document.createElement('div')
       actions.className = 'qpyodide-dialog-actions'
@@ -127,11 +184,14 @@
       download.type = 'button'
       download.className = 'btn btn-primary'
       download.textContent = 'Download .py'
+      download.disabled = !history.entries.length
       download.addEventListener('click', () => history.download())
       const close = document.createElement('button')
       close.type = 'button'
       close.className = 'btn btn-secondary'
       close.textContent = 'Close'
+      // Otherwise the list, which comes first, opens with a focus ring.
+      close.autofocus = true
       close.addEventListener('click', () => {
         if (typeof dialog.close === 'function') dialog.close()
         else dialog.removeAttribute('open')
@@ -141,6 +201,8 @@
 
       if (typeof dialog.showModal === 'function') dialog.showModal()
       else dialog.setAttribute('open', '')
+      // The latest run is what people usually come for.
+      list.scrollTop = list.scrollHeight
       return dialog
     },
 

@@ -199,8 +199,12 @@ test.describe('plain page', () => {
     await page.locator('#qpyodide-history-link').click()
     const dialog = page.locator('#qpyodide-history-dialog')
     await expect(dialog).toBeVisible()
-    await expect(dialog.locator('pre')).toContainText('# Ran unnamed-chunk-8 at')
-    await expect(dialog.locator('pre')).toContainText('1 + 1')
+    // The setup cell ran when Python started.
+    await expect(dialog.locator('.qpyodide-history-label')).toHaveText(['unnamed-chunk-1', 'unnamed-chunk-8'])
+    const latest = dialog.locator('.qpyodide-history-run').last()
+    await expect(latest.locator('pre')).toHaveText('1 + 1')
+    // Coloured by the same tokenizer as the editors.
+    await expect(latest.locator('.qpyodide-code-number')).toHaveText(['1', '1'])
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       dialog.getByRole('button', { name: 'Download .py' }).click(),

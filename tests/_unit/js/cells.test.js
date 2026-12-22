@@ -264,7 +264,7 @@ describe('cells', () => {
     expect(q.history.entries).toHaveLength(0)
     engine.calls[0].handlers.onStart()
     expect(q.history.entries).toHaveLength(1)
-    expect(q.history.entries[0]).toMatch(/^# Ran demo at .*\n1 \+ 1$/)
+    expect(q.history.entries[0]).toMatchObject({ label: 'demo', code: '1 + 1' })
   })
 
   it('renders stream and display output and an error', async () => {
