@@ -13,7 +13,7 @@ format:
 [quarto]: https://quarto.org/
 
 
-# 0.0.1.dev-3: ??? (??-??-????)
+# 0.1.0: Off the Main Thread (12-21-2026)
 
 ## Breaking changes
 
@@ -35,6 +35,7 @@ format:
 - Tracebacks are trimmed to the frames from your own cell and name the cell's label.
 - Packages imported for the first time show "Loading numpy…" (or similar) as the cell's status until they have loaded.
 - Printed text appears while a cell runs, including a partial line from `print("Working...", end="")`.
+- Edits to a cell's code are saved in the reader's browser and come back after a refresh. Reset code brings back the original. Set the new `save-edits` cell option to `false` to turn this off. ([#21](https://github.com/coatless-quarto/pyodide/issues/21))
 - `input()` explains that cells can't read from the keyboard instead of hanging.
 - Long output stops at 5,000 lines with a note saying how many more lines there were. A long plain-text value is cut the same way, and a cell shows at most 1,000 `display()` outputs.
 - New `version` document option to pick the Pyodide release. Quarto warns when the release, from `version` or named in `base-url`, is older than 0.27.
