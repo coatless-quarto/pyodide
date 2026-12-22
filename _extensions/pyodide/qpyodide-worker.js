@@ -118,8 +118,9 @@ const INTERRUPTED = { name: 'KeyboardInterrupt', message: 'Execution interrupted
  * interrupt flag, which stops Python code. While Pyodide is still loading the
  * packages a cell imports, its loader catches that KeyboardInterrupt and
  * carries on, so Stop also sends `cancel`: during that phase the run reports
- * itself interrupted at once and its code never runs. Python paused in
- * input() does not see the flag either; `cancel` ends the wait.
+ * itself interrupted at once and its code never runs. Python that is paused,
+ * in input(), time.sleep() or await, does not see the flag either; `cancel`
+ * ends the wait.
  */
 function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {} }) {
   let current = null
@@ -127,7 +128,7 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
   return {
     async run(message) {
       const { runId, code } = message
-      const state = { runId, loading: true, cancelled: false, answer: null }
+      const state = { runId, loading: true, running: false, cancelled: false, answer: null }
       current = state
       // Post anything a cancelled run left behind under its own id, which the
       // page ignores, rather than as this run's output.
@@ -150,12 +151,14 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
         state.loading = false
         if (state.cancelled) return
         if (announced) post({ type: 'loaded', runId })
+        state.running = true
         const result = await runtime.run.callKwargs(code, runKwargs(message))
         if (typeof result === 'string') error = JSON.parse(result)
       } catch (caught) {
         if (state.cancelled) return
         error = { name: 'Error', message: errorMessage(caught), traceback: '', interrupted: false }
       }
+      state.running = false
       buffer.flush()
       post({ type: 'done', runId, error })
     },
@@ -169,6 +172,13 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
         clearInterrupt()
         state.answer(undefined)
         state.answer = null
+        return
+      }
+      if (state.running) {
+        // This message only gets here while Python is paused. If the flag were
+        // still set, it would go off in the event loop's code.
+        clearInterrupt()
+        runtime.interrupt()
         return
       }
       if (!state.loading) return

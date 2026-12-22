@@ -13,6 +13,8 @@ const FLOOD = 7
 const PLAIN = 8
 const IMPORT_PACKAGE = 9
 const INPUT = 10
+const SLEEP = 11
+const AWAIT = 12
 
 const editorOf = (page, id) => page.locator(`#qpyodide-editor-${id} .monaco-editor`)
 
@@ -350,6 +352,23 @@ test.describe('cross-origin isolated page', () => {
     await expect(cellStatus(page, LOOP)).toHaveText('Stopped')
     await expect(cellOutput(page, LOOP).locator('.qpyodide-output-error')).toHaveText('Execution interrupted.')
     await expect(cellOutput(page, LOOP).locator('.qpyodide-output-notice')).toHaveCount(0)
+    await runCell(page, X_PLUS_1)
+    await expect(cellOutput(page, X_PLUS_1)).toHaveText('42')
+  })
+
+  // Python is paused then, and an interrupt that arrives meanwhile goes off in
+  // the event loop's code instead of the cell's.
+  test('Stop on an isolated page interrupts a cell that is sleeping or awaiting', { tag: '@firefox' }, async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await runCell(page, SET_X)
+    for (const cell of [SLEEP, AWAIT]) {
+      await page.locator(`#qpyodide-button-run-${cell}`).click()
+      await expect(cellOutput(page, cell)).toContainText('tick')
+      await page.locator(`#qpyodide-button-stop-${cell}`).click()
+      await expect(cellStatus(page, cell)).toHaveText('Stopped', { timeout: 5000 })
+      await expect(cellOutput(page, cell).locator('.qpyodide-output-error')).toHaveText('Execution interrupted.')
+    }
     await runCell(page, X_PLUS_1)
     await expect(cellOutput(page, X_PLUS_1)).toHaveText('42')
   })

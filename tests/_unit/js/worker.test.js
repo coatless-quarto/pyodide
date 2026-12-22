@@ -87,10 +87,12 @@ describe('worker source', () => {
     let ran
     let runner
     let cleared
+    let interrupts
 
     beforeEach(() => {
       ran = []
       cleared = 0
+      interrupts = []
       const pyodide = {
         loadPackagesFromImports: (code, options) => {
           packageOptions = options
@@ -104,6 +106,7 @@ describe('worker source', () => {
             return new Promise((resolve) => { finishCode = resolve })
           },
         },
+        interrupt: () => interrupts.push(cleared),
       }
       runner = ctx.qpyodideWorker.createRunner({ pyodide, runtime, post: (message) => posts.push(message), buffer: buf, clearInterrupt: () => { cleared += 1 } })
     })
@@ -140,12 +143,15 @@ describe('worker source', () => {
       expect(streams.map((message) => message.runId)).toEqual([3, 3])
     })
 
-    it('cancel is ignored once the code runs: the interrupt flag stops Python there', async () => {
+    // The worker only reads messages while Python is paused, as in time.sleep()
+    // or await. The flag would then go off outside the cell, so it goes first.
+    it('cancel while the code is paused clears the interrupt flag and interrupts the cell', async () => {
       const finished = runner.run({ runId: 3, code: 'x = 1' })
       releasePackages()
       await turn()
       expect(ran).toEqual(['x = 1'])
       runner.cancel(3)
+      expect(interrupts, 'called once, after the flag was cleared').toEqual([1])
       expect(dones()).toEqual([])
       finishCode(undefined)
       await finished
@@ -221,6 +227,17 @@ describe('worker source', () => {
       expect(dones()).toEqual([])
       finishCode(undefined)
       await finished
+    })
+
+    it('a cancel that arrives after the code ended interrupts nothing', async () => {
+      const finished = runner.run({ runId: 3, code: 'x = 1' })
+      releasePackages()
+      await turn()
+      finishCode(undefined)
+      await finished
+      runner.cancel(3)
+      expect(interrupts).toEqual([])
+      expect(dones()).toHaveLength(1)
     })
 
     it('cancel for a different run is ignored', async () => {
