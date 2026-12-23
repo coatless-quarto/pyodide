@@ -1598,19 +1598,30 @@ body:is(.quarto-dark, .qpyodide-dark),
   display: none;
 }
 
-/* What Python is doing while it starts, on every slide. It keeps its size, like
-   the footer, and stays clear of the slide number and the logo below it. */
-.qpyodide-toast {
+/* The corner for what Python is doing while it starts, on every slide. It keeps
+   its size, like the footer, and stays clear of the slide number and the logo
+   below it. quarto-webr has the same rules, as either can come first. */
+.quarto-startup-messages {
   position: fixed;
   right: 1rem;
   bottom: 3rem;
   z-index: 20;
   display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  box-sizing: border-box;
+  flex-direction: column;
+  gap: 0.6rem;
   /* Always as wide, so it stays put when the words change. */
   width: min(20rem, calc(100vw - 2rem));
+}
+
+/* These arrows take up the same corner. */
+.reveal:has(> .controls[data-controls-layout="bottom-right"]) .quarto-startup-messages {
+  bottom: 8.5rem;
+}
+
+.qpyodide-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
   padding: 0.75rem 0.6rem 0.8rem 1rem;
   color: var(--qpyodide-text);
   font-size: 1rem;
@@ -1620,18 +1631,13 @@ body:is(.quarto-dark, .qpyodide-dark),
   border: 1px solid var(--qpyodide-border);
   border-radius: 0.6rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.14);
-  transition: opacity 0.25s, transform 0.25s, visibility 0.25s;
+  transition: opacity 0.25s, transform 0.25s, display 0.25s allow-discrete;
 }
 
 .qpyodide-toast[hidden] {
-  visibility: hidden;
+  display: none;
   opacity: 0;
   transform: translateY(0.5rem);
-}
-
-/* These arrows take up the same corner. */
-.reveal:has(> .controls[data-controls-layout="bottom-right"]) .qpyodide-toast {
-  bottom: 8.5rem;
 }
 
 .qpyodide-toast > div {
@@ -3043,6 +3049,17 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import numpy as np\n\n# Data for 
     return node
   }
 
+  /** The messages in the corner of the deck. quarto-webr adds its own to them. */
+  function corner(deck) {
+    let messages = deck.querySelector(':scope > .quarto-startup-messages')
+    if (!messages) {
+      messages = document.createElement('div')
+      messages.className = 'quarto-startup-messages'
+      deck.append(messages)
+    }
+    return messages
+  }
+
   class Toast {
     constructor(deck, lines) {
       this.timer = null
@@ -3068,7 +3085,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import numpy as np\n\n# Data for 
       })
 
       this.root.append(this.body, closer)
-      deck.append(this.root)
+      corner(deck).append(this.root)
     }
 
     addHint() {
