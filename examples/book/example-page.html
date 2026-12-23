@@ -1237,6 +1237,19 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-color: var(--qpyodide-focus);
 }
 
+/* A shape of its own, as not everyone can tell the colors apart. */
+.qpyodide-toc-mark[data-phase="wrong"] {
+  width: 7px;
+  height: 7px;
+  margin-right: 2px;
+  margin-left: 7px;
+  vertical-align: 1px;
+  background-color: var(--qpyodide-caution);
+  border-color: var(--qpyodide-caution);
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+
 [data-phase="failed"] > .qpyodide-mark,
 .qpyodide-toc-mark[data-phase="error"] {
   background-color: var(--qpyodide-stop);
@@ -3253,6 +3266,22 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import numpy as np\n\n# Data for 
     running: 'Running',
     queued: 'Queued',
     error: 'Error',
+    wrong: 'Not correct yet',
+  }
+
+  /** What a cell adds to the mark of its section. */
+  function markOf(cell) {
+    if (cell.phase === 'installing') return 'running'
+    if (cell.phase !== 'done' || !cell.checkButton) return cell.phase
+    // That the code of an exercise ran says nothing about the answer.
+    if (!cell.verdict) return 'unchecked'
+    return cell.verdict.correct === false ? 'wrong' : 'done'
+  }
+
+  /** Why a section's mark is still a ring. */
+  function whyUnfinished(marks) {
+    if (marks.every((mark) => mark === 'idle')) return 'Not run yet'
+    return marks.every((mark) => mark === 'unchecked' || mark === 'done') ? 'Not checked yet' : 'Not finished'
   }
 
   const nameOf = (cell) => qpyodide.cellName(cell.label)
@@ -3678,7 +3707,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import numpy as np\n\n# Data for 
       const phases = new Map()
       for (const cell of this.cells) {
         const entry = this.entryFor(cell)
-        if (entry) phases.set(entry, [...(phases.get(entry) || []), cell.phase === 'installing' ? 'running' : cell.phase])
+        if (entry) phases.set(entry, [...(phases.get(entry) || []), markOf(cell)])
       }
       for (const [entry, mark] of this.marks) {
         if (phases.has(entry)) continue
@@ -3689,7 +3718,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import numpy as np\n\n# Data for 
         const active = Object.keys(MARKS).find((name) => list.includes(name))
         const finished = list.every((each) => each === 'done')
         const phase = active ?? (finished ? 'done' : 'idle')
-        const title = MARKS[active] ?? (finished ? 'Done' : list.every((each) => each === 'idle') ? 'Not run yet' : 'Not finished')
+        const title = MARKS[active] ?? (finished ? 'Done' : whyUnfinished(list))
         let mark = this.marks.get(entry)
         if (!mark) {
           mark = element('span', 'qpyodide-toc-mark')
@@ -3916,6 +3945,8 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import numpy as np\n\n# Data for 
       this.checks = checks
       // Wrong answers that have a message of their own.
       this.mistakes = mistakes
+      // What the last run found out about the answer, if it was a check.
+      this.verdict = null
       this.options = options
       this.engine = engine
       this.pending = null
@@ -4242,7 +4273,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import numpy as np\n\n# Data for 
         },
         onStart: () => {
           this.stopping = false
-          this.showVerdict?.(null)
+          this.setVerdict(null)
           this.showNumber(++this.engine.runCount)
           this.ranMs = 0
           this.showRunning()
@@ -4263,7 +4294,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import numpy as np\n\n# Data for 
           this.setActivity('Stopping,', 'or press Stop again to restart Python')
           this.stopButton.title = this.stopTitle
         },
-        onVerdict: (verdict) => this.showVerdict?.(verdict),
+        onVerdict: (verdict) => this.setVerdict(verdict),
         onInput: (prompt, reply) => {
           this.pauseClock()
           this.setActivity('Waiting for your answer')
@@ -4292,6 +4323,11 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import numpy as np\n\n# Data for 
           onDone?.(result)
         },
       }, { front, onStart, check })
+    }
+
+    setVerdict(verdict) {
+      this.verdict = verdict
+      this.showVerdict?.(verdict)
     }
 
     showResult(result) {
