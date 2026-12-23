@@ -238,6 +238,17 @@ function coreFiles(indexURL, version) {
 // The number Pyodide's interrupt flag has to hold for a KeyboardInterrupt.
 const SIGINT = 2
 
+/**
+ * The page's interrupt flag, for Pyodide. Pyodide reads it and then sets it to
+ * 0, which loses a Stop that comes in between. Here, reading does both at once.
+ */
+const interruptFlag = (view) => ({
+  get 0() {
+    return Atomics.exchange(view, 0, 0)
+  },
+  set 0(value) {},
+})
+
 const INTERRUPTED = { name: 'KeyboardInterrupt', message: 'Execution interrupted.', traceback: '', interrupted: true }
 
 /**
@@ -347,7 +358,7 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
   }
 }
 
-self.qpyodideWorker = { StreamBuffer, runKwargs, wantedPackages, createRescuer, coreFiles, createRunner }
+self.qpyodideWorker = { StreamBuffer, interruptFlag, runKwargs, wantedPackages, createRescuer, coreFiles, createRunner }
 
 const post = (message) => postMessage(message)
 const buffer = new StreamBuffer(post)
@@ -430,7 +441,7 @@ async function init(message) {
     pyodide.setStdin({ error: true })
     if (interruptBuffer) {
       interruptView = new Int32Array(interruptBuffer)
-      pyodide.setInterruptBuffer(interruptView)
+      pyodide.setInterruptBuffer(interruptFlag(interruptView))
     }
 
     post({ type: 'status', message: 'Starting Python…' })
@@ -479,7 +490,7 @@ async function uninterrupted(work) {
   try {
     return await work()
   } finally {
-    pyodide.setInterruptBuffer(interruptView)
+    pyodide.setInterruptBuffer(interruptFlag(interruptView))
   }
 }
 

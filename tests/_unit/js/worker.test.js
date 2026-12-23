@@ -242,6 +242,22 @@ describe('worker source', () => {
     })
   })
 
+  // Pyodide reads the flag and then lowers it. A Stop between the two got lost.
+  it('a Stop that comes while Pyodide looks at the flag stays for the next look', () => {
+    const view = new Int32Array(new SharedArrayBuffer(4))
+    const flag = ctx.qpyodideWorker.interruptFlag(view)
+    const look = (meanwhile = () => {}) => {
+      const seen = flag[0]
+      meanwhile()
+      flag[0] = 0
+      return seen
+    }
+    expect(look()).toBe(0)
+    expect(look(() => Atomics.store(view, 0, 2))).toBe(0)
+    expect(look()).toBe(2)
+    expect(look()).toBe(0)
+  })
+
   describe('runner', () => {
     const INTERRUPTED = { name: 'KeyboardInterrupt', message: 'Execution interrupted.', traceback: '', interrupted: true }
     let releasePackages

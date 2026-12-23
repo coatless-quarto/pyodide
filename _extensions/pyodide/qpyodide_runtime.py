@@ -617,7 +617,12 @@ def install_interrupts(flag):
     global _flag
 
     def handler(number, frame):
-        global _put_off
+        global _put_off, _stopping
+        if _cell is None:
+            # Raised here it would end the event loop's code. The cell looks for
+            # it when it starts, or is over already.
+            _stopping = True
+            return
         _put_off = _importing(frame)
         if not _put_off:
             raise KeyboardInterrupt
@@ -644,7 +649,9 @@ def interrupt():
     """
     global _stopping
     _stopping = True
-    (_pauses[-1] if _pauses else _cell).cancel()
+    waiting = _pauses[-1] if _pauses else _cell
+    if waiting is not None:
+        waiting.cancel()
 
 
 # --------------------------------------------------------------------------
@@ -776,7 +783,19 @@ def setup(emit, home_dir, ask=None, interrupt_flag=None):
         pyodide_http.patch_all()
 
 
-async def run(
+def run(code, label, **options):
+    """Run one cell, with the options of _run_cell().
+
+    Not a coroutine itself: the event loop takes a moment to start one, and a
+    Stop that comes in before then has to count.
+    """
+    global _cell, _stopping, _put_off
+    _stopping = _put_off = False
+    _cell = None
+    return _run_cell(code, label, **options)
+
+
+async def _run_cell(
     code,
     label,
     warning=True,
@@ -810,10 +829,8 @@ async def run(
         finally:
             _stop_if_put_off()
 
-    global _run_sync, _allow_input, _cell, _stopping, _put_off
+    global _run_sync, _allow_input, _cell
     _run_sync = _find_run_sync()
-    _cell = asyncio.current_task()
-    _stopping = _put_off = False
     _RUN.update(pixel_ratio=pixel_ratio or 1.0, dpi=dpi)
     _allow_input = bool(allow_input)
     _answers.clear()
@@ -823,6 +840,9 @@ async def run(
     space = namespace(envir)
     attempt = None
     try:
+        _cell = asyncio.current_task()
+        if _stopping:
+            raise KeyboardInterrupt
         with quiet:
             if not warning:
                 warnings.simplefilter("ignore")
@@ -846,6 +866,7 @@ async def run(
             exc = KeyboardInterrupt()
         return json.dumps(error_payload(exc, label))
     finally:
+        _cell = None
         if attempt:
             attempt.finish()
         try:
