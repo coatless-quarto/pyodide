@@ -1103,6 +1103,12 @@ body:is(.quarto-dark, .qpyodide-dark),
   background-color: var(--qpyodide-toolbar-bg);
 }
 
+.qpyodide-variables td.qpyodide-variables-none {
+  color: var(--qpyodide-muted);
+  font-family: inherit;
+  white-space: normal;
+}
+
 /* What the last run created or changed. */
 .qpyodide-changed {
   animation: qpyodide-changed 2s ease-out;
@@ -3125,13 +3131,18 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import numpy as np\n\n# Data for 
       this.following = false
       // What the window shows, by name. Null until Python has answered.
       this.shown = null
-      // The environment to bring into view when the list arrives.
-      this.sought = null
+      // The environments of the page's cells, in order.
+      this.environments = []
+      // The one a cell asked for, listed even if it is empty, and whether to
+      // bring it into view when the list arrives.
+      this.asked = null
+      this.seek = false
     }
 
     /** Open the window where it lists this environment. */
     openAt(envir) {
-      this.sought = envir
+      this.asked = envir
+      this.seek = true
       if (this.root) this.refresh()
       else this.open()
     }
@@ -3180,7 +3191,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import numpy as np\n\n# Data for 
       this.root.remove()
       this.root = null
       this.shown = null
-      this.sought = null
+      this.asked = null
       if (hadFocus) this.opener?.focus({ preventScroll: true })
     }
 
@@ -3207,11 +3218,23 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import numpy as np\n\n# Data for 
       this.list.replaceChildren(element('p', '', text))
     }
 
+    /** The variables by environment, the shared ones first and the others in the order of the page. */
+    grouped(variables) {
+      const groups = new Map([['global', []], ...this.environments.map((envir) => [envir, []])])
+      for (const variable of variables) {
+        const { envir = 'global' } = variable
+        if (!groups.has(envir)) groups.set(envir, [])
+        groups.get(envir).push(variable)
+      }
+      return [...groups].filter(([envir, members]) => members.length || envir === this.asked)
+    }
+
     show(variables) {
       const before = this.shown
       const key = ({ envir = '', name }) => JSON.stringify([envir, name])
       this.shown = new Map(variables.map((variable) => [key(variable), `${variable.type} ${variable.value}`]))
-      if (!variables.length) {
+      const groups = this.grouped(variables)
+      if (!groups.length) {
         this.list.replaceChildren(element('p', '', EMPTY))
         return
       }
@@ -3224,35 +3247,40 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import numpy as np\n\n# Data for 
       }
       head.append(titles)
       const body = element('tbody')
-      let found = null
-      // Name the environments only on pages that have some.
-      let heading = variables.some(({ envir }) => envir) ? null : 'global'
-      for (const variable of variables) {
-        const { name, type, value, envir = 'global' } = variable
-        if (envir !== heading) {
-          heading = envir
-          const group = element('th', '', envir)
-          group.scope = 'rowgroup'
-          group.colSpan = COLUMNS.length
-          const row = element('tr')
-          row.append(group)
-          body.append(row)
-          if (envir === this.sought) found = row
-        }
-        const row = element('tr', before && before.get(key(variable)) !== this.shown.get(key(variable)) ? 'qpyodide-changed' : '')
-        const title = element('th', '', name)
-        title.scope = 'row'
-        const text = element('td', '', value)
-        // Long values are cut off.
-        for (const [cell, full] of [[title, name], [text, value]]) cell.title = full
-        row.append(title, element('td', '', type), text)
+      const fullRow = (cell) => {
+        cell.colSpan = COLUMNS.length
+        const row = element('tr')
+        row.append(cell)
         body.append(row)
+        return row
+      }
+      let found = null
+      for (const [envir, members] of groups) {
+        // Name the environments only on pages that have some.
+        if (groups.length > 1 || envir !== 'global') {
+          const heading = element('th', '', envir)
+          heading.scope = 'rowgroup'
+          const row = fullRow(heading)
+          if (envir === this.asked) found = row
+        }
+        if (!members.length) fullRow(element('td', 'qpyodide-variables-none', EMPTY))
+        for (const variable of members) {
+          const { name, type, value } = variable
+          const row = element('tr', before && before.get(key(variable)) !== this.shown.get(key(variable)) ? 'qpyodide-changed' : '')
+          const title = element('th', '', name)
+          title.scope = 'row'
+          const text = element('td', '', value)
+          // Long values are cut off.
+          for (const [cell, full] of [[title, name], [text, value]]) cell.title = full
+          row.append(title, element('td', '', type), text)
+          body.append(row)
+        }
       }
       const table = element('table')
       table.append(head, body)
       this.list.replaceChildren(table)
-      this.sought = null
-      if (found) this.list.scrollTop += found.getBoundingClientRect().top - this.list.getBoundingClientRect().top
+      if (found && this.seek) this.list.scrollTop += found.getBoundingClientRect().top - this.list.getBoundingClientRect().top
+      this.seek = false
     }
   }
 
@@ -3580,6 +3608,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import numpy as np\n\n# Data for 
         cell.onPhase = () => this.update()
         cell.onEnvir = (envir) => this.variables.openAt(envir)
       }
+      this.variables.environments = [...new Set(cells.map((cell) => cell.options.envir).filter(Boolean))]
       this.update()
     }
 
