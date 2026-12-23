@@ -17,7 +17,7 @@ test.describe('core cells', () => {
   test('a run requested before ready waits, then runs', async ({ page }) => {
     await page.goto(fixture.url)
     await page.locator('#qpyodide-button-run-1').click()
-    await expect(cellActivity(page, 1)).toHaveText('Waiting for Python to start')
+    await expect(cellActivity(page, 1)).toHaveText(/ Runs when ready\.$/)
     await expect(cellOutput(page, 1)).toHaveText('2')
     await expect(cellStatus(page, 1)).toHaveText(/^Done/)
   })
@@ -234,7 +234,7 @@ test.describe('startup on slides', () => {
     for (const slide of [0, 1, 2]) {
       await page.evaluate((index) => globalThis.Reveal.slide(index), slide)
       await expect(message).toBeVisible()
-      await expect(message).toContainText('Downloading Python…')
+      await expect(message).toContainText('Loading Python…')
       await expect(message).toBeInViewport({ ratio: 1 })
     }
     download()

@@ -352,13 +352,20 @@ describe('cells', () => {
 
   it('walks through waiting for Python, running with a clock, and done', () => {
     vi.useFakeTimers()
-    engine.state = 'starting'
     const cell = interactive()
+    cell.showStartup('Loading Python…')
+    expect(cell.phase, 'news alone starts nothing').toBe('idle')
+    // It looks like it takes a while, but can be pressed.
+    expect([cell.runButton.disabled, cell.runButton.title, cell.element.hasAttribute('data-starting')]).toEqual([false, 'Runs when Python is ready', true])
     cell.run()
     const call = engine.calls[0]
-    call.handlers.onQueued(0)
-    expect(activity(cell)).toBe('Waiting for Python to start')
-    engine.state = 'ready'
+    call.handlers.onQueued(1)
+    expect(activity(cell)).toBe('Loading Python… Runs when ready.')
+    cell.showStartup('Installing numpy')
+    expect(activity(cell)).toBe('Installing numpy Runs when ready.')
+    cell.showStartup('')
+    expect(activity(cell)).toBe('Queued next in line')
+    expect([cell.runButton.title, cell.element.hasAttribute('data-starting')]).toEqual(['Run code (Shift + Enter)', false])
     call.handlers.onStart()
     expect(activity(cell)).toBe('Running')
     vi.advanceTimersByTime(990)

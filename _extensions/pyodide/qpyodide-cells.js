@@ -516,6 +516,27 @@
       this.runningSince = null
     }
 
+    /** Say what comes before this cell: Python's start, or other cells. */
+    showQueued() {
+      if (this.startupNews) this.setActivity(this.startupNews, 'Runs when ready.')
+      else this.setActivity('Queued', this.ahead > 1 ? `behind ${this.ahead} cells` : 'next in line')
+    }
+
+    /**
+     * What Python's start is up to, or nothing once it is over. Until then, the
+     * cell looks like it will take a while.
+     */
+    showStartup(news) {
+      this.startupNews = news
+      this.element.toggleAttribute('data-starting', Boolean(news))
+      for (const button of [this.runButton, this.checkButton]) {
+        if (!button) continue
+        button.dataset.title ??= button.title
+        button.title = news ? 'Runs when Python is ready' : button.dataset.title
+      }
+      if (this.phase === 'queued') this.showQueued()
+    }
+
     showRunning() {
       this.runningSince = Date.now()
       this.setActivity('Running')
@@ -543,8 +564,8 @@
           showActivity = setTimeout(() => { this.activity.hidden = false }, ACTIVITY_DELAY_MS)
         },
         onQueued: (ahead) => {
-          if (this.engine.state === 'starting') this.setActivity('Waiting for Python to start')
-          else this.setActivity('Queued', ahead > 1 ? `behind ${ahead} cells` : 'next in line')
+          this.ahead = ahead
+          this.showQueued()
           this.setPhase('queued')
         },
         onStart: () => {

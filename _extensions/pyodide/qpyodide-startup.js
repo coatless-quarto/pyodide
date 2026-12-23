@@ -44,6 +44,7 @@
     const progress = (message) => {
       status.progress(message)
       panel.progress(message)
+      tellCells(message)
     }
     qpyodide.watchTheme(doc)
 
@@ -54,6 +55,8 @@
       return cell
     })
     panel.watch(cells)
+    // Only interactive cells have a place to say so.
+    const tellCells = (news) => cells.forEach((cell) => cell.showStartup?.(news))
 
     const context = (cell) => cell.options.context
     const startupCells = cells.filter(
@@ -102,6 +105,7 @@
     engine.on('fatal', (reason) => {
       status.fatal(reason)
       panel.fatal(reason)
+      tellCells('')
     })
     engine.on('restarting', () => {
       generation += 1
@@ -119,13 +123,14 @@
           if (current !== generation) return
           status.ready(info.pythonVersion, info.failedPackages)
           panel.ready(info.pythonVersion, info.failedPackages)
+          tellCells('')
           if (info.failedPackages.length) {
             console.warn(`quarto-pyodide: couldn't install these packages: ${info.failedPackages.join(', ')}`)
           }
         })
     })
 
-    progress('Downloading Python…')
+    progress('Loading Python…')
     engine.start()
     initialHandles = queueStartup(startupCells, false)
 

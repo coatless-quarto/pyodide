@@ -166,10 +166,28 @@ describe('startup', () => {
 
   it('mounts the status header and the history links', () => {
     start(DOC)
-    expect(header()).toBe('Downloading Python…')
+    expect(header()).toBe('Loading Python…')
     expect(ctx.document.getElementById('qpyodide-view-history')).not.toBe(null)
     ctx.document.getElementById('qpyodide-restart').click()
     expect(engine.restarts).toBe(1)
+  })
+
+  it('tells the cells that wait for Python what it is doing', async () => {
+    const { cells } = start([cell(1, 'interactive')])
+    cells[0].run()
+    engine.calls[0].handlers.onQueued(0)
+    const line = () => cells[0].activityMessage.textContent
+    expect(line()).toBe('Loading Python… Runs when ready.')
+    engine.emit('status', 'Installing numpy')
+    expect(line()).toBe('Installing numpy Runs when ready.')
+    engine.emit('ready', INFO, { restarted: false })
+    await settle()
+    expect(line()).toBe('Queued next in line')
+    engine.emit('restarting')
+    expect(line()).toBe('Restarting Python… Runs when ready.')
+    expect(cells[0].element.hasAttribute('data-starting')).toBe(true)
+    engine.emit('fatal', 'Failed to fetch')
+    expect(cells[0].element.hasAttribute('data-starting')).toBe(false)
   })
 
   it('queues setup, output and autorun cells in document order, and not plain interactive cells', () => {
@@ -326,7 +344,7 @@ describe('startup', () => {
   it('the page panel follows Python through startup, setup cells, a restart and failure', async () => {
     start(DOC)
     const headline = () => ctx.document.querySelector('#qpyodide-page-status .qpyodide-page-headline').textContent
-    expect(headline()).toBe('Downloading Python…')
+    expect(headline()).toBe('Loading Python…')
     engine.calls[0].handlers.onStart()
     expect(headline()).toMatch(/^Running setup cells \(1 of \d\)$/)
     engine.emit('ready', INFO, { restarted: false })
