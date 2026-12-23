@@ -156,12 +156,17 @@ describe('exercises', () => {
 
   it('exercise: hints and solutions are no cells of their own', () => {
     expect(config(html).cells.map(({ id, options }) => [id, options.label, options.envir]))
-      .toEqual([[1, 'ex01', 'ex01'], [2, 'shared', 'global'], [3, 'other-hint', ''], [4, 'ex02', 'ex02'], [5, 'ex03', 'ex03'], [6, 'ex04', 'ex04']])
+      .toEqual([[1, 'ex01', 'ex01'], [2, 'shared', 'global'], [3, 'other-hint', ''], [4, 'ex02', 'ex02'], [5, 'ex03', 'ex03'], [6, 'ex04', 'ex04'], [7, 'plot', ''], [8, 'plot-check', '']])
+  })
+
+  it('exercise: help makes one of the cell it is named after, unless the cell says no', () => {
+    expect(config(html).cells.map(({ options }) => [options.label, options.exercise]))
+      .toEqual([['ex01', 'true'], ['shared', 'true'], ['other-hint', 'false'], ['ex02', 'true'], ['ex03', 'true'], ['ex04', 'true'], ['plot', 'false'], ['plot-check', 'false']])
   })
 
   it('exercise: a check gets the code of the solution', () => {
     expect(config(html).cells.map(({ solution }) => solution)).toEqual([
-      'total = sum([1, 2, 3])\ntotal', undefined, undefined, 'def one():\n    return 1\n\none()', undefined, undefined,
+      'total = sum([1, 2, 3])\ntotal', undefined, undefined, 'def one():\n    return 1\n\none()', undefined, undefined, undefined, undefined,
     ])
   })
 
