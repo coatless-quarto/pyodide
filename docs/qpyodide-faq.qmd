@@ -8,7 +8,7 @@ format:
     toc: true
 ---
 
-Welcome to our Frequently Asked Questions (FAQ) page, your go-to resource for finding answers to common queries about the `quarto-pyodide` extension.  If you can't find the answer you're looking for, don't hesitate to reach out to our community for additional support by opening a [question](https://github.com/coatless-quarto/pyodide/issues/new?assignees=&labels=q%26a&projects=&template=question.yml&title=%5BQ%26A%5D%3A+) or a [bug report](https://github.com/coatless-quarto/pyodide/issues/new?assignees=&labels=bug%2Ctriage-needed&projects=&template=bug-report.yml&title=%5BBug%5D%3A+) on the [issue tracker](https://github.com/coatless-quarto/pyodide/issues).
+Welcome to our Frequently Asked Questions (FAQ) page, your go-to resource for finding answers to common queries about the `quarto-pyodide` extension.  If something doesn't work, see [Troubleshooting](qpyodide-troubleshooting.qmd). If you can't find the answer you're looking for, don't hesitate to reach out to our community for additional support by opening a [question](https://github.com/coatless-quarto/pyodide/issues/new?assignees=&labels=q%26a&projects=&template=question.yml&title=%5BQ%26A%5D%3A+) or a [bug report](https://github.com/coatless-quarto/pyodide/issues/new?assignees=&labels=bug%2Ctriage-needed&projects=&template=bug-report.yml&title=%5BBug%5D%3A+) on the [issue tracker](https://github.com/coatless-quarto/pyodide/issues).
 
 [quarto]: https://quarto.org/
 [python]: https://www.python.org/
@@ -139,7 +139,7 @@ Yes. Changes you make to a cell are saved in your browser and come back when you
 
 ### My site sets a Content-Security-Policy. What does quarto-pyodide need?
 
-The worker starts from a `blob:` URL, so the policy must allow `blob:` in `worker-src` (or in `script-src` if there is no `worker-src`). Pyodide also compiles WebAssembly, which needs `'wasm-unsafe-eval'` in `script-src`. It loads its files from `https://cdn.jsdelivr.net` (or your [`base-url`](qpyodide-document-options.qmd#base-url)), so that origin belongs in `script-src` and `connect-src`. When the policy blocks Python from starting, the page header shows "🔴 Python couldn't start" and the browser console names the directive that blocked it.
+The worker starts from a `blob:` URL, so the policy must allow `blob:` in `worker-src` (or in `script-src` if there is no `worker-src`). Pyodide also compiles WebAssembly, which needs `'wasm-unsafe-eval'` in `script-src`. It loads its files from `https://cdn.jsdelivr.net` (or your [`base-url`](qpyodide-document-options.qmd#base-url)), so that origin belongs in `script-src` and `connect-src`. When the policy blocks Python from starting, the Python panel says "Python couldn't start" and the browser console names the directive that blocked it.
 
 
 ## Sharing Documents

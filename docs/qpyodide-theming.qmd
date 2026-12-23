@@ -1,0 +1,138 @@
+---
+title: "Theming"
+subtitle: "Make cells match the rest of your site"
+date: "12-23-2026"
+date-modified: last-modified
+engine: markdown
+format:
+  html:
+    toc: true
+---
+
+Cells take their fonts from your Quarto theme and follow its light and dark mode, so most sites need nothing from this page. If you know some CSS, you can change the colors too, for every cell or only for some.
+
+```{=html}
+<style>
+.sunny {
+  --qpyodide-toolbar-bg: #fff3cd;
+  --qpyodide-border: #e6c65c;
+}
+</style>
+```
+
+# Colors
+
+Every color is a CSS variable. Set the ones you want to change in your stylesheet, once for light pages and once for dark ones:
+
+```css
+html body {
+  --qpyodide-toolbar-bg: #eef3f8;
+  --qpyodide-border: #b9c9da;
+}
+
+html body.quarto-dark {
+  --qpyodide-toolbar-bg: #1d2a38;
+  --qpyodide-border: #35506b;
+}
+```
+
+If your site only has a dark theme, use `html body.qpyodide-dark` instead of `html body.quarto-dark`. The `html` in front makes your rules win over the built-in ones wherever Quarto puts them.
+
+Load the stylesheet with the [`css`](https://quarto.org/docs/output-formats/html-basics.html#css-styles) option, or put the rules in the [SCSS file](https://quarto.org/docs/output-formats/html-themes.html#theme-options) of your theme:
+
+```yaml
+format:
+  html:
+    css: styles.css
+```
+
+These are the variables you are most likely to want:
+
+| Variable | Light | Dark | Colors |
+|---|---|---|---|
+| `--qpyodide-toolbar-bg` | `#f6f7f8` | `#2b2f33` | the bar with the Run button |
+| `--qpyodide-border` | `#dee2e6` | `#3d4247` | the frame of a cell and the lines inside it |
+| `--qpyodide-text` | `#212529` | `#e9ecef` | buttons and values |
+| `--qpyodide-muted` | `#6c757d` | `#adb5bd` | the run number, the time and other small text |
+| `--qpyodide-button-bg` | `#ffffff` | `#363b40` | the Run button |
+| `--qpyodide-button-border` | `#c9ced4` | `#545b62` | the frame of the Run button |
+| `--qpyodide-stdout` | `#111111` | `#eeeeee` | printed text |
+| `--qpyodide-stderr` | `#b3261e` | `#ff8a80` | warnings and errors |
+| `--qpyodide-error-bg` | `#fdecea` | `#3b1d1d` | the background of an error |
+| `--qpyodide-ready` | `#0d7a20` | `#5cd17a` | the green dot and correct answers |
+| `--qpyodide-logo` | `#3776ab` | `#6ea8d8` | the Python logo |
+
+: {tbl-colwidths="[36,14,14,36]"}
+
+The rest are at the top of [`qpyodide-styling.css`](https://github.com/coatless-quarto/pyodide/blob/main/_extensions/pyodide/qpyodide-styling.css).
+
+# Some cells only
+
+Give a cell a class of your own with the [`classes`](qpyodide-cell-options.qmd#running) option and set the variables on that class:
+
+````md
+```{pyodide-python}
+#| classes: sunny
+print("Try this one first")
+```
+````
+
+```css
+.sunny {
+  --qpyodide-toolbar-bg: #fff3cd;
+  --qpyodide-border: #e6c65c;
+}
+```
+
+```{pyodide-python}
+#| classes: sunny
+print("Try this one first")
+```
+
+# Light and dark mode
+
+A site with two themes gets a toggle, and the cells and their editors switch along with it:
+
+```yaml
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+```
+
+A page with a single dark theme gets dark cells. Slides work the same way with a theme such as `dark` or `night`.
+
+# Parts of a cell
+
+For anything beyond colors, these classes name the parts of a cell:
+
+| Class | Part |
+|---|---|
+| `.qpyodide-interactive-area` | the whole cell |
+| `.qpyodide-editor-toolbar` | the bar with the buttons |
+| `.qpyodide-language` | the Python logo, if the cell [shows it](qpyodide-document-options.qmd#show-language-logo) |
+| `.qpyodide-button-run` | the Run button. Check, Stop, Reset and Copy have `.qpyodide-button-check` and so on. |
+| `.qpyodide-run-number` | the number of the last run, such as `[3]` |
+| `.qpyodide-cell-status` | how the last run went and how long it took |
+| `.qpyodide-editor` | the code |
+| `.qpyodide-activity` | the line that says what a busy cell is doing |
+| `.qpyodide-output` | everything the code gave |
+| `.qpyodide-output-stdout` | printed text |
+| `.qpyodide-output-error` | an error |
+| `.qpyodide-figure` | a figure and its download button |
+| `.qpyodide-help` | the hints and the solution of an exercise |
+
+: {tbl-colwidths="[40,60]"}
+
+From its first run on, the whole cell also has a `data-phase` attribute with the state it is in: `queued`, `installing`, `running`, `waiting`, `done`, `error`, `stopped` or `skipped`. This rule outlines the cell that is running:
+
+```css
+.qpyodide-interactive-area[data-phase="running"] {
+  outline: 2px solid var(--qpyodide-focus);
+}
+```
+
+Outside the cells, `.qpyodide-panel` is the Python panel in the margin, `.qpyodide-toc-mark` the marks in the table of contents, `.qpyodide-dialog` the windows with the variables and the history, and `.qpyodide-toast` the message on slides.
+
+A cell with `context: output` has the class `.qpyodide-output-area` instead, with a `.qpyodide-output` inside.

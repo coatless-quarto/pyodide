@@ -1,0 +1,94 @@
+---
+title: "Troubleshooting"
+subtitle: "What common problems mean and how to fix them"
+date: "12-23-2026"
+date-modified: last-modified
+engine: markdown
+format:
+  html:
+    toc: true
+---
+
+# While rendering
+
+## "Could not run … as a JSON filter"
+
+Quarto can't find the extension. It belongs to a project, so every new project needs its own copy. Run this in the folder of your document:
+
+```bash
+quarto add coatless-quarto/pyodide
+```
+
+Afterwards the folder looks like this:
+
+```default
+.
+├── _extensions
+│   └── coatless-quarto
+│       └── pyodide
+└── my-document.qmd
+```
+
+If it only fails on GitHub Actions or another server, the `_extensions` folder is missing from your repository. Commit it, and check that `.gitignore` doesn't leave it out.
+
+## "Jupyter is not available in this Python installation"
+
+Quarto wants to run your cells while it renders. They run in the reader's browser, so tell Quarto not to:
+
+```yaml
+engine: markdown
+```
+
+## Cells show up as plain code
+
+Either the filter is missing or the cell has another name. The front matter needs `pyodide` under `filters`, and each cell starts with `{pyodide-python}`. Formats without interactive cells, such as PDF and Word, always show plain code.
+
+# When the page opens
+
+## "Python couldn't start"
+
+The line below it gives the reason, and the browser's console often says more. Most of the time the browser couldn't load Pyodide. Check that it can reach `https://cdn.jsdelivr.net`, which a school or company network may block. In that case, host Pyodide yourself and set [`base-url`](qpyodide-document-options.qmd#base-url). If your site sends a Content-Security-Policy, the [FAQ](qpyodide-faq.qmd#my-site-sets-a-content-security-policy.-what-does-quarto-pyodide-need) lists what it has to allow.
+
+An old browser can cause this too. Use a current version of Chrome, Edge, Firefox or Safari.
+
+## "The connection seems slow"
+
+A download takes longer than usual. The page [tries again by itself](qpyodide-faq.qmd#what-happens-when-a-download-is-slow). If it stays that way, reload the page. What has already arrived is kept.
+
+## The page reloads once
+
+That happens the first time somebody opens a page with Python cells on your site. It lets Stop interrupt a cell without losing the variables. Set [`cross-origin-isolation: false`](qpyodide-document-options.qmd#cross-origin-isolation) if you would rather do without.
+
+## A video or the comments don't load
+
+The page is probably set to `cross-origin-isolation: true`, which keeps content from other sites out. Go back to `auto`, which leaves pages with such content alone.
+
+# When a cell runs
+
+## "No module named …"
+
+The package isn't installed. [Using Python Packages](qpyodide-using-packages.qmd) shows how to install it, and [which ones can't be](qpyodide-using-packages.qmd#when-a-package-doesnt-work).
+
+## "No such file or directory" or "NetworkError"
+
+Python can't see the files on your computer, and other sites have to allow a page to read from them. [Loading Data](qpyodide-loading-data.qmd) has ways that work.
+
+## "cannot import name 'document' from 'js'"
+
+Python runs beside the page and can't change it. [Show or display the result](qpyodide-faq.qmd#can-python-code-change-the-page) instead.
+
+## A cell stays queued
+
+Cells run one at a time. An earlier one is still busy or waits for an answer to `input()`. The Python panel names it, and pressing Stop there ends it.
+
+## Stop clears my variables
+
+Stop had to restart Python, which happens in Safari, on pages with embedded videos and on pages opened from disk. The [FAQ](qpyodide-faq.qmd#what-does-the-stop-button-do) explains why and what you can do about it.
+
+## My old code comes back
+
+The browser saves what you type into a cell and brings it back when you return. Press Reset to see the code from the document. Authors can turn this off with [`save-edits: false`](qpyodide-cell-options.qmd#save-edits).
+
+# Still stuck?
+
+[Open an issue](https://github.com/coatless-quarto/pyodide/issues/new/choose) with a small document that shows the problem. Add the name of your browser and the output of `quarto --version`.

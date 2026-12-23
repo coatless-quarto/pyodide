@@ -157,7 +157,7 @@ pyodide:
   show-language-logo: true
 ```
 
-quarto-webr has the same option for its own cells.
+quarto-webr has the same option for its own cells. [Theming](qpyodide-theming.qmd) shows how to change the colors.
 
 ## `cross-origin-isolation`
 
