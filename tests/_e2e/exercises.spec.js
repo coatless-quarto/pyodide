@@ -1,6 +1,12 @@
 import { test, expect } from '@playwright/test'
 import { useFixture, waitReady, runCell, cellOutput } from './helpers.js'
 
+const write = (page, id, code) => page.evaluate(async ([number, text]) => {
+  const cell = globalThis.qpyodide.page.cells.find((each) => each.id === number)
+  const editor = await cell.ensureEditor()
+  editor.setValue(text)
+}, [id, code])
+
 test.describe('exercises', () => {
   const fixture = useFixture('e2e-exercise')
 
@@ -37,12 +43,6 @@ test.describe('exercises', () => {
 
 test.describe('checking answers', () => {
   const fixture = useFixture('e2e-exercise')
-
-  const write = (page, id, code) => page.evaluate(async ([number, text]) => {
-    const cell = globalThis.qpyodide.page.cells.find((each) => each.id === number)
-    const editor = await cell.ensureEditor()
-    editor.setValue(text)
-  }, [id, code])
 
   test('says whether the answer matches the solution', { tag: '@firefox' }, async ({ page }) => {
     await page.goto(fixture.url)
@@ -81,6 +81,25 @@ test.describe('checking answers', () => {
     for (const id of [2, 5]) {
       await expect(page.locator(`#qpyodide-interactive-area-${id}`).getByRole('button', { name: 'Check' })).toHaveCount(0)
     }
+  })
+})
+
+test.describe('variables of exercises', () => {
+  const fixture = useFixture('e2e-exercise')
+
+  test('every run starts from what other cells have defined', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await write(page, 2, 'prices = [3]')
+    await runCell(page, 2)
+    await write(page, 1, 'prices.append(5)\nprices')
+    for (let i = 0; i < 2; i += 1) {
+      await runCell(page, 1)
+      await expect(cellOutput(page, 1)).toHaveText('[3, 5]')
+    }
+    await write(page, 2, 'prices')
+    await runCell(page, 2)
+    await expect(cellOutput(page, 2)).toHaveText('[3]')
   })
 })
 
