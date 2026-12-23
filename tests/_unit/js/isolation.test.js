@@ -95,6 +95,15 @@ describe('isolation service worker', () => {
     expect(await answer({})).toBe(served)
   })
 
+  // An isolated page refuses workers without this header.
+  it('lets the page start workers from its own site', async () => {
+    served = new Response('postMessage(1)', { headers: { 'X-Host': 'kept' } })
+    const response = await answer({ mode: 'same-origin', destination: 'worker' })
+    expect(isolationHeaders(response)).toEqual([null, 'credentialless'])
+    expect(response.headers.get('X-Host')).toBe('kept')
+    expect(await response.text()).toBe('postMessage(1)')
+  })
+
   it('stays out of requests that are not page visits', () => {
     expect(answer({ mode: 'cors', destination: 'script' })).toBe(undefined)
   })
@@ -125,9 +134,12 @@ describe('isolate', () => {
     would = true
     const active = { postMessage: vi.fn((message, [port]) => { port.postMessage(would) }) }
     workers = { ready: Promise.resolve({ active }), register: vi.fn(async () => ({})), getRegistration: vi.fn(async () => undefined) }
+    // Locks are held one after the other, like the browser's.
+    let held = Promise.resolve()
+    const locks = { request: (name, work) => { const mine = held.then(work); held = mine.catch(() => {}); return mine } }
     win = {
       crossOriginIsolated: false,
-      navigator: { serviceWorker: workers, userAgent: 'Safari 27' },
+      navigator: { serviceWorker: workers, locks, userAgent: 'Safari 27' },
       document: ctx.document,
       location: { reload: vi.fn() },
       localStorage: { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: (key) => stored.delete(key) },
@@ -167,10 +179,21 @@ describe('isolate', () => {
     ['the browser blocks storage', () => { win.localStorage = { getItem() { throw new Error('denied') } } }],
     ['another service worker handles the page', () => { workers.getRegistration = async () => ({ active: { scriptURL: 'https://example.test/webr-serviceworker.js' } }) }],
     ['the worker takes too long', () => { workers.ready = new Promise(() => {}) }],
+    ['the worker takes too long to install', () => { workers.register = () => new Promise(() => {}) }],
   ])('goes on without a reload if %s', async (_, arrange) => {
     arrange()
     expect(await isolate({ patience: 20 })).toBe(false)
     expect(win.location.reload).not.toHaveBeenCalled()
+  })
+
+  // Two tabs or two extensions would otherwise install a worker each. One then
+  // replaces the other during the reload, and Chrome never loads the page.
+  it('installs a single worker when asked twice at the same time', async () => {
+    let installed
+    workers.getRegistration = async () => installed
+    workers.register = vi.fn(async (url) => { await null; installed = { installing: { scriptURL: url } }; return installed })
+    expect(await Promise.all([isolate(), isolate()])).toEqual([true, true])
+    expect(workers.register).toHaveBeenCalledTimes(1)
   })
 
   it('leaves another service worker in place', async () => {
