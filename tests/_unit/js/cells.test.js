@@ -800,6 +800,16 @@ describe('cells', () => {
     })
   })
 
+  it('says that it is Python only on pages that have R cells too', () => {
+    expect($(interactive(), '.qpyodide-language')).toBe(null)
+    ctx.document.body.insertAdjacentHTML('beforeend', '<div id="qwebr-insertion-location-1"></div>')
+    const cell = q.createCell({ id: 4, code: 'x', options: OPTIONS }, engine)
+    const logo = $(cell, '.qpyodide-language')
+    expect([logo.title, logo.getAttribute('role'), logo.getAttribute('aria-label')]).toEqual(['Python', 'img', 'Python'])
+    expect(logo.querySelector('i').className).toBe('fa-brands fa-python')
+    expect($(cell, '.qpyodide-language + .qpyodide-button-run')).not.toBe(null)
+  })
+
   it('numbers its runs in the order they start, counting afresh after a restart', () => {
     const [a, b] = [interactive(), q.createCell({ id: 4, code: 'x', options: OPTIONS }, engine)]
     const numbers = () => [a, b].map((cell) => cell.element.querySelector('.qpyodide-run-number').textContent)

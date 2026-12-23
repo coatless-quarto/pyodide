@@ -195,6 +195,15 @@
     }
   }
 
+  /** What tells R and Python cells apart, on pages that have both. */
+  function languageLogo() {
+    if (!document.querySelector('[id^="qwebr-insertion-location-"]')) return []
+    const logo = element('span', { className: 'qpyodide-language', attributes: { role: 'img', 'aria-label': 'Python' } })
+    logo.title = 'Python'
+    logo.append(icon('fa-brands fa-python'))
+    return [logo]
+  }
+
   /** What every kind of cell shares: options, an output area and a run helper. */
   class Cell {
     constructor({ id, code, options, solution = null, checks = null, mistakes = null }, engine) {
@@ -368,7 +377,7 @@
       // A restart clears the variables those runs left behind.
       this.engine.on('restarting', () => this.showNumber(null))
 
-      left.append(this.runButton, this.runNumber, this.status)
+      left.append(...languageLogo(), this.runButton, this.runNumber, this.status)
       right.append(...this.environmentTag(), this.resetButton, this.copyButton)
       toolbar.append(left, right)
 
