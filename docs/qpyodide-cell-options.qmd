@@ -112,6 +112,8 @@ print(f"The secret is {secret}.")
 print(f"The secret is {secret}.")
 ```
 
+[Hiding and Running Code](qpyodide-hidden-code.qmd) shows when to use which, and in what order they run.
+
 ## `autorun`
 
 This cell has already run by the time the page says Ready. Readers can still change it and run it again.

@@ -32,6 +32,8 @@ website:
             text: "Using Python Packages"
           - href: qpyodide-loading-data.qmd
             text: "Loading Data"
+          - href: qpyodide-hidden-code.qmd
+            text: "Hiding and Running Code"
       - section: "Reference"
         contents:
           - href: qpyodide-cell-options.qmd
