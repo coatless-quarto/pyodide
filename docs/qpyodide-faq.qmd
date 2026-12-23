@@ -43,10 +43,10 @@ The Quarto extension works by providing a convenient syntax to embed Python code
 
 The key features of the Quarto extension include:
 
-- Seamless integration of Python code within an HTML document.
-- Interactive execution of Python cells using Pyodide.
-- Real-time display of Python code outputs, including plots and visualizations.
-- Support for data analysis, scientific computing, and interactive storytelling.
+- Python cells that readers can edit, run and stop, in documents, slides, websites, blogs and books.
+- Output as it is printed, with tables, figures and interactive charts.
+- [Exercises](qpyodide-exercises.qmd) with hints, solutions and a button that checks the answer.
+- A [panel](qpyodide-document-options.qmd#panel) that runs every cell, lists the variables and keeps a history of the runs.
 
 ## Installation
 

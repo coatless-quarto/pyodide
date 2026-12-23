@@ -60,7 +60,7 @@ print('Blastoff!')
 
 The rendered document can be viewed online [here](https://quarto.thecoatlessprofessor.com/pyodide/examples/readme).
 
-Python runs in a Web Worker, so the page keeps scrolling and responding while Pyodide loads and while a cell runs. Each cell has Run and Stop buttons and shows tables, figures and interactive altair, plotly and bokeh charts. Editors follow Quarto's dark mode. The [cell options](https://quarto.thecoatlessprofessor.com/pyodide/qpyodide-cell-options.html) and [document options](https://quarto.thecoatlessprofessor.com/pyodide/qpyodide-document-options.html) pages list what you can configure.
+Python runs in a Web Worker, so the page keeps scrolling and responding while Pyodide loads and while a cell runs. Each cell has Run and Stop buttons and shows tables, figures and interactive altair, plotly and bokeh charts. Editors follow Quarto's dark mode. Cells can also be [exercises](https://quarto.thecoatlessprofessor.com/pyodide/qpyodide-exercises.html) with hints, a solution and a button that checks the answer. The [cell options](https://quarto.thecoatlessprofessor.com/pyodide/qpyodide-cell-options.html) and [document options](https://quarto.thecoatlessprofessor.com/pyodide/qpyodide-document-options.html) pages list what you can configure.
 
 For help setting up other use cases, please see our [Templates](https://quarto.thecoatlessprofessor.com/pyodide/qpyodide-deployment-templates.html) collection.
 
