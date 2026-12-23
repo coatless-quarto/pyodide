@@ -295,6 +295,7 @@ test.describe('the whole page', () => {
     await page.goto(fixture.url)
     await waitReady(page)
     await expect(pageStatus(page, 'headline')).toHaveText('Ready')
+    await expect(mark(page, 'first')).toHaveAttribute('data-phase', 'idle')
     await page.locator('#qpyodide-run-all').click()
 
     await expect(pageStatus(page, 'headline')).toHaveText('Running wait-a-bit')
@@ -310,7 +311,7 @@ test.describe('the whole page', () => {
     await expect(page.locator('.qpyodide-run-number')).toHaveText(['Run [1]', 'Run [2]', 'Run [3]', ''])
     await expect(mark(page, 'first')).toHaveAttribute('data-phase', 'done')
     await expect(mark(page, 'third')).toHaveAttribute('data-phase', 'error')
-    await expect(mark(page, 'fourth')).toHaveCount(0)
+    await expect(mark(page, 'fourth')).toHaveAttribute('data-phase', 'idle')
   })
 
   test('the page-wide Stop ends the running cell and empties the queue', async ({ page }) => {

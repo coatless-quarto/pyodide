@@ -312,7 +312,7 @@ describe('the Python panel', () => {
     const panel = load(TOC_PAGE)
     const mark = (id) => $(`#TOC a[href="#${id}"] .qpyodide-toc-mark`)?.dataset.phase
     const [a, b, c] = cells(panel, makeCell(1, { into: '#one' }), makeCell(2, { into: '#one' }), makeCell(3, { into: '#too-deep' }))
-    expect(ctx.document.querySelectorAll('.qpyodide-toc-mark')).toHaveLength(0)
+    expect([mark('one'), mark('two')], 'from the start').toEqual(['idle', 'idle'])
     a.run()
     b.run()
     c.run()
@@ -332,7 +332,7 @@ describe('the Python panel', () => {
     expect(mark('one')).toBe('done')
     panel.progress('Restarting Python…')
     panel.restarting()
-    expect(mark('one')).toBe(undefined)
+    expect(mark('one')).toBe('idle')
   })
 
   it('moves a mark when the table of contents unfolds while scrolling', async () => {
@@ -349,9 +349,17 @@ describe('the Python panel', () => {
   it('a section is only done once all its cells are', () => {
     const panel = load(TOC_PAGE)
     const [a] = cells(panel, makeCell(1, { into: '#one' }), makeCell(2, { into: '#one' }))
+    const mark = () => { const { dataset, title } = $('#TOC .qpyodide-toc-mark'); return [dataset.phase, title] }
+    expect(mark()).toEqual(['idle', 'Not run yet'])
     a.run()
     a.end('done')
-    expect($('#TOC .qpyodide-toc-mark')).toBe(null)
+    expect(mark()).toEqual(['idle', 'Not finished'])
+  })
+
+  it('sections without cells have no mark', () => {
+    const panel = load(TOC_PAGE)
+    cells(panel, makeCell(1, { into: '#one' }))
+    expect(ctx.document.querySelectorAll('.qpyodide-toc-mark')).toHaveLength(1)
   })
 
   it('in revealjs, adds its links to the tools menu once Reveal is ready', () => {
@@ -393,7 +401,7 @@ describe('the Python panel', () => {
     return { panel, menu }
   }
 
-  it('in revealjs, marks the slides in the menu whose cells ran', () => {
+  it('in revealjs, marks the slides with cells in the menu', () => {
     const { panel } = deck()
     const [a, b] = cells(panel, makeCell(1, { into: '#first' }), makeCell(2, { into: '#second' }))
     panel.ready('3.14.2')
