@@ -74,7 +74,7 @@ tap.eq(utils.removeEmptyLinesUntilContent({ "", "  " }), {}, "removeEmptyLines: 
 -- buildDefaultCellOptions
 local defaults = utils.buildDefaultCellOptions(false)
 tap.eq(defaults, {
-  ["context"] = "interactive", ["autorun"] = "", ["read-only"] = "false", ["save-edits"] = "true", ["label"] = "", ["envir"] = "", ["exercise"] = "", ["check"] = "true", ["builds-on"] = "",
+  ["context"] = "interactive", ["autorun"] = "", ["read-only"] = "false", ["save-edits"] = "true", ["label"] = "", ["envir"] = "", ["exercise"] = "", ["check"] = "true", ["builds-on"] = "", ["inherit"] = "true",
   ["classes"] = "", ["results"] = "markup", ["output"] = "true", ["warning"] = "true",
   ["message"] = "true", ["comment"] = "", ["fig-width"] = "", ["fig-height"] = "", ["dpi"] = "",
   ["fig-cap"] = "", ["out-width"] = "", ["out-height"] = "", ["editor-font-scale"] = "1",
@@ -117,6 +117,9 @@ tap.eq(utils.resolveCellDefaults({ context = "interactive", label = "ex01", auto
        "global", "defaults: unless it names one")
 tap.eq(utils.resolveCellDefaults({ context = "interactive", label = "x", autorun = "", envir = "", exercise = "false" }, 1).envir,
        "", "defaults: other cells share theirs")
+
+tap.eq(utils.resolveCellDefaults({ context = "interactive", label = "", autorun = "", envir = "", exercise = "false", inherit = "false" }, 4).envir,
+       "unnamed-chunk-4", "defaults: nor does a cell that starts clean")
 
 tap.eq(utils.escapeForAttribute('say "<hi>"'), "say &quot;&lt;hi&gt;&quot;", "escape: safe inside an attribute")
 

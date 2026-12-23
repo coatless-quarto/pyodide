@@ -31,3 +31,16 @@ show()
 ```{pyodide-python}
 x, "start" in globals()
 ```
+
+```{pyodide-python}
+#| label: clean
+#| inherit: false
+x
+```
+
+```{pyodide-python}
+#| label: contradiction
+#| inherit: false
+#| envir: global
+x
+```

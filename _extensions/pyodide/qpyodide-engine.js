@@ -327,7 +327,7 @@
       const {
         label = '', warning = true, figWidth = null, figHeight = null, dpi = null,
         input = false, envir = null, exercise = false, solution = null, checks = null, mistakes = null,
-        setup = null,
+        setup = null, inherit = true,
       } = record.options
       this.worker.postMessage({
         type: 'run',
@@ -346,6 +346,7 @@
         checks,
         mistakes,
         setup,
+        inherit,
       })
     }
 

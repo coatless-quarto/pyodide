@@ -298,6 +298,9 @@ describe('the variables inside a cell', () => {
     expect(lines()).toEqual(['Also available: prices, total'])
     engine.emit('variables', [{ ...int('x', 5), envir: 'ex01' }])
     expect(lines()).toEqual([])
+    view.inherit = false
+    engine.emit('variables', [int('total', 1), { ...int('x', 5), envir: 'ex01' }])
+    expect(lines(), 'a clean environment can use no others').toEqual([])
   })
 
   it('say so when there are none yet', () => {

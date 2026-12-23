@@ -1309,6 +1309,24 @@ class CheckTests(StandInPyodide, unittest.TestCase):
             self.assertEqual(self.attempt("prices.append(13)\nprices", envir="global", **setup), ["[3, 13]"])
         self.assertEqual(rt.GLOBALS["prices"], [3, 13])
 
+    def test_a_clean_environment_knows_only_its_own_variables(self):
+        rt.GLOBALS.update(prices=[3], tax=lambda: 1)
+        for code in ("prices", "tax()", "def f():\n    return prices\nf()"):
+            self.assertEqual(self.run_code(code, inherit=False)["name"], "NameError")
+        self.assertIsNone(self.run_code("prices = [5]\nlen(prices)", inherit=False))
+        self.assertIsNone(self.run_code("prices[0]", inherit=False))
+        self.assertIsNone(self.run_code("tax()"), "another cell with the same environment")
+
+    def test_a_clean_exercise_starts_from_its_setup_alone(self):
+        rt.GLOBALS.update(prices=[3], total=3)
+        clean = {**self.setup("prices = [5]"), "inherit": False}
+        self.assertEqual(self.attempt("prices", **clean), ["[5]"])
+        self.assertIn("total", self.attempt("total", **clean))
+        self.assert_correct("sum(prices)", "sum(prices)", **clean)
+        self.assertEqual(self.examine("1", "assert total == 3", **clean), (False, "Your code doesn't define `total`."))
+        clean = {**self.setup("total + 1"), "inherit": False}
+        self.assertEqual(self.run_code("1", exercise=True, **clean)["name"], "NameError")
+
     def test_one_row_is_a_row(self):
         table = types.SimpleNamespace(shape=(1, 2), columns=["a", "b"])
         self.assertEqual(rt._size(table), "1 row × 2 columns")

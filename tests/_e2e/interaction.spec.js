@@ -516,10 +516,23 @@ test.describe('environments', () => {
     ])
   })
 
+  test('a clean one knows nothing of the others', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await runCell(page, 2)
+    await runCell(page, 6)
+    await expect(cellOutput(page, 6)).toContainText("NameError: name 'x' is not defined")
+    const cell = page.locator('#qpyodide-interactive-area-6')
+    await cell.getByRole('button', { name: 'Environment clean' }).click()
+    const variables = cell.getByRole('group', { name: 'Variables in clean' })
+    await expect(variables).toContainText('No variables yet.')
+    await expect(variables).not.toContainText('Also available')
+  })
+
   test('a cell names its environment and shows what is in it', async ({ page }) => {
     await page.goto(fixture.url)
     await waitReady(page)
-    await expect(page.locator('.qpyodide-button-envir')).toHaveText(['exercise-1', 'exercise-1'])
+    await expect(page.locator('.qpyodide-button-envir')).toHaveText(['exercise-1', 'exercise-1', 'clean'])
     const variables = (id) => page.locator(`#qpyodide-interactive-area-${id}`).getByRole('group', { name: 'Variables in exercise-1' })
     for (const id of [3, 4]) await page.locator(`#qpyodide-interactive-area-${id}`).getByRole('button', { name: 'Environment exercise-1' }).click()
     await expect(variables(3).locator('tbody tr')).toHaveText(['startint10'])

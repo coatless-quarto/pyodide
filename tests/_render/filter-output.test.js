@@ -145,6 +145,14 @@ describe('cell options', () => {
   })
 })
 
+describe('environments', () => {
+  it('a cell that starts clean gets one of its own, and none starts clean in the shared one', () => {
+    const { html, log } = renderFixtureWithLog('e2e-environments')
+    expect(config(html).cells.slice(-2).map(({ options }) => [options.label, options.envir])).toEqual([['clean', 'clean'], ['contradiction', 'global']])
+    expect(log).toContain("The cell `contradiction` can't have both `inherit: false` and `envir: global`.")
+  })
+})
+
 describe('exercises', () => {
   let html
   let log
