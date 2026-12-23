@@ -267,7 +267,7 @@ In most browsers Stop interrupts the cell and keeps your variables. In Safari it
 
 ## Seeing your variables
 
-"View variables" in the Python panel opens a small window that lists everything the cells have defined so far, with its type and a short value. Tables and arrays show their size, functions and classes their arguments. Click a data frame to open it, 100 rows at a time. That works for pandas, polars, pyarrow and narwhals. Leave the window open while you run cells: it marks what each run changed, and an open table follows along. Modules and other imports are left out, and so are names that start with an underscore.
+"View variables" in the Python panel opens a window that lists everything the cells have defined so far, with its type and a short value. Tables and arrays show their size, functions and classes their arguments. Click a data frame to open it, 100 rows at a time. That works for pandas, polars, pyarrow and narwhals. While cells are still running, the window keeps up with them and marks what each run changed. Modules and other imports are left out, and so are names that start with an underscore.
 
 ## Looking back at your runs
 

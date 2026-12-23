@@ -1,6 +1,6 @@
-// quarto-pyodide variables: a small window that lists what the reader's code
-// has defined, or the rows of one table. It stays open in a corner while cells
-// run and follows along.
+// quarto-pyodide variables: a window that lists what the reader's code has
+// defined, or the rows of one table. It follows along if cells are still
+// running.
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
@@ -48,21 +48,9 @@
     return table
   }
 
-  /** The corner for such windows, which quarto-webr's shares. */
-  function dock() {
-    let corner = document.querySelector('.quarto-variables')
-    if (!corner) {
-      corner = element('div', 'quarto-variables')
-      document.body.append(corner)
-    }
-    return corner
-  }
-
   class VariablesView {
     constructor(engine) {
       this.engine = engine
-      this.root = null
-      this.opener = null
       this.following = false
       // What the window shows, by name. Null until Python has answered.
       this.shown = null
@@ -76,13 +64,33 @@
       this.latest = []
       // The table that is open instead of the list: {envir, name, start}.
       this.table = null
+
+      this.dialog = new qpyodide.Dialog('qpyodide-variables', TITLE)
+      this.dialog.onClose = () => this.forget()
+      this.dialog.onEscape = () => {
+        if (!this.table) return false
+        this.backToList()
+        return true
+      }
+      this.back = iconButton('fa-chevron-left', 'Back to all variables', () => this.backToList())
+      this.list = element('div', 'qpyodide-variables-list')
+      // Lets keyboard users scroll it.
+      this.list.tabIndex = 0
+      // Which rows of a table these are, and buttons for the others.
+      this.pages = element('div', 'qpyodide-table-pages')
+      this.dialog.header.after(this.list)
+      this.dialog.actions.prepend(this.pages)
+    }
+
+    get isOpen() {
+      return this.dialog.element.isConnected
     }
 
     /** Open the window where it lists this environment. */
     openAt(envir) {
       this.asked = envir
       this.seek = true
-      if (!this.root) {
+      if (!this.isOpen) {
         this.open()
         return
       }
@@ -90,65 +98,39 @@
       this.refresh()
     }
 
-    toggle() {
-      if (this.root) this.close()
-      else this.open()
-    }
-
     open() {
+      if (this.isOpen) return
       this.follow()
-      this.opener = document.activeElement
-      this.root = element('section', 'qpyodide-variables')
-      this.root.id = 'qpyodide-variables'
-      this.heading = element('h2')
-      this.heading.id = 'qpyodide-variables-title'
-      this.root.setAttribute('aria-labelledby', this.heading.id)
-      this.back = iconButton('fa-chevron-left', 'Back to all variables', () => this.backToList())
-      this.closer = iconButton('fa-xmark', 'Close Python variables', () => this.close())
-      this.header = element('header')
-
-      this.list = element('div', 'qpyodide-variables-list')
-      // Lets keyboard users scroll it.
-      this.list.tabIndex = 0
-      this.footer = element('footer')
-      this.root.append(this.header, this.list, this.footer)
-      this.root.addEventListener('keydown', (event) => {
-        // The arrow keys scroll in here, and must not turn a slide as well.
-        event.stopPropagation()
-        if (event.key !== 'Escape') return
-        if (this.table) this.backToList()
-        else this.close()
-      })
       this.showTitle()
-      dock().append(this.root)
-      this.closer.focus({ preventScroll: true })
+      this.dialog.open()
       this.refresh()
     }
 
     close() {
-      const hadFocus = this.root.contains(document.activeElement)
-      this.root.remove()
-      this.root = null
+      this.dialog.close()
+    }
+
+    forget() {
       this.shown = null
       this.asked = null
       this.table = null
-      if (hadFocus) this.opener?.focus({ preventScroll: true })
     }
 
     /** Title the window after a table, or say that it lists the variables. */
     showTitle(name, detail) {
-      this.root.classList.toggle('qpyodide-variables-table-open', Boolean(name))
-      this.heading.replaceChildren(name ?? TITLE, ...(detail ? [' ', element('small', '', detail)] : []))
-      this.header.replaceChildren(...(name ? [this.back] : []), this.heading, this.closer)
-      this.footer.replaceChildren()
+      const { heading, header } = this.dialog
+      heading.replaceChildren(name ?? TITLE, ...(detail ? [' ', element('small', '', detail)] : []))
+      header.replaceChildren(...(name ? [this.back] : []), heading)
+      this.pages.replaceChildren()
     }
 
     /** Do `work`, which may replace the button that has the focus. */
-    keepFocus(work, otherwise = this.closer) {
-      const label = this.root.contains(document.activeElement) && document.activeElement.getAttribute('aria-label')
+    keepFocus(work, otherwise = this.dialog.closer) {
+      const root = this.dialog.element
+      const label = root.contains(document.activeElement) && document.activeElement.getAttribute('aria-label')
       work()
-      if (label === false || this.root.contains(document.activeElement)) return
-      const same = [...this.root.querySelectorAll('button:enabled')].find((button) => button.getAttribute('aria-label') === label)
+      if (label === false || root.contains(document.activeElement)) return
+      const same = [...root.querySelectorAll('button:enabled')].find((button) => button.getAttribute('aria-label') === label)
       const next = same ?? (typeof otherwise === 'function' ? otherwise() : otherwise)
       next.focus({ preventScroll: true })
     }
@@ -156,7 +138,7 @@
     follow() {
       if (this.following) return
       this.following = true
-      const whenOpen = (work) => (...args) => { if (this.root) work(...args) }
+      const whenOpen = (work) => (...args) => { if (this.isOpen) work(...args) }
       const refresh = whenOpen(() => this.refresh())
       for (const event of ['ran', 'ready']) this.engine.on(event, refresh)
       const lost = (reason) => whenOpen(() => {
@@ -208,7 +190,7 @@
         const seeking = this.seek
         this.show(this.latest)
         if (!seeking) this.list.scrollTop = this.scrolled
-      }, () => [...this.list.querySelectorAll('button')].find((button) => button.getAttribute('aria-label') === label) ?? this.closer)
+      }, () => [...this.list.querySelectorAll('button')].find((button) => button.getAttribute('aria-label') === label) ?? this.dialog.closer)
     }
 
     showTable(table) {
@@ -236,14 +218,14 @@
         if (width < columns) parts.push(`first ${count(width)} of ${count(columns)} columns`)
         if (!parts.length) return
         const text = parts.join(', ')
-        this.footer.append(element('span', 'qpyodide-table-position', text[0].toUpperCase() + text.slice(1)))
+        this.pages.append(element('span', 'qpyodide-table-position', text[0].toUpperCase() + text.slice(1)))
         if (many === rows) return
         const turn = (icon, label, to) => {
           const button = iconButton(icon, label, () => this.engine.requestTable({ envir, name, start: to }))
           button.disabled = to < 0 || to >= rows
           return button
         }
-        this.footer.append(
+        this.pages.append(
           turn('fa-chevron-left', 'Previous rows', start - 1),
           turn('fa-chevron-right', 'Next rows', start + many),
         )

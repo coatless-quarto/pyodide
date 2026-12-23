@@ -68,7 +68,7 @@ describe('cells', () => {
     observers = []
     editors = []
     clipboard = []
-    ctx = loadBrowserScripts(['qpyodide-output.js', 'qpyodide-history.js', 'qpyodide-exercises.js', 'qpyodide-cells.js'], {
+    ctx = loadBrowserScripts(['qpyodide-output.js', 'qpyodide-dialog.js', 'qpyodide-history.js', 'qpyodide-exercises.js', 'qpyodide-cells.js'], {
       globals: {
         // Resolve the host's timers at call time so vi.useFakeTimers() applies.
         setInterval: (...args) => setInterval(...args),

@@ -122,7 +122,7 @@
       const link = element('a', '', qpyodide.cellName(entry.label))
       link.href = `#${entry.target}`
       link.title = 'Go to this cell'
-      link.addEventListener('click', closeDialog)
+      link.addEventListener('click', () => dialog.close())
       name.append(link)
     } else {
       name.append(qpyodide.cellName(entry.label))
@@ -135,21 +135,15 @@
     return run
   }
 
-  const theDialog = () => document.getElementById('qpyodide-history-dialog')
-
-  function closeDialog() {
-    const dialog = theDialog()
-    if (typeof dialog.close === 'function') dialog.close()
-    else dialog.removeAttribute('open')
-  }
+  // The window, from the first time it opens.
+  let dialog = null
 
   // What the open dialog shows for each entry.
   const shown = new Map()
 
   /** Add an entry to the open dialog. */
   function show(entry) {
-    const heading = document.getElementById('qpyodide-history-dialog-title')
-    const list = theDialog().querySelector('.qpyodide-history-list')
+    const list = dialog.element.querySelector('.qpyodide-history-list')
     const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40
     const node = entryElement(entry)
     shown.set(entry, node)
@@ -157,7 +151,7 @@
     // Keep following the latest run, unless the reader has scrolled up.
     if (atEnd) list.scrollTop = list.scrollHeight
     const count = history.runs.length
-    heading.replaceChildren('Python history ', element('small', '', count === 1 ? '1 run' : `${count} runs`))
+    dialog.heading.replaceChildren('Python history ', element('small', '', count === 1 ? '1 run' : `${count} runs`))
   }
 
   function add(entry) {
@@ -220,55 +214,34 @@
     },
 
     openDialog() {
-      let dialog = theDialog()
       if (!dialog) {
-        dialog = element('dialog', 'qpyodide-dialog')
-        dialog.id = 'qpyodide-history-dialog'
-        dialog.setAttribute('aria-labelledby', 'qpyodide-history-dialog-title')
-        dialog.addEventListener('close', () => shown.clear())
-        document.body.appendChild(dialog)
+        dialog = new qpyodide.Dialog('qpyodide-history-dialog', 'Python history')
+        dialog.onClose = () => shown.clear()
       }
-      dialog.replaceChildren()
       shown.clear()
-
-      const heading = element('h2', '', 'Python history')
-      heading.id = 'qpyodide-history-dialog-title'
-
       const list = element('div', 'qpyodide-history-list')
-      dialog.append(heading, list)
+      dialog.element.replaceChildren(dialog.header, list, dialog.actions)
       if (history.runs.length) {
         // Lets keyboard users scroll it.
         list.tabIndex = 0
         list.setAttribute('role', 'region')
-        list.setAttribute('aria-labelledby', heading.id)
+        list.setAttribute('aria-labelledby', dialog.heading.id)
         for (const entry of history.entries) show(entry)
       } else {
         list.append(element('p', '', 'No code has been run yet.'))
       }
 
-      const actions = document.createElement('div')
-      actions.className = 'qpyodide-dialog-actions'
       const download = document.createElement('button')
       download.type = 'button'
       download.className = 'btn btn-primary'
       download.textContent = 'Download .py'
       download.disabled = !history.runs.length
       download.addEventListener('click', () => history.download())
-      const close = document.createElement('button')
-      close.type = 'button'
-      close.className = 'btn btn-secondary'
-      close.textContent = 'Close'
-      // Otherwise the list, which comes first, opens with a focus ring.
-      close.autofocus = true
-      close.addEventListener('click', closeDialog)
-      actions.append(download, close)
-      dialog.appendChild(actions)
-
-      if (typeof dialog.showModal === 'function') dialog.showModal()
-      else dialog.setAttribute('open', '')
+      dialog.actions.replaceChildren(download, dialog.closer)
+      dialog.open()
       // The latest run is what people usually come for.
       list.scrollTop = list.scrollHeight
-      return dialog
+      return dialog.element
     },
   }
 

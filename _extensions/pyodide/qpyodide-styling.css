@@ -353,14 +353,14 @@ body:is(.quarto-dark, .qpyodide-dark),
   width: 100%;
   margin: 0;
   color: inherit;
-  font-size: 0.8rem;
+  font-size: 0.915em;
   font-variant-numeric: tabular-nums;
   border: none;
   border-spacing: 0;
   border-collapse: separate;
 }
 
-.qpyodide-table :is(th, td) {
+.qpyodide-variables-list .qpyodide-table :is(th, td) {
   padding: 0.25rem 0.6rem;
   text-align: right;
   white-space: nowrap;
@@ -368,7 +368,20 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-bottom: 1px solid var(--qpyodide-border);
 }
 
-.qpyodide-table tbody tr:last-child > * {
+/* Takes up the room that a narrow table leaves, to keep its columns together. */
+.qpyodide-table tr::after {
+  display: table-cell;
+  width: 100%;
+  border-bottom: 1px solid var(--qpyodide-border);
+  content: "";
+}
+
+.qpyodide-table thead tr::after {
+  background-color: var(--qpyodide-toolbar-bg);
+}
+
+.qpyodide-variables-list .qpyodide-table tbody tr:last-child > *,
+.qpyodide-table tbody tr:last-child::after {
   border-bottom: none;
 }
 
@@ -386,7 +399,7 @@ body:is(.quarto-dark, .qpyodide-dark),
 .qpyodide-table thead small {
   display: block;
   color: var(--qpyodide-muted);
-  font-size: 0.7rem;
+  font-size: 0.875em;
   font-weight: 400;
 }
 
@@ -748,21 +761,41 @@ body:is(.quarto-dark, .qpyodide-dark),
   overflow: hidden;
 }
 
-/* The runs scroll between a fixed title and fixed buttons. */
+/* What it shows scrolls between a fixed title and fixed buttons. */
 .qpyodide-dialog[open] {
   display: flex;
   flex-direction: column;
+}
+
+.qpyodide-dialog:focus {
+  outline: none;
 }
 
 .qpyodide-dialog::backdrop {
   background-color: rgba(0, 0, 0, 0.45);
 }
 
-.qpyodide-dialog h2 {
-  margin: 0;
+.qpyodide-dialog > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
   padding: 1rem 1.25rem;
-  font-size: 1.2rem;
   border-bottom: 1px solid var(--qpyodide-border);
+}
+
+/* The button comes on top of the space that is there without one. */
+.qpyodide-dialog > header .qpyodide-button {
+  margin: -0.4rem 0 -0.4rem -0.6rem;
+}
+
+.qpyodide-dialog h2 {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+  border: none;
 }
 
 .qpyodide-dialog h2 small {
@@ -774,6 +807,8 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 .qpyodide-dialog-actions {
   display: flex;
+  flex: none;
+  align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
   padding: 0.75rem 1.25rem;
@@ -912,11 +947,11 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 /* On slides the windows sit outside `.reveal`, which is what sets the fonts
    and styles the buttons there. */
-.reveal-viewport :is(.qpyodide-dialog, .qpyodide-variables) {
+.reveal-viewport .qpyodide-dialog {
   font-family: var(--r-main-font, sans-serif);
 }
 
-.reveal-viewport :is(.qpyodide-dialog, .qpyodide-variables) h2 {
+.reveal-viewport .qpyodide-dialog h2 {
   font-family: var(--r-heading-font, inherit);
 }
 
@@ -941,62 +976,11 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 /* -------------------------------------------------------------- variables */
 
-/* A corner of the page that quarto-webr's window shares. */
-.quarto-variables {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  z-index: 999;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  width: min(27rem, calc(100vw - 2rem));
-}
-
-/* Above the button in that corner. */
-.qpyodide-float-always ~ .quarto-variables {
-  bottom: 4.75rem;
-}
-
-@media (max-width: 767.98px) {
-  .qpyodide-float ~ .quarto-variables {
-    bottom: 4.75rem;
-  }
-}
-
-.qpyodide-variables {
-  display: flex;
-  flex-direction: column;
-  max-height: min(20rem, 45vh);
-  color: var(--qpyodide-text);
-  font-size: 0.85rem;
-  background-color: var(--bs-body-bg, #ffffff);
-  border: 1px solid var(--qpyodide-border);
-  border-radius: 0.5rem;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2);
-  overflow: hidden;
-}
-
-.qpyodide-variables header {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.25rem 0.25rem 0.25rem 0.85rem;
-  background-color: var(--qpyodide-toolbar-bg);
-  border-bottom: 1px solid var(--qpyodide-border);
-}
-
-.qpyodide-variables h2 {
-  margin: 0;
-  padding: 0;
-  font-size: 0.95rem;
-  border: none;
-}
-
 .qpyodide-variables-list {
+  flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+  font-size: 0.875rem;
 }
 
 .qpyodide-variables-list:focus-visible {
@@ -1007,7 +991,7 @@ body:is(.quarto-dark, .qpyodide-dark),
 .qpyodide-variables-list p {
   min-height: 1.5em;
   margin: 0;
-  padding: 0.6rem 0.85rem;
+  padding: 1rem 1.25rem;
   color: var(--qpyodide-muted);
 }
 
@@ -1020,7 +1004,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-collapse: collapse;
 }
 
-.qpyodide-variables-table :is(th, td) {
+.qpyodide-variables-list .qpyodide-variables-table :is(th, td) {
   padding: 0.3rem 0.4rem;
   overflow: hidden;
   font-weight: 400;
@@ -1033,7 +1017,6 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 .qpyodide-variables-table :is(th, td):first-child {
   width: 32%;
-  padding-left: 0.85rem;
 }
 
 .qpyodide-variables-table :is(th, td):nth-child(2) {
@@ -1066,6 +1049,15 @@ body:is(.quarto-dark, .qpyodide-dark),
   white-space: normal;
 }
 
+/* In line with the title above and the buttons below. */
+.qpyodide-variables-list :is(th, td):first-child {
+  padding-left: 1.25rem;
+}
+
+.qpyodide-variables-list :is(th, td):last-child {
+  padding-right: 1.25rem;
+}
+
 /* Tables open in the same window. */
 .qpyodide-variables-link {
   cursor: pointer;
@@ -1095,46 +1087,17 @@ body:is(.quarto-dark, .qpyodide-dark),
   outline-offset: -2px;
 }
 
-/* As wide as the table needs, towards the middle of the page. */
-.qpyodide-variables-table-open {
-  align-self: flex-end;
-  width: fit-content;
-  min-width: 100%;
-  max-width: min(60rem, calc(100vw - 2rem));
-  max-height: min(32rem, 60vh);
-}
-
-.qpyodide-variables header h2 {
-  flex: 1;
-}
-
-.qpyodide-variables-table-open header {
-  gap: 0.35rem;
-  padding-left: 0.25rem;
-}
-
-.qpyodide-variables h2 small {
-  margin-left: 0.25rem;
-  color: var(--qpyodide-muted);
-  font-size: 0.8rem;
-  font-weight: 400;
-}
-
-.qpyodide-variables footer {
+/* Next to the button that closes the window. */
+.qpyodide-table-pages {
   display: flex;
-  flex: none;
   align-items: center;
-  padding: 0.25rem 0.25rem 0.25rem 0.85rem;
+  margin-right: auto;
   color: var(--qpyodide-muted);
-  border-top: 1px solid var(--qpyodide-border);
-}
-
-.qpyodide-variables footer:empty {
-  display: none;
+  font-size: 0.875rem;
 }
 
 .qpyodide-table-position {
-  flex: 1;
+  margin-right: 0.25rem;
 }
 
 /* What the last run created or changed. */
@@ -1391,7 +1354,6 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 @media print {
   .qpyodide-float,
-  .quarto-variables,
   .qpyodide-panel,
   .qpyodide-activity,
   .qpyodide-editor-toolbar {

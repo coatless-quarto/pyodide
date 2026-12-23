@@ -14,6 +14,7 @@ const INLINED = [
   'qpyodide-editor.js',
   'qpyodide-theme.js',
   'qpyodide-status.js',
+  'qpyodide-dialog.js',
   'qpyodide-history.js',
   'qpyodide-variables.js',
   'qpyodide-panel.js',
