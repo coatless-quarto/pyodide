@@ -8,7 +8,6 @@ filters:
 
 ```{pyodide-python}
 #| label: ex01
-#| exercise: true
 total = 0
 ```
 
@@ -57,7 +56,6 @@ Just a div.
 
 ```{pyodide-python}
 #| label: ex02
-#| exercise: true
 def one():
     return 2
 
@@ -94,7 +92,6 @@ random.random()
 
 ```{pyodide-python}
 #| label: ex04
-#| exercise: true
 def double(x):
     return x
 ```
@@ -110,3 +107,14 @@ def double(x):
     return 2 * x
 ```
 :::
+
+```{pyodide-python}
+#| label: plot
+#| exercise: false
+"no exercise"
+```
+
+```{pyodide-python}
+#| label: plot-check
+"just a cell"
+```

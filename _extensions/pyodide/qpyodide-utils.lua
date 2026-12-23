@@ -164,7 +164,7 @@ function M.buildDefaultCellOptions(isRevealJS)
     ["save-edits"] = "true",
     ["label"] = "",
     ["envir"] = "",
-    ["exercise"] = "false",
+    ["exercise"] = "",
     ["check"] = "true",
     ["classes"] = "",
     ["results"] = "markup",
@@ -269,6 +269,44 @@ function M.helpFor(label, exercises)
     end
   end
   return nil
+end
+
+--- Whether a cell may be an exercise: readers run it, and the author doesn't say no.
+---@param options QpyodideCellOptions
+---@return boolean
+local function mayBeExercise(options)
+  return options["context"] == "interactive" and options["exercise"] ~= "false"
+end
+
+--- The labels of the page's exercises: cells that say so, and cells that a
+--- hint, a solution, a check or a mistake is named after.
+---@param cells QpyodideCellOptions[] The options of every cell
+---@param ids string[] The ids of every div
+---@return table<string, boolean>
+function M.findExercises(cells, ids)
+  local candidates, exercises = {}, {}
+  for _, options in ipairs(cells) do
+    if mayBeExercise(options) then
+      candidates[options["label"]] = true
+      if options["exercise"] == "true" then exercises[options["label"]] = true end
+    end
+  end
+  local names = { table.unpack(ids) }
+  for _, options in ipairs(cells) do names[#names + 1] = options["label"] end
+  for _, name in ipairs(names) do
+    local help = M.helpFor(name, candidates)
+    if help then exercises[help.exercise] = true end
+  end
+  return exercises
+end
+
+--- Whether a cell is one of the page's exercises.
+---@param options QpyodideCellOptions
+---@param exercises table<string, boolean> What `findExercises` found
+---@return boolean
+function M.isExercise(options, exercises)
+  if not mayBeExercise(options) then return false end
+  return options["exercise"] == "true" or (options["label"] ~= "" and exercises[options["label"]] == true)
 end
 
 --- Check whether the output format can host Pyodide cells: HTML that runs

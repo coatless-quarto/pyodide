@@ -298,8 +298,8 @@ local PAGE_SCRIPTS = {
   "qpyodide-cells.js",
 }
 
--- The labels of the cells with `exercise: true`. Hints and solutions can come
--- before their exercise, so these are collected first.
+-- The labels of the page's exercises. Hints and solutions can come before their
+-- exercise, so a first pass over the page finds them.
 ---@type table<string, boolean>
 local exercises = {}
 
@@ -428,13 +428,19 @@ local function mistakesFor(label)
   return sorted
 end
 
----@param el pandoc.CodeBlock
-local function collectExercise(el)
-  if not isPyodideCell(el) then return end
-  local _, options = utils.extractCodeBlockOptions(el, qpyodideDefaultCellOptions)
-  if options["exercise"] == "true" and options["context"] == "interactive" then
-    exercises[options["label"]] = true
-  end
+--- Find the exercises on the page, before anything on it changes.
+---@param doc pandoc.Pandoc
+local function findExercises(doc)
+  local cells, ids = {}, {}
+  doc:walk({
+    CodeBlock = function(el)
+      if not isPyodideCell(el) then return end
+      local _, options = utils.extractCodeBlockOptions(el, qpyodideDefaultCellOptions)
+      cells[#cells + 1] = options
+    end,
+    Div = function(el) ids[#ids + 1] = el.identifier end,
+  })
+  exercises = utils.findExercises(cells, ids)
 end
 
 --- Close up a hint or a solution until the page moves it into its exercise.
@@ -492,6 +498,7 @@ local function enablePyodideCodeCell(el)
   missingPyodideCell = false
   qpyodideCounter = qpyodideCounter + 1
 
+  cellOptions["exercise"] = tostring(utils.isExercise(cellOptions, exercises))
   cellOptions = utils.resolveCellDefaults(cellOptions, qpyodideCounter)
 
   local code = table.concat(cellCode, "\n")
@@ -531,7 +538,7 @@ return {
     Meta = setPyodideInitializationOptions
   },
   {
-    CodeBlock = collectExercise
+    Pandoc = findExercises
   },
   {
     CodeBlock = enablePyodideCodeCell,

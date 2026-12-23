@@ -74,7 +74,7 @@ tap.eq(utils.removeEmptyLinesUntilContent({ "", "  " }), {}, "removeEmptyLines: 
 -- buildDefaultCellOptions
 local defaults = utils.buildDefaultCellOptions(false)
 tap.eq(defaults, {
-  ["context"] = "interactive", ["autorun"] = "", ["read-only"] = "false", ["save-edits"] = "true", ["label"] = "", ["envir"] = "", ["exercise"] = "false", ["check"] = "true",
+  ["context"] = "interactive", ["autorun"] = "", ["read-only"] = "false", ["save-edits"] = "true", ["label"] = "", ["envir"] = "", ["exercise"] = "", ["check"] = "true",
   ["classes"] = "", ["results"] = "markup", ["output"] = "true", ["warning"] = "true",
   ["message"] = "true", ["comment"] = "", ["fig-width"] = "", ["fig-height"] = "", ["dpi"] = "",
   ["fig-cap"] = "", ["out-width"] = "", ["out-height"] = "", ["editor-font-scale"] = "1",
@@ -133,6 +133,37 @@ do
   for _, label in ipairs({ "ex01", "ex02-hint", "ex01-hints", "ex01-solution-2", "ex02-check", "ex01-check-1", "hint", "" }) do
     tap.eq(utils.helpFor(label, exercises), nil, "help: not " .. label)
   end
+end
+
+-- findExercises
+do
+  local interactive = function(options)
+    options.context = options.context or "interactive"
+    options.exercise = options.exercise or ""
+    return options
+  end
+  local cells = {
+    interactive({ label = "ex01" }), interactive({ label = "ex01-hint-1" }), interactive({ label = "ex01-solution" }),
+    interactive({ label = "clamp" }), interactive({ label = "clamp-check" }),
+    interactive({ label = "prose" }),
+    interactive({ label = "alone", exercise = "true" }),
+    interactive({ label = "plot", exercise = "false" }), interactive({ label = "plot-check" }),
+    interactive({ label = "ex02" }), interactive({ label = "ex020-hint" }),
+    interactive({ label = "data", context = "setup" }), interactive({ label = "data-hint" }),
+    interactive({ label = "" }), interactive({ label = "-hint" }),
+  }
+  tap.eq(utils.findExercises(cells, { "prose-solution", "nothing-solution", "" }),
+         { ex01 = true, clamp = true, prose = true, alone = true },
+         "exercises: cells that help is named after, or that say so")
+  tap.eq(utils.findExercises({ interactive({ label = "", exercise = "true" }) }, {}), { [""] = true },
+         "exercises: one without a label counts too, as the page needs its scripts")
+
+  local exercises = { ex01 = true, [""] = true }
+  local isExercise = function(options) return utils.isExercise(interactive(options), exercises) end
+  tap.eq({ isExercise({ label = "ex01" }), isExercise({ label = "ex02" }), isExercise({ label = "ex02", exercise = "true" }) },
+         { true, false, true }, "exercises: found by label or option")
+  tap.eq({ isExercise({ label = "ex01", exercise = "false" }), isExercise({ label = "ex01", context = "setup" }), isExercise({ label = "" }) },
+         { false, false, false }, "exercises: not against the author's word, nor others without a label")
 end
 
 -- isPyodideFormat

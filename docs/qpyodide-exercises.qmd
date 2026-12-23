@@ -9,11 +9,11 @@ format:
     toc: true
 ---
 
-An exercise is a code cell with help attached: hints that show one at a time, and a solution to check the answer against. Mark the cell with `exercise: true` and give it a `label`. Everything that belongs to it carries that label plus an ending, as in the R package [learnr](https://rstudio.github.io/learnr/).
+An exercise is a code cell with help attached: hints that show one at a time, and a solution to check the answer against. Give the cell a `label`. Everything that belongs to it carries that label plus an ending, as in the R package [learnr](https://rstudio.github.io/learnr/), and that is what makes the cell an exercise.
 
 | Label | What it is |
 |---|---|
-| `ex01` | The exercise. It has the option `exercise: true`. |
+| `ex01` | The exercise. Any label will do. |
 | `ex01-hint` | A hint. For several, number them: `ex01-hint-1`, `ex01-hint-2` and so on. |
 | `ex01-solution` | The solution. |
 | `ex01-mistake` | A common wrong answer, and what to tell readers who give it. For several, number them like hints. |
@@ -21,13 +21,14 @@ An exercise is a code cell with help attached: hints that show one at a time, an
 
 They can stand anywhere in the document. The page shows them only when a reader asks.
 
+For an exercise without any of these, set `exercise: true` on the cell. If a cell shouldn't be an exercise although another one is named like its help, such as `plot` and `plot-check`, set `exercise: false` on it.
+
 # An example
 
 Store the sum of `prices` in `total`, and show it.
 
 ```{pyodide-python}
 #| label: ex01
-#| exercise: true
 prices = [3, 5, 8]
 total = 0
 total
@@ -67,7 +68,6 @@ This is how it is written:
 ````markdown
 ```{{pyodide-python}}
 #| label: ex01
-#| exercise: true
 prices = [3, 5, 8]
 total = 0
 total
@@ -98,7 +98,6 @@ A div can hold any Markdown that Quarto understands: formulas, lists, tables, ca
 
 ```{pyodide-python}
 #| label: ex02
-#| exercise: true
 def mean(values):
     ...
 
@@ -193,7 +192,6 @@ To decide yourself what is correct, add a cell with the ending `-check`. It runs
 
 ```{pyodide-python}
 #| label: ex03
-#| exercise: true
 def clamp(x, low, high):
     if x < low:
         return low
