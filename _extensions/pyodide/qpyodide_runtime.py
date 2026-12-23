@@ -784,11 +784,12 @@ async def run(
     envir=None,
     exercise=False,
     solution=None,
+    checks=None,
 ):
     """Run one cell. Return None on success, or the error as a JSON string.
 
-    With the `solution` of an exercise, also send the page a verdict on the
-    reader's answer.
+    With the `solution` of an exercise, or the author's `checks` for it, also
+    send the page a verdict on the reader's answer.
     """
     from pyodide.code import eval_code_async
 
@@ -824,12 +825,12 @@ async def run(
                 # Only pages with exercises have this file.
                 import _qpyodide_exercises
 
-                attempt = _qpyodide_exercises.Attempt(code, label, envir, solution)
+                attempt = _qpyodide_exercises.Attempt(code, label, envir, solution, checks)
             with attempt.listen() if attempt else contextlib.nullcontext():
                 result = await evaluate(code, space, label)
             if result is not None:
                 display(result)
-            if solution is not None:
+            if attempt and attempt.checked:
                 capture_figures(**_RUN)
                 _send({"type": "verdict", **await attempt.verdict(result, evaluate)})
         return None

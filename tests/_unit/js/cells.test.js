@@ -281,22 +281,22 @@ describe('cells', () => {
   it('passes run options parsed from the cell options', () => {
     const cell = interactive({ label: 'fig', warning: 'false', 'fig-width': '4', 'fig-height': '3', dpi: '' })
     cell.run()
-    expect(engine.calls[0].options).toEqual({ label: 'fig', warning: false, figWidth: 4, figHeight: 3, dpi: null, envir: null, exercise: false, solution: null, input: true })
+    expect(engine.calls[0].options).toEqual({ label: 'fig', warning: false, figWidth: 4, figHeight: 3, dpi: null, envir: null, exercise: false, solution: null, checks: null, input: true })
     expect(engine.calls[0].code).toBe('1 + 1')
   })
 
-  it('sends the solution along only to check an answer', () => {
-    const cell = q.createCell({ id: 3, code: '1', options: { ...OPTIONS, exercise: 'true' }, solution: '2' }, engine)
+  it('sends what checks an answer along only for a check', () => {
+    const cell = q.createCell({ id: 3, code: '1', options: { ...OPTIONS, exercise: 'true' }, solution: '2', checks: 'result == 2' }, engine)
     const verdicts = []
     cell.showVerdict = (verdict) => verdicts.push(verdict)
     cell.checkButton = ctx.document.createElement('button')
     cell.run()
-    expect(engine.calls[0].options).toMatchObject({ exercise: true, solution: null })
+    expect(engine.calls[0].options).toMatchObject({ exercise: true, solution: null, checks: null })
     expect(cell.checkButton.disabled).toBe(true)
     finish(engine.calls[0])
     expect(cell.checkButton.disabled).toBe(false)
     cell.run(undefined, { check: true })
-    expect(engine.calls[1].options.solution).toBe('2')
+    expect(engine.calls[1].options).toMatchObject({ solution: '2', checks: 'result == 2' })
     engine.calls[1].handlers.onStart()
     engine.calls[1].handlers.onVerdict({ correct: true, message: '' })
     expect(verdicts, 'the last one goes as a run starts').toEqual([null, { correct: true, message: '' }])

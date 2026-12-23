@@ -16,6 +16,7 @@ An exercise is a code cell with help attached: hints that show one at a time, an
 | `ex01` | The exercise. It has the option `exercise: true`. |
 | `ex01-hint` | A hint. For several, number them: `ex01-hint-1`, `ex01-hint-2` and so on. |
 | `ex01-solution` | The solution. |
+| `ex01-check` | Your own code to check the answer. It never shows on the page. |
 
 They can stand anywhere in the document. The page shows them only when a reader asks.
 
@@ -145,9 +146,58 @@ What counts is what the solution ends with.
 
 Numbers may differ by rounding errors, and tables and arrays are compared value by value. If the answer is wrong, the page says how it differs where it can, such as a list that is too short, without giving the answer away.
 
-A few answers can't be compared, such as plots, or functions that are never called. The page then asks readers to compare with the solution themselves. To check a function, call it on the last line of the solution, as the second exercise above does. If the answer is random, set a seed in the exercise and in the solution.
+A few answers can't be compared, such as plots, or functions that are never called. The page then asks readers to compare with the solution themselves. To check a function, call it on the last line of the solution, as the second exercise above does, or [write a check](#your-own-checks). If the answer is random, set a seed in the exercise and in the solution.
 
 To leave the button out, give the exercise the option `check: false`.
+
+## Your own checks
+
+To decide yourself what is correct, add a cell with the ending `-check`. It runs out of sight after the reader's code and can use everything that code has defined. It replaces the comparison with the solution. Try to leave out the last line of the function below.
+
+```{pyodide-python}
+#| label: ex03
+#| exercise: true
+def clamp(x, low, high):
+    if x < low:
+        return low
+    if x > high:
+        return high
+    return x
+```
+
+```{pyodide-python}
+#| label: ex03-check
+assert clamp(-1, 0, 10) == 0, "Values below `low` should become `low`."
+assert clamp(99, 0, 10) == 10, "Values above `high` should become `high`."
+assert clamp(5, 0, 10) == 5, "Values in between should stay as they are."
+```
+
+An `assert` that fails shows its message. If all of them hold, the answer is correct.
+
+````markdown
+```{{pyodide-python}}
+#| label: ex03-check
+assert clamp(-1, 0, 10) == 0, "Values below `low` should become `low`."
+assert clamp(99, 0, 10) == 10, "Values above `high` should become `high`."
+assert clamp(5, 0, 10) == 5, "Values in between should stay as they are."
+```
+````
+
+A check knows three more names.
+
+| Name | What it holds |
+|---|---|
+| `result` | The value on the last line of the reader's code. |
+| `output` | The text that the code has printed. |
+| `user_code` | The code itself. |
+
+For a message with a correct answer, end the check with a dictionary, as in [quarto-live](https://r-wasm.github.io/quarto-live/):
+
+```python
+{"correct": result == 16, "message": "The prices add up to 16."}
+```
+
+If a check itself stops with an error, the page says so, and the details are in the browser's console.
 
 # Variables
 
@@ -164,5 +214,5 @@ Every run and every check starts over. What the reader's earlier tries have left
 To prepare variables for one exercise, use a cell with `context: setup` and the exercise's label as its `envir`. It runs when the page opens, and again if Python restarts.
 
 ::: {.callout-note}
-Hints and solutions are part of the page, so a curious reader can find them in its source. In formats without interactive cells, such as PDF, they show as ordinary code and text.
+Hints, solutions and checks are part of the page, so a curious reader can find them in its source. In formats without interactive cells, such as PDF, they show as ordinary code and text.
 :::

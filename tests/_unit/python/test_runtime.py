@@ -999,6 +999,55 @@ class CheckTests(StandInPyodide, unittest.TestCase):
         rt.GLOBALS.update(json=json, lines=iter("ab"), make=lambda: 1)
         self.assertEqual(self.attempt("json.dumps(next(lines)), make()"), ["('\"a\"', 1)"])
 
+    def examine(self, code, checks, **options):
+        """The verdict of the author's own check."""
+        return self.check(code, None, checks=checks, **options)
+
+    def test_the_authors_check_tries_the_readers_function(self):
+        checks = "assert double(2) == 4, 'Try `double(2)`.'\nassert double('a') == 'aa'"
+        self.assertEqual(self.examine("def double(x): return x * 2", checks), (True, ""))
+        self.assertEqual(self.examine("def double(x): return x + 1", checks), (False, "Try `double(2)`."))
+        self.assertEqual(self.examine("def double(x): return 4", checks), (False, ""))
+        self.assertEqual(self.examine("def twice(x): return 4", checks), (False, "Your code doesn't define `double`."))
+        self.assertEqual(
+            self.examine("def double(x): return x / 0", checks),
+            (False, "Your code stops with an error when it is checked: `ZeroDivisionError: division by zero`."),
+        )
+        self.assertIsNone(self.detail)
+
+    def test_the_authors_check_knows_what_the_code_did(self):
+        self.assertEqual(self.examine("print('a')\n1 + 1", "result == 2 and output == 'a\\n'"), (True, ""))
+        self.assertEqual(self.examine("1 + 1", "'+' not in user_code"), (False, ""))
+        self.assertEqual(self.examine("result = 3\nresult * 2", "result"), (True, ""))
+        self.assertEqual(self.examine("result = 3\nresult * 2", "assert result == 6"), (True, ""))
+        self.assertEqual(self.examine("result = 3", "assert result == 3"), (True, ""))
+
+    def test_the_authors_check_may_give_its_own_verdict(self):
+        verdict = "{'correct': result == 2, 'message': 'Two it is.'}"
+        self.assertEqual(self.examine("1 + 1", verdict), (True, "Two it is."))
+        self.assertEqual(self.examine("1", verdict), (False, "Two it is."))
+        self.assertEqual(self.examine("1", "{'correct': False}"), (False, ""))
+
+    def test_a_check_that_fails_tells_the_author(self):
+        correct, message = self.examine("def one(): return 1", "one(1)")
+        self.assertIsNone(correct)
+        self.assertRegex(message, r"^The check stopped with an error: `TypeError: .*one\(\) takes 0")
+        self.assertIn("<ex01-check>", self.detail)
+        self.assertIsNone(self.examine("1", "assert (")[0])
+        saved = builtins.input
+        self.addCleanup(lambda: setattr(builtins, "input", saved))
+        builtins.input = rt._input
+        self.assertEqual(self.examine("def ask(): return input()", "ask()"), (None, "The check can't answer `input()`."))
+
+    def test_the_authors_check_leaves_nothing_behind(self):
+        rt.GLOBALS["prices"] = [3]
+        self.examine("prices.append(1)", "seen = len(prices)\nprint('psst')\nassert seen == 2")
+        self.assertEqual(self.printed, "")
+        self.assertNotIn("seen", rt.namespace("ex01"))
+        self.assertNotIn("result", rt.namespace("ex01"))
+        self.assertEqual(rt.GLOBALS["prices"], [3])
+        self.assertIsNone(self.examine("oops", "True"), "an error has no verdict")
+
     def test_the_solution_gets_the_same_answers(self):
         asked = []
         saved = (builtins.input, rt._ask, rt._find_run_sync)

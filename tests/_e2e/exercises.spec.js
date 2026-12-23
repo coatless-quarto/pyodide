@@ -84,6 +84,25 @@ test.describe('checking answers', () => {
   })
 })
 
+test.describe('checks by the author', () => {
+  const fixture = useFixture('e2e-exercise')
+
+  test("the author's code tries a function that the reader never calls", async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    const cell = page.locator('#qpyodide-interactive-area-6')
+    const check = cell.getByRole('button', { name: 'Check' })
+    await check.click()
+    await expect(cell.getByRole('status')).toHaveText('Not yet. Try double(2).')
+    await write(page, 6, 'double = lambda x: x + x')
+    await check.click()
+    await expect(cell.getByRole('status')).toHaveText('Correct!')
+    await write(page, 6, 'def double(x): return x / 0')
+    await check.click()
+    await expect(cell.getByRole('status')).toHaveText(/^Not yet\. .* ZeroDivisionError: division by zero\.$/)
+  })
+})
+
 test.describe('variables of exercises', () => {
   const fixture = useFixture('e2e-exercise')
 

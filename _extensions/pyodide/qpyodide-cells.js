@@ -197,11 +197,12 @@
 
   /** What every kind of cell shares: options, an output area and a run helper. */
   class Cell {
-    constructor({ id, code, options, solution = null }, engine) {
+    constructor({ id, code, options, solution = null, checks = null }, engine) {
       this.id = id
       this.originalCode = code
-      // What a check compares with, for exercises.
+      // What a check of an exercise compares with, or the author's code for it.
       this.solution = solution
+      this.checks = checks
       this.options = options
       this.engine = engine
       this.pending = null
@@ -214,7 +215,7 @@
     }
 
     /** Ask the engine to run `code`; null if this cell already has a run waiting or going. */
-    execute(code, hooks, { front = false, onStart, solution = null } = {}) {
+    execute(code, hooks, { front = false, onStart, check = false } = {}) {
       if (this.pending) return null
       const state = { done: false, handle: null }
       this.pending = state
@@ -265,7 +266,12 @@
       }
 
       // Only cells that show their output from the start can ask for input.
-      const options = { ...qpyodide.runOptionsFor(this.options), solution, input: Boolean(hooks.onInput) }
+      const options = {
+        ...qpyodide.runOptionsFor(this.options),
+        solution: check ? this.solution : null,
+        checks: check ? this.checks : null,
+        input: Boolean(hooks.onInput),
+      }
       state.handle = this.engine.run(code, options, handlers, front ? { front: true } : {})
       return state.handle
     }
@@ -376,7 +382,7 @@
 
       root.append(toolbar, this.editorArea, this.activity, this.output)
       this.element = root
-      // Exercises with a solution have these. See qpyodide-exercises.js.
+      // Exercises that can be checked have these. See qpyodide-exercises.js.
       this.checkButton = null
       this.showVerdict = null
       if (this.options.exercise === 'true') {
@@ -571,7 +577,7 @@
           this.showResult(result)
           onDone?.(result)
         },
-      }, { front, onStart, solution: check ? this.solution : null })
+      }, { front, onStart, check })
     }
 
     showResult(result) {

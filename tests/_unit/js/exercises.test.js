@@ -104,13 +104,13 @@ describe('exercises', () => {
     const check = () => cell.element.querySelector('.qpyodide-button-check')
     const verdict = () => cell.element.querySelector('.qpyodide-verdict')
 
-    const loadCheck = (solution) => {
+    const loadCheck = (solution, checks) => {
       ctx = loadBrowserScripts(['qpyodide-exercises.js'])
       const element = ctx.document.createElement('div')
       element.innerHTML = '<div><button id="run"></button><span id="number"></span></div><div class="qpyodide-output"></div>'
       runs = []
       cell = {
-        id: 3, solution, element, code: 'total',
+        id: 3, solution, checks, element, code: 'total',
         runButton: element.querySelector('#run'),
         output: element.querySelector('.qpyodide-output'),
         run: (...args) => runs.push(args),
@@ -148,7 +148,9 @@ describe('exercises', () => {
       expect(warnings).toEqual([expect.stringContaining('ZeroDivisionError')])
     })
 
-    it('is not there without a solution to compare with', () => {
+    it('is there for a check of the author too, but not without either', () => {
+      loadCheck(undefined, 'result == 6')
+      expect(check()).not.toBe(null)
       loadCheck(undefined)
       expect([check(), verdict()]).toEqual([null, null])
     })

@@ -1,7 +1,8 @@
 // quarto-pyodide exercises: the hints and the solution that belong to a cell.
 // The filter leaves them in the page as closed <details>, which open without
 // scripts too. Here they move into the cell, behind buttons in its toolbar.
-// The solution also comes with the cell's data, to check answers against.
+// What checks an answer, the solution or the author's own code, comes with the
+// cell's data.
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
@@ -134,12 +135,12 @@
     return text.split('`').map((piece, index) => (index % 2 ? element('code', '', piece) : piece))
   }
 
-  /** Let readers compare their answer with the solution. */
+  /** Let readers find out whether their answer is correct. */
   qpyodide.addCheck = function addCheck(cell) {
-    if (!cell.solution) return
+    if (!cell.solution && !cell.checks) return
     const button = element('button', 'qpyodide-button qpyodide-button-check')
     button.type = 'button'
-    button.title = 'Run the code and compare its result with the solution'
+    button.title = 'Run the code and check the answer'
     const icon = element('i', 'fa-regular fa-circle-check')
     icon.setAttribute('aria-hidden', 'true')
     button.append(icon, element('span', '', 'Check'))
@@ -166,7 +167,7 @@
       if (title) text.append(element('strong', '', title), message ? ' ' : '')
       text.append(...withCode(message))
       verdict.append(mark, text)
-      if (detail) console.warn(`quarto-pyodide: the solution of ${cell.label} did not run.\n${detail}`)
+      if (detail) console.warn(`quarto-pyodide: the ${cell.checks ? 'check' : 'solution'} of ${cell.label} did not run.\n${detail}`)
     }
   }
 })()
