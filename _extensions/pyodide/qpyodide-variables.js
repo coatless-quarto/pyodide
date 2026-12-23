@@ -34,6 +34,15 @@
       this.following = false
       // What the window shows, by name. Null until Python has answered.
       this.shown = null
+      // The environment to bring into view when the list arrives.
+      this.sought = null
+    }
+
+    /** Open the window where it lists this environment. */
+    openAt(envir) {
+      this.sought = envir
+      if (this.root) this.refresh()
+      else this.open()
     }
 
     toggle() {
@@ -80,6 +89,7 @@
       this.root.remove()
       this.root = null
       this.shown = null
+      this.sought = null
       if (hadFocus) this.opener?.focus({ preventScroll: true })
     }
 
@@ -108,7 +118,8 @@
 
     show(variables) {
       const before = this.shown
-      this.shown = new Map(variables.map(({ name, type, value }) => [name, `${type} ${value}`]))
+      const key = ({ envir = '', name }) => JSON.stringify([envir, name])
+      this.shown = new Map(variables.map((variable) => [key(variable), `${variable.type} ${variable.value}`]))
       if (!variables.length) {
         this.list.replaceChildren(element('p', '', EMPTY))
         return
@@ -122,8 +133,22 @@
       }
       head.append(titles)
       const body = element('tbody')
-      for (const { name, type, value } of variables) {
-        const row = element('tr', before && before.get(name) !== this.shown.get(name) ? 'qpyodide-changed' : '')
+      let found = null
+      // Name the environments only on pages that have some.
+      let heading = variables.some(({ envir }) => envir) ? null : 'global'
+      for (const variable of variables) {
+        const { name, type, value, envir = 'global' } = variable
+        if (envir !== heading) {
+          heading = envir
+          const group = element('th', '', envir)
+          group.scope = 'rowgroup'
+          group.colSpan = COLUMNS.length
+          const row = element('tr')
+          row.append(group)
+          body.append(row)
+          if (envir === this.sought) found = row
+        }
+        const row = element('tr', before && before.get(key(variable)) !== this.shown.get(key(variable)) ? 'qpyodide-changed' : '')
         const title = element('th', '', name)
         title.scope = 'row'
         const text = element('td', '', value)
@@ -135,6 +160,8 @@
       const table = element('table')
       table.append(head, body)
       this.list.replaceChildren(table)
+      this.sought = null
+      if (found) this.list.scrollTop += found.getBoundingClientRect().top - this.list.getBoundingClientRect().top
     }
   }
 

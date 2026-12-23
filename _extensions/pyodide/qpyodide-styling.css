@@ -160,8 +160,24 @@ body:is(.quarto-dark, .qpyodide-dark),
 }
 
 .qpyodide-button-reset,
-.qpyodide-button-copy {
+.qpyodide-button-copy,
+.qpyodide-button-envir {
   color: var(--qpyodide-muted);
+}
+
+/* Authors choose the name, so it can be long. */
+.qpyodide-button-envir {
+  min-width: 0;
+}
+
+.qpyodide-button-envir span {
+  max-width: 10rem;
+  /* Room for the letters that reach below the line. */
+  margin: -0.2em 0;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Which run was the cell's last, counted across the page. */
@@ -973,6 +989,13 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 .qpyodide-variables :is(th[scope="row"], td:last-child) {
   font-family: var(--bs-font-monospace, var(--r-code-font, monospace));
+}
+
+.qpyodide-variables th[scope="rowgroup"] {
+  width: auto;
+  padding-top: 0.5rem;
+  font-weight: 600;
+  background-color: var(--qpyodide-toolbar-bg);
 }
 
 /* What the last run created or changed. */

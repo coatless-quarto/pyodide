@@ -156,6 +156,7 @@ function M.buildDefaultCellOptions(isRevealJS)
     ["read-only"] = "false",
     ["save-edits"] = "true",
     ["label"] = "",
+    ["envir"] = "",
     ["classes"] = "",
     ["results"] = "markup",
     ["output"] = "true",

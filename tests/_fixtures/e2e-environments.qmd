@@ -1,0 +1,33 @@
+---
+title: E2E environments
+format: html
+engine: markdown
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+#| context: setup
+#| envir: exercise-1
+start = 10
+```
+
+```{pyodide-python}
+x = 1
+```
+
+```{pyodide-python}
+#| envir: exercise-1
+x = x + start
+def show():
+    return x
+```
+
+```{pyodide-python}
+#| envir: exercise-1
+show()
+```
+
+```{pyodide-python}
+x, "start" in globals()
+```

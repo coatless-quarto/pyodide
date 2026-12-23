@@ -66,6 +66,7 @@
       figWidth: number(options['fig-width']),
       figHeight: number(options['fig-height']),
       dpi: number(options.dpi),
+      envir: options.envir || null,
     }
   }
 
@@ -275,6 +276,8 @@
       // queue. `onPhase` hears about every change.
       this.phase = 'idle'
       this.onPhase = null
+      // Hears when the reader asks what is in the cell's environment.
+      this.onEnvir = null
       this.activityText = ''
       this.ticker = null
       this.ranMs = 0
@@ -349,7 +352,7 @@
       this.engine.on('restarting', () => this.showNumber(null))
 
       left.append(this.runButton, this.runNumber, this.status)
-      right.append(this.resetButton, this.copyButton)
+      right.append(...this.environmentTag(), this.resetButton, this.copyButton)
       toolbar.append(left, right)
 
       this.editorArea = element('div', { id: `qpyodide-editor-${id}`, className: 'qpyodide-editor' })
@@ -368,6 +371,17 @@
 
       root.append(toolbar, this.editorArea, this.activity, this.output)
       this.element = root
+    }
+
+    /** The name of the environment that keeps the cell's variables, if they aren't shared by all. */
+    environmentTag() {
+      const { envir } = this.options
+      if (!envir || envir === 'global') return []
+      const tag = iconButton(`qpyodide-button-envir-${this.id}`, 'qpyodide-button-envir', 'fa-solid fa-table', `Environment ${envir}`)
+      tag.append(element('span', { text: envir }))
+      tag.title = `This cell keeps its variables in the environment “${envir}”. Click to view them.`
+      tag.addEventListener('click', () => this.onEnvir?.(envir))
+      return [tag]
     }
 
     /** Number the cell's last run, as Jupyter does. */

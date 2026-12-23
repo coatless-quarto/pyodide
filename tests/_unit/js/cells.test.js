@@ -267,7 +267,7 @@ describe('cells', () => {
   it('passes run options parsed from the cell options', () => {
     const cell = interactive({ label: 'fig', warning: 'false', 'fig-width': '4', 'fig-height': '3', dpi: '' })
     cell.run()
-    expect(engine.calls[0].options).toEqual({ label: 'fig', warning: false, figWidth: 4, figHeight: 3, dpi: null, input: true })
+    expect(engine.calls[0].options).toEqual({ label: 'fig', warning: false, figWidth: 4, figHeight: 3, dpi: null, envir: null, input: true })
     expect(engine.calls[0].code).toBe('1 + 1')
   })
 
@@ -557,10 +557,22 @@ describe('cells', () => {
   })
 
   it('runOptionsFor parses numbers and turns blanks into null', () => {
-    expect(q.runOptionsFor({ label: 'a', warning: 'true', 'fig-width': '6.5', 'fig-height': '', dpi: '144' }))
-      .toEqual({ label: 'a', warning: true, figWidth: 6.5, figHeight: null, dpi: 144 })
+    expect(q.runOptionsFor({ label: 'a', warning: 'true', 'fig-width': '6.5', 'fig-height': '', dpi: '144', envir: 'exercise-1' }))
+      .toEqual({ label: 'a', warning: true, figWidth: 6.5, figHeight: null, dpi: 144, envir: 'exercise-1' })
     expect(q.runOptionsFor({ label: 'b', warning: 'false', 'fig-width': 'wide', 'fig-height': undefined, dpi: '' }))
-      .toEqual({ label: 'b', warning: false, figWidth: null, figHeight: null, dpi: null })
+      .toEqual({ label: 'b', warning: false, figWidth: null, figHeight: null, dpi: null, envir: null })
+  })
+
+  it('says which environment it belongs to, if it is not the shared one', () => {
+    const cell = interactive({ envir: 'exercise-1' })
+    const tag = $(cell, '.qpyodide-button-envir')
+    expect(tag.textContent).toBe('exercise-1')
+    expect(tag.getAttribute('aria-label')).toBe('Environment exercise-1')
+    const opened = []
+    cell.onEnvir = (envir) => opened.push(envir)
+    tag.click()
+    expect(opened).toEqual(['exercise-1'])
+    for (const envir of ['', 'global']) expect($(interactive({ envir }), '.qpyodide-button-envir')).toBe(null)
   })
 
   it('copy writes the code to the clipboard and shows a check for 2 s', async () => {

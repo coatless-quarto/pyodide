@@ -5,7 +5,7 @@
 // responsive. It speaks a small message protocol with qpyodide-engine.js:
 //
 //   page -> worker  {type: "init", indexURL, homeDir, packages, runtimeSource, interruptBuffer}
-//                   {type: "run", runId, code, label, warning, figWidth, figHeight, dpi, pixelRatio}
+//                   {type: "run", runId, code, label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir}
 //                   {type: "cancel", runId}
 //                   {type: "input", runId, text}
 //                   {type: "variables"}
@@ -79,7 +79,7 @@ class StreamBuffer {
  * Pyodide converts undefined to None but null to `jsnull`, which Python code
  * comparing against None does not expect.
  */
-function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input }) {
+function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir }) {
   const value = (option) => (option === null ? undefined : option)
   return {
     label,
@@ -89,6 +89,7 @@ function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input
     dpi: value(dpi),
     pixel_ratio: value(pixelRatio),
     allow_input: input === true,
+    envir: value(envir),
   }
 }
 

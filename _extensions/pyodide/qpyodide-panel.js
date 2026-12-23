@@ -297,7 +297,10 @@
     /** Follow these cells. Setup and output cells run by themselves, so only interactive ones count. */
     watch(cells) {
       this.cells = cells.filter((cell) => cell.options.context === 'interactive')
-      for (const cell of this.cells) cell.onPhase = () => this.update()
+      for (const cell of this.cells) {
+        cell.onPhase = () => this.update()
+        cell.onEnvir = (envir) => this.variables.openAt(envir)
+      }
       this.update()
     }
 
