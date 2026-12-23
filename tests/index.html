@@ -1127,8 +1127,8 @@ body:is(.quarto-dark, .qpyodide-dark),
 }
 
 .qpyodide-panel > h2 .qpyodide-mark {
-  width: 0.55rem;
-  height: 0.55rem;
+  width: 9px;
+  height: 9px;
 }
 
 .qpyodide-panel a[role="button"]:focus-visible,
@@ -1172,14 +1172,15 @@ body:is(.quarto-dark, .qpyodide-dark),
   display: block;
 }
 
-/* A dot for the page's state: still when idle, turning while busy. */
+/* A dot for the page's state: still when idle, turning while busy. In whole
+   pixels, as it is not quite round otherwise. */
 .qpyodide-mark,
 .qpyodide-toc-mark {
   display: inline-block;
   flex: none;
   box-sizing: border-box;
-  width: 0.65rem;
-  height: 0.65rem;
+  width: 11px;
+  height: 11px;
   border: 2px solid var(--qpyodide-muted);
   border-radius: 50%;
 }
@@ -1194,17 +1195,24 @@ body:is(.quarto-dark, .qpyodide-dark),
 }
 
 .qpyodide-toc-mark {
-  width: 0.55rem;
-  height: 0.55rem;
-  margin-left: 0.4rem;
+  width: 9px;
+  height: 9px;
+  margin-left: 6px;
 }
 
-/* Finished sections are the ones that matter least. */
-.qpyodide-toc-mark[data-phase="done"] {
-  width: 0.4rem;
-  height: 0.4rem;
-  vertical-align: 0.05rem;
+/* Sections where nothing happens matter least: a ring until all their code has
+   run, then a dot of the same size. */
+.qpyodide-toc-mark:is([data-phase="idle"], [data-phase="done"]) {
+  width: 8px;
+  height: 8px;
+  margin-right: 1px;
+  vertical-align: 1px;
+  border-width: 1px;
   opacity: 0.75;
+}
+
+.qpyodide-toc-mark[data-phase="queued"] {
+  border-color: var(--qpyodide-focus);
 }
 
 [data-phase="ready"] > .qpyodide-mark,
@@ -3232,13 +3240,13 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Welcome to behind the sce
   // Don't show the page as busy for cells that finish at once.
   const BUSY_DELAY_MS = 400
 
-  // Marks in the table of contents, most urgent first.
+  // What one cell is enough for to mark its section in the table of contents,
+  // most urgent first.
   const MARKS = {
     waiting: 'Waiting for your answer',
     running: 'Running',
     queued: 'Queued',
     error: 'Error',
-    done: 'Done',
   }
 
   const nameOf = (cell) => qpyodide.cellName(cell.label)
@@ -3672,13 +3680,11 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Welcome to behind the sce
         this.marks.delete(entry)
       }
       for (const [entry, list] of phases) {
-        const phase = Object.keys(MARKS).find((name) => (name === 'done' ? list.every((each) => each === 'done') : list.includes(name)))
+        const active = Object.keys(MARKS).find((name) => list.includes(name))
+        const finished = list.every((each) => each === 'done')
+        const phase = active ?? (finished ? 'done' : 'idle')
+        const title = MARKS[active] ?? (finished ? 'Done' : list.every((each) => each === 'idle') ? 'Not run yet' : 'Not finished')
         let mark = this.marks.get(entry)
-        if (!phase) {
-          mark?.remove()
-          this.marks.delete(entry)
-          continue
-        }
         if (!mark) {
           mark = element('span', 'qpyodide-toc-mark')
           mark.setAttribute('role', 'img')
@@ -3686,8 +3692,8 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Welcome to behind the sce
           this.marks.set(entry, mark)
         }
         mark.dataset.phase = phase
-        mark.title = MARKS[phase]
-        mark.setAttribute('aria-label', MARKS[phase])
+        mark.title = title
+        mark.setAttribute('aria-label', title)
       }
     }
   }
