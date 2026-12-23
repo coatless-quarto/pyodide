@@ -1327,20 +1327,26 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Welcome to behind the sce
         win.localStorage.removeItem(RELOADED)
         return false
       }
-      const { serviceWorker: workers, userAgent } = win.navigator
+      const { serviceWorker: workers, locks, userAgent } = win.navigator
       if (!workers || win.top !== win.self || win.localStorage.getItem(RELOADED) === userAgent) return false
 
-      const present = await workers.getRegistration()
-      const worker = present && (present.active || present.waiting || present.installing)
-      if (worker && !SAME_JOB.test(worker.scriptURL)) {
-        explain("this page already has a service worker, so it can't be cross-origin isolated.")
-        return false
+      const install = async () => {
+        // Two tabs, or two extensions on a page, must not install a worker each.
+        // One would replace the other during the reload, and Chrome never loads
+        // the page then.
+        const present = await locks.request('quarto-isolation', async () => {
+          const registration = await workers.getRegistration()
+          return registration ?? workers.register(new URL(workerURL, doc.baseURI).href)
+        })
+        const worker = present.active || present.waiting || present.installing
+        if (worker && !SAME_JOB.test(worker.scriptURL)) {
+          explain("this page already has a service worker, so it can't be cross-origin isolated.")
+          return false
+        }
+        return ask((await workers.ready).active)
       }
-
-      const installed = worker ? Promise.resolve() : workers.register(new URL(workerURL, doc.baseURI).href)
-      const answer = installed.then(() => workers.ready).then(({ active }) => ask(active))
       const late = new Promise((resolve) => setTimeout(resolve, patience, false))
-      if (!(await Promise.race([answer, late]))) return false
+      if (!(await Promise.race([install(), late]))) return false
       win.localStorage.setItem(RELOADED, userAgent)
       win.location.reload()
       return true

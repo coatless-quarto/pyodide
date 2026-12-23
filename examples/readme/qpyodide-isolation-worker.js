@@ -1,6 +1,6 @@
 // Service worker for cross-origin isolation: adds its headers to pages that
-// ask for them, for hosts such as GitHub Pages that can't send them. Every
-// other page and request passes by untouched.
+// ask for them, for hosts such as GitHub Pages that can't send them. Other pages
+// pass by untouched.
 const MARK = /<meta name="quarto-isolation" content="(\w+)"/
 
 // Isolation stops pages from other sites that are embedded in this one. These
@@ -32,21 +32,31 @@ async function wantsIsolation(response) {
   }
 }
 
+// Unlike `require-corp`, this lets images and scripts from other sites load.
+const EMBEDDER = { 'Cross-Origin-Embedder-Policy': 'credentialless' }
+
+function withHeaders(response, added) {
+  const headers = new Headers(response.headers)
+  for (const [name, value] of Object.entries(added)) headers.set(name, value)
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
+}
+
 async function visit(request) {
   const response = await fetch(request)
   if (!response.body || !(await wantsIsolation(response.clone()))) return response
-  const headers = new Headers(response.headers)
-  headers.set('Cross-Origin-Opener-Policy', 'same-origin')
-  // Unlike `require-corp`, this lets images and scripts from other sites load.
-  headers.set('Cross-Origin-Embedder-Policy', 'credentialless')
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
+  return withHeaders(response, { 'Cross-Origin-Opener-Policy': 'same-origin', ...EMBEDDER })
 }
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('fetch', (event) => {
   const { request } = event
   // Frames too: the speaker view of an isolated deck shows its slides in them.
-  if (request.mode === 'navigate' && ['document', 'iframe'].includes(request.destination)) event.respondWith(visit(request))
+  if (request.mode === 'navigate' && ['document', 'iframe'].includes(request.destination)) {
+    event.respondWith(visit(request))
+  } else if (request.destination === 'worker') {
+    // An isolated page can't start workers without this header.
+    event.respondWith(fetch(request).then((response) => withHeaders(response, EMBEDDER)))
+  }
 })
 
 // A page asks whether reloading would isolate it.
