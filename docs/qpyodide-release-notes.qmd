@@ -53,7 +53,7 @@ format:
 - New `fig-alt` cell option for the alt text of figures.
 - New editor cell options: `editor-font-scale`, `editor-max-height`, `editor-quick-suggestions`, `editor-word-wrap` and `editor-code-line-numbers`.
 - Cells without a `label` are named `unnamed-chunk-1`, `unnamed-chunk-2` and so on, as in quarto-webr.
-- "View variables" opens a small window that lists what the cells have defined, with types and short values. It stays open while you run cells and marks what each run changed.
+- "View variables" opens a small window that lists what the cells have defined, with types and short values. It stays open while you run cells and marks what each run changed. Click a data frame in it to look through its rows, whether it comes from pandas, polars, pyarrow or narwhals.
 - "View history" lists every run with its number, cell, result, time and highlighted code, and shows where Python restarted. It downloads the lot as a `.py` file that editors such as VS Code and Spyder split into cells.
 - Editors follow Quarto's light and dark mode toggle.
 - Figures have a download button.

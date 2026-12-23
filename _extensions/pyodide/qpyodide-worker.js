@@ -9,6 +9,7 @@
 //                   {type: "cancel", runId}
 //                   {type: "input", runId, text}
 //                   {type: "variables"}
+//                   {type: "table", envir, name, start}
 //   worker -> page  {type: "status", message}
 //                   {type: "ready", pyodideVersion, pythonVersion, failedPackages}
 //                   {type: "fatal", message}
@@ -22,6 +23,7 @@
 //                   {type: "verdict", runId, correct, message, detail}
 //                   {type: "done", runId, error}
 //                   {type: "variables", variables}
+//                   {type: "table", envir, name, table}
 //
 // The file is also evaluated as a classic script by the unit tests, so it
 // uses no import or export statements.
@@ -499,6 +501,11 @@ function listVariables() {
   return uninterrupted(() => post({ type: 'variables', variables: JSON.parse(runtime.variables()) }))
 }
 
+/** Read some rows of a table. */
+function readTable({ envir, name, start }) {
+  return uninterrupted(() => post({ type: 'table', envir, name, table: JSON.parse(runtime.table(name, envir ?? '', start)) }))
+}
+
 // Registered before anything is awaited: a module worker drops messages that
 // arrive while its top level is still waiting.
 self.onmessage = (event) => {
@@ -514,6 +521,8 @@ self.onmessage = (event) => {
   } else if (message.type === 'variables') {
     // Between runs: code that is still running may be changing them.
     queue = queue.then(listVariables).catch(() => {})
+  } else if (message.type === 'table') {
+    queue = queue.then(() => readTable(message)).catch(() => {})
   } else if (message.type === 'run') {
     // Runs wait for startup and then go one at a time, in the order sent.
     const startup = ready ?? Promise.reject(new Error('Python has not been started.'))

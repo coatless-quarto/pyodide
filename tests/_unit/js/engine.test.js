@@ -534,4 +534,19 @@ describe('PyodideEngine', () => {
     workers[0].emit({ type: 'variables', variables })
     expect(lists).toEqual([variables])
   })
+
+  it('asks for a table in the same way', () => {
+    const engine = makeEngine()
+    const answers = []
+    engine.on('table', (answer) => answers.push(answer))
+    engine.start()
+    engine.requestTable({ envir: 'ex01', name: 'df', start: 100 })
+    expect(workers[0].posted).toHaveLength(1)
+    workers[0].emit(READY)
+    engine.requestTable({ envir: 'ex01', name: 'df', start: 100 })
+    expect(workers[0].posted[1]).toEqual({ type: 'table', envir: 'ex01', name: 'df', start: 100 })
+    const answer = { type: 'table', envir: 'ex01', name: 'df', table: null }
+    workers[0].emit(answer)
+    expect(answers).toEqual([answer])
+  })
 })

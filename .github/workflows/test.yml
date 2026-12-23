@@ -29,7 +29,7 @@ jobs:
         with:
           python-version: "3.x"
       # These let the runtime's tests of figures and tables run instead of skipping.
-      - run: python -m pip install matplotlib pandas
+      - run: python -m pip install matplotlib pandas polars narwhals pyarrow
       - name: Python runtime tests
         run: npm run test:python
       - name: Render and JS tests

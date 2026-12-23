@@ -746,6 +746,8 @@ def _describe(name, obj):
     size = _size(obj)
     if size:
         return kind, size
+    if kind == "LazyFrame":
+        return kind, "not collected yet"
     text = re.sub(r" at 0x[0-9a-f]+", "", _summary.repr(obj))
     if isinstance(obj, (list, tuple, set, frozenset, dict)) and len(obj) > 6:
         text = f"{len(obj)} items: {text}"
@@ -766,8 +768,114 @@ def variables():
                 described = type(values[name]).__name__, ""
             if described:
                 entry = {"name": name, "type": described[0], "value": described[1]}
+                if _table_of(values[name]):
+                    entry["table"] = True
                 listed.append(entry if envir is None else {**entry, "envir": envir})
     return json.dumps(listed)
+
+
+# --------------------------------------------------------------------------
+# Tables
+
+#: How much of a table the page gets at a time.
+TABLE_ROWS = 100
+TABLE_COLUMNS = 100
+TABLE_TEXT = 200
+
+
+def _is_from(obj, library, *kinds):
+    """Whether this is one of the library's kinds of objects, if it is loaded at all."""
+    module = sys.modules.get(library)
+    found = [getattr(module, kind, None) for kind in kinds]
+    return isinstance(obj, tuple(kind for kind in found if kind))
+
+
+def _table_of(obj):
+    """The name of the library a table comes from and the table, or None for anything else."""
+    if _is_from(obj, "narwhals", "DataFrame", "Series"):
+        # A wrapper around a table of one of the others.
+        obj = (obj.to_frame() if _is_from(obj, "narwhals", "Series") else obj).to_native()
+    for library in ("pandas", "polars"):
+        if _is_from(obj, library, "DataFrame", "Series"):
+            return library, obj
+    return ("pyarrow", obj) if _is_from(obj, "pyarrow", "Table") else None
+
+
+def _pandas_part(obj, start):
+    import pandas
+
+    part = obj.iloc[start:start + TABLE_ROWS]
+    if isinstance(obj, pandas.Series):
+        part = part.to_frame("" if obj.name is None else obj.name)
+    shown = part.iloc[:, :TABLE_COLUMNS]
+    with pandas.option_context("display.max_colwidth", TABLE_TEXT):
+        html = shown.to_html(border=0)
+    return part, None if shown.columns.nlevels > 1 else shown.dtypes, html
+
+
+def _polars_part(obj, start):
+    import polars
+
+    part = obj[start:start + TABLE_ROWS]
+    if isinstance(obj, polars.Series):
+        part = part.to_frame()
+    shown = part[:, :TABLE_COLUMNS]
+    with polars.Config(
+        tbl_rows=-1, tbl_cols=-1, fmt_str_lengths=TABLE_TEXT,
+        tbl_hide_dataframe_shape=True, tbl_hide_column_data_types=True,
+    ):
+        return part, shown.dtypes, shown._repr_html_()
+
+
+def _pyarrow_part(obj, start):
+    # It has no HTML of its own, but always comes with pandas.
+    import pandas
+
+    part = obj.slice(start, TABLE_ROWS)
+    shown = part.select(range(min(part.num_columns, TABLE_COLUMNS)))
+    # Not to_pandas(), which turns whole numbers next to a gap into decimals.
+    values = {i: column.to_pylist() for i, column in enumerate(shown.columns)}
+    frame = pandas.DataFrame(values, dtype=object)
+    frame.columns = shown.column_names
+    with pandas.option_context("display.max_colwidth", TABLE_TEXT):
+        return part, shown.schema.types, frame.to_html(border=0, index=False)
+
+
+#: For each library, how to get the rows from `start` on, the types of the
+#: columns to show, or None if they are in groups, and those columns as HTML.
+_PARTS = {"pandas": _pandas_part, "polars": _polars_part, "pyarrow": _pyarrow_part}
+
+
+def table(name, envir=None, start=0):
+    """The part of a table that has the row `start`, as a JSON string.
+
+    That is null if the variable is gone or isn't a table any more.
+    """
+    values = GLOBALS if envir in (None, "", "global") else ENVIRONMENTS.get(envir, {})
+    # Not values[name], which would look in the shared ones as well.
+    obj = values.get(name)
+    found = _table_of(obj)
+    if not found:
+        return "null"
+    library, native = found
+    rows = len(obj)
+    # The table may have become shorter since the page last saw it.
+    start = max(0, min(start, rows - 1)) // TABLE_ROWS * TABLE_ROWS
+    try:
+        part, types, html = _PARTS[library](native, start)
+        return json.dumps({
+            "type": type(obj).__name__,
+            "size": _size(obj),
+            "rows": rows,
+            "start": start,
+            "count": len(part),
+            "columns": part.shape[1],
+            "width": min(part.shape[1], TABLE_COLUMNS),
+            "types": None if types is None else [str(each) for each in types],
+            "html": html,
+        })
+    except Exception as error:  # noqa: BLE001 - what is in it may do anything
+        return json.dumps({"error": f"{type(error).__name__}: {error}"})
 
 
 # --------------------------------------------------------------------------
