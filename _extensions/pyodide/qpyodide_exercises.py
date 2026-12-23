@@ -179,7 +179,7 @@ def _is_module(value):
     return isinstance(value, types.ModuleType)
 
 
-async def prepare(label, setup, evaluate):
+async def prepare(label, setup, evaluate, inherit=True):
     """What the exercise `label` starts from: the pieces of code in `setup`, run in order.
 
     They run only if the result could differ from the last time.
@@ -193,7 +193,7 @@ async def prepare(label, setup, evaluate):
             for node in ast.walk(tree):
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
                     used |= _names(node)
-    page = runtime.GLOBALS
+    page = runtime.GLOBALS if inherit else {}
     shared = {name: page[name] for name in names if name in page and name != "__name__"}
     last = _PREPARED.pop(label, None)
     if last and last.pieces == pieces and last.shared.keys() == shared.keys():
@@ -202,6 +202,7 @@ async def prepare(label, setup, evaluate):
             return last
 
     space = runtime.Environment(__name__="__main__")
+    space.inherit = inherit
     copies = _copies(shared, page)
     space.update(copies)
     for name, code in pieces:
@@ -528,6 +529,7 @@ class Attempt:
         if mine is not None or "result" not in self.space:
             given["result"] = mine
         space = runtime.Environment({**self.space, **given})
+        space.inherit = getattr(self.space, "inherit", True)
         try:
             value, _ = await self.out_of_sight("check", self.checks, space, evaluate)
         except AssertionError as exc:

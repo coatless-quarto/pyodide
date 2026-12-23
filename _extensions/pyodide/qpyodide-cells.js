@@ -68,6 +68,7 @@
       dpi: number(options.dpi),
       envir: options.envir || null,
       exercise: options.exercise === 'true',
+      inherit: options.inherit !== 'false',
     }
   }
 
@@ -422,7 +423,7 @@
       const tag = iconButton(`qpyodide-button-envir-${this.id}`, 'qpyodide-button-envir', 'fa-solid fa-table', `Environment ${envir}`)
       tag.append(element('span', { text: envir }))
       tag.title = `This cell keeps its variables in the environment “${envir}”. Click to view them.`
-      this.variables = new qpyodide.CellVariables(this.engine, { id: `qpyodide-variables-${this.id}`, envir, tag, prepared: Boolean(this.setup) })
+      this.variables = new qpyodide.CellVariables(this.engine, { id: `qpyodide-variables-${this.id}`, envir, tag, prepared: Boolean(this.setup), inherit: this.options.inherit !== 'false' })
       return [tag]
     }
 

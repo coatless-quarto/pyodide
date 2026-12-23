@@ -509,6 +509,9 @@ local function enablePyodideCodeCell(el)
 
   cellOptions["exercise"] = tostring(utils.isExercise(cellOptions, exercises))
   cellOptions = utils.resolveCellDefaults(cellOptions, qpyodideCounter)
+  if cellOptions["inherit"] == "false" and cellOptions["envir"] == "global" then
+    quarto.log.warning("The cell `" .. cellOptions["label"] .. "` can't have both `inherit: false` and `envir: global`. Leave out one of them.")
+  end
 
   local code = table.concat(cellCode, "\n")
   table.insert(qpyodideCapturedCodeBlocks, {

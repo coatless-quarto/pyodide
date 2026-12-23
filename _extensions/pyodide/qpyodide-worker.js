@@ -84,7 +84,7 @@ class StreamBuffer {
  * Pyodide converts undefined to None but null to `jsnull`, which Python code
  * comparing against None does not expect.
  */
-function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir, exercise, solution, checks, mistakes, setup }) {
+function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir, exercise, solution, checks, mistakes, setup, inherit }) {
   const value = (option) => (option === null ? undefined : option)
   return {
     label,
@@ -100,6 +100,7 @@ function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input
     checks: value(checks),
     mistakes: value(mistakes),
     setup: value(setup),
+    inherit: inherit !== false,
   }
 }
 

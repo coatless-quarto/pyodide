@@ -37,12 +37,16 @@ GLOBALS = {"__name__": "__main__"}
 
 
 class Environment(dict):
-    """A namespace of its own that can read the shared one.
+    """A namespace of its own that can read the shared one, unless it doesn't `inherit`.
 
     Python asks `__missing__` for names it doesn't find, in functions too.
     """
 
+    inherit = True
+
     def __missing__(self, name):
+        if not self.inherit:
+            raise KeyError(name)
         return GLOBALS[name]
 
 
@@ -946,9 +950,11 @@ async def _run_cell(
     checks=None,
     mistakes=None,
     setup=None,
+    inherit=True,
 ):
     """Run one cell. Return None on success, or the error as a JSON string.
 
+    Unless it may `inherit`, an environment of its own can't read the shared one.
     An exercise starts from what the pieces of `setup` define: pairs of a label
     and code. With the `solution` of an exercise, or the author's `checks` for it, also
     send the page a verdict on the reader's answer.
@@ -976,6 +982,8 @@ async def _run_cell(
     restore_figures = _apply_figure_overrides(fig_width, fig_height, dpi)
     quiet = contextlib.nullcontext() if warning else warnings.catch_warnings()
     space = namespace(envir)
+    if space is not GLOBALS:
+        space.inherit = inherit
     attempt = None
     try:
         _cell = asyncio.current_task()
@@ -988,7 +996,7 @@ async def _run_cell(
                 # Only pages with exercises have this file.
                 import _qpyodide_exercises as exercises
 
-                prepared = await exercises.prepare(label, setup, evaluate) if setup else None
+                prepared = await exercises.prepare(label, setup, evaluate, inherit) if setup else None
                 attempt = exercises.Attempt(
                     code, label, envir, solution, checks, mistakes, prepared
                 )

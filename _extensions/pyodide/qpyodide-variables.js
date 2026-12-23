@@ -350,11 +350,13 @@
 
   /** The variables of one environment, inside a cell that uses it. The `tag` with its name opens and closes them. */
   class CellVariables extends VariablesView {
-    constructor(engine, { id, envir, tag, prepared = false }) {
+    constructor(engine, { id, envir, tag, prepared = false, inherit = true }) {
       super(engine, 'Back to the variables')
       this.envir = envir
       // Whether the exercise has a setup, which runs only with the reader's code.
       this.prepared = prepared
+      // Whether the cell can use the variables that others share.
+      this.inherit = inherit
       this.home = tag
       this.root = element('div', 'qpyodide-cell-variables')
       this.root.id = id
@@ -405,7 +407,7 @@
     contents(variables, changed) {
       const own = variables.filter(({ envir }) => envir === this.envir)
       const names = new Set(own.map(({ name }) => name))
-      const shared = variables.filter(({ envir, name }) => !envir && !names.has(name))
+      const shared = this.inherit ? variables.filter(({ envir, name }) => !envir && !names.has(name)) : []
       const nodes = [own.length ? this.tableOf(own.map((variable) => this.row(variable, changed))) : element('p', '', this.prepared ? EMPTY_PREPARED : EMPTY_CELL)]
       // What the columns are goes without saying next to so few.
       if (own.length) nodes[0].tHead.className = 'qpyodide-visually-hidden'

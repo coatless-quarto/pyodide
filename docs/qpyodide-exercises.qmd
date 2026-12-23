@@ -246,6 +246,7 @@ Every run and every check starts over. What the reader's earlier tries have left
 | none | Yes | No |
 | `envir: shop` on several exercises | Yes | No, but these exercises share their own variables, so one can build on another. |
 | `envir: global` | Yes | Yes |
+| `inherit: false` | No | No. The exercise only knows what its [setup](#a-setup) defines and what it [builds on](#building-on-another-exercise). |
 
 ## A setup
 

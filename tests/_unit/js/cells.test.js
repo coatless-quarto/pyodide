@@ -296,8 +296,15 @@ describe('cells', () => {
   it('passes run options parsed from the cell options', () => {
     const cell = interactive({ label: 'fig', warning: 'false', 'fig-width': '4', 'fig-height': '3', dpi: '' })
     cell.run()
-    expect(engine.calls[0].options).toEqual({ label: 'fig', warning: false, figWidth: 4, figHeight: 3, dpi: null, envir: null, exercise: false, solution: null, checks: null, mistakes: null, setup: null, input: true })
+    expect(engine.calls[0].options).toEqual({ label: 'fig', warning: false, figWidth: 4, figHeight: 3, dpi: null, envir: null, exercise: false, inherit: true, solution: null, checks: null, mistakes: null, setup: null, input: true })
     expect(engine.calls[0].code).toBe('1 + 1')
+  })
+
+  it('keeps the variables of other cells away from one that starts clean', () => {
+    const cell = interactive({ envir: 'ex01', inherit: 'false' })
+    cell.run()
+    expect(engine.calls[0].options.inherit).toBe(false)
+    expect(cell.variables.inherit).toBe(false)
   })
 
   it('sends what prepares an exercise along with every run', () => {
@@ -623,9 +630,9 @@ describe('cells', () => {
 
   it('runOptionsFor parses numbers and turns blanks into null', () => {
     expect(q.runOptionsFor({ label: 'a', warning: 'true', 'fig-width': '6.5', 'fig-height': '', dpi: '144', envir: 'exercise-1' }))
-      .toEqual({ label: 'a', warning: true, figWidth: 6.5, figHeight: null, dpi: 144, envir: 'exercise-1', exercise: false })
+      .toEqual({ label: 'a', warning: true, figWidth: 6.5, figHeight: null, dpi: 144, envir: 'exercise-1', exercise: false, inherit: true })
     expect(q.runOptionsFor({ label: 'b', warning: 'false', 'fig-width': 'wide', 'fig-height': undefined, dpi: '' }))
-      .toEqual({ label: 'b', warning: false, figWidth: null, figHeight: null, dpi: null, envir: null, exercise: false })
+      .toEqual({ label: 'b', warning: false, figWidth: null, figHeight: null, dpi: null, envir: null, exercise: false, inherit: true })
   })
 
   it('says which environment it belongs to, if it is not the shared one', () => {

@@ -167,6 +167,7 @@ function M.buildDefaultCellOptions(isRevealJS)
     ["exercise"] = "",
     ["check"] = "true",
     ["builds-on"] = "",
+    ["inherit"] = "true",
     ["classes"] = "",
     ["results"] = "markup",
     ["output"] = "true",
@@ -237,7 +238,7 @@ function M.extractCodeBlockOptions(block, defaults)
 end
 
 --- Fill in the defaults that depend on the cell: its label, whether it runs on
---- its own, and an environment of its own if it is an exercise.
+--- its own, and an environment of its own if it is an exercise or starts clean.
 ---@param options QpyodideCellOptions
 ---@param counter integer
 ---@return QpyodideCellOptions
@@ -249,7 +250,8 @@ function M.resolveCellDefaults(options, counter)
   if M.isVariableEmpty(resolved["autorun"]) then
     resolved["autorun"] = resolved["context"] == "interactive" and "false" or "true"
   end
-  if resolved["exercise"] == "true" and M.isVariableEmpty(resolved["envir"]) then
+  local alone = resolved["exercise"] == "true" or resolved["inherit"] == "false"
+  if alone and M.isVariableEmpty(resolved["envir"]) then
     resolved["envir"] = resolved["label"]
   end
   return resolved
