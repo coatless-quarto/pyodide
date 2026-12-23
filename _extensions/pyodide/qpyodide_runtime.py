@@ -656,10 +656,14 @@ def _size(obj):
     shape = getattr(obj, "shape", None)
     if not isinstance(shape, tuple) or not shape:
         return None
+
+    def count(number, thing):
+        return f"{number} {thing}" + ("" if number == 1 else "s")
+
     if len(shape) == 1:
-        return f"{shape[0]} value" + ("" if shape[0] == 1 else "s")
+        return count(shape[0], "value")
     if len(shape) == 2 and hasattr(obj, "columns"):
-        return f"{shape[0]} rows × {shape[1]} columns"
+        return f"{count(shape[0], 'row')} × {count(shape[1], 'column')}"
     return " × ".join(map(str, shape))
 
 
@@ -785,6 +789,7 @@ async def run(
     exercise=False,
     solution=None,
     checks=None,
+    mistakes=None,
 ):
     """Run one cell. Return None on success, or the error as a JSON string.
 
@@ -825,7 +830,9 @@ async def run(
                 # Only pages with exercises have this file.
                 import _qpyodide_exercises
 
-                attempt = _qpyodide_exercises.Attempt(code, label, envir, solution, checks)
+                attempt = _qpyodide_exercises.Attempt(
+                    code, label, envir, solution, checks, mistakes
+                )
             with attempt.listen() if attempt else contextlib.nullcontext():
                 result = await evaluate(code, space, label)
             if result is not None:

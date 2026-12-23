@@ -104,13 +104,13 @@ describe('exercises', () => {
     const check = () => cell.element.querySelector('.qpyodide-button-check')
     const verdict = () => cell.element.querySelector('.qpyodide-verdict')
 
-    const loadCheck = (solution, checks) => {
+    const loadCheck = (solution, checks, mistakes) => {
       ctx = loadBrowserScripts(['qpyodide-exercises.js'])
       const element = ctx.document.createElement('div')
       element.innerHTML = '<div><button id="run"></button><span id="number"></span></div><div class="qpyodide-output"></div>'
       runs = []
       cell = {
-        id: 3, solution, checks, element, code: 'total',
+        id: 3, solution, checks, mistakes, element, code: 'total',
         runButton: element.querySelector('#run'),
         output: element.querySelector('.qpyodide-output'),
         run: (...args) => runs.push(args),
@@ -137,6 +137,13 @@ describe('exercises', () => {
       expect(verdict().querySelector('code').textContent, 'code looks like code').toBe('a<b>')
       expect(say({ correct: null, message: 'No idea.' })).toEqual([false, 'unknown', 'No idea.'])
       expect(say(null)[0]).toBe(true)
+    })
+
+    it('has the words of the author for a common mistake', () => {
+      loadCheck('6', undefined, [{ code: '1', message: 'One.' }, { code: '2', message: 'Use <strong>both</strong> <code>a&lt;b&gt;</code>.' }])
+      cell.showVerdict({ correct: false, message: "Your answer doesn't match the solution.", mistake: 1 })
+      expect([verdict().dataset.verdict, verdict().textContent]).toEqual(['wrong', 'Not yet. Use both a<b>.'])
+      expect(verdict().querySelector('p > strong + strong').textContent).toBe('both')
     })
 
     it('tells the author, not the reader, when the solution fails', () => {

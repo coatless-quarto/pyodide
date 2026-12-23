@@ -263,6 +263,23 @@ class _Tee(io.StringIO):
         self._stream.flush()
 
 
+class Answer:
+    """Code by the author that gives an answer to compare the reader's with: the
+    solution or a common mistake."""
+
+    def __init__(self, kind, code, label, space):
+        self.kind = kind
+        self.code = code
+        # It has copies of its own, made before the reader's code runs.
+        self.space = {"__name__": "__main__"}
+        try:
+            self.tree = ast.parse(code, f"<{label}-{kind}>")
+        except SyntaxError:
+            self.tree = None
+            return
+        self.space.update(_copies(self.tree, space))
+
+
 class Attempt:
     """One run of an exercise.
 
@@ -271,15 +288,15 @@ class Attempt:
     copies, so it can't change them for the rest of the page, unless the
     exercise shares the page's environment.
 
-    With a solution, the attempt goes on to compare what the two do. With
-    `checks`, code by the author, that decides instead.
+    With a solution, the attempt goes on to compare what the two do, and looks
+    for a wrong answer among the `mistakes`. With `checks`, code by the author,
+    that decides instead.
     """
 
-    def __init__(self, code, label, envir, solution=None, checks=None):
+    def __init__(self, code, label, envir, solution=None, checks=None, mistakes=None):
         self.code = code
         self.label = label
         self.envir = envir
-        self.solution = solution
         self.checks = checks
         self.space = runtime.namespace(envir)
         self.checked = solution is not None or checks is not None
@@ -289,7 +306,11 @@ class Attempt:
         if own or self.checked:
             _start_over(envir, label)
         if solution is not None:
-            self.prepare()
+            self.solution = Answer("solution", solution, label, self.space)
+            self.mistakes = [
+                Answer(f"mistake-{number}", mistake, label, self.space)
+                for number, mistake in enumerate(mistakes or (), 1)
+            ]
         self.before = dict(self.space)
         if own:
             self.copy(code)
@@ -305,16 +326,6 @@ class Attempt:
             if value is not original:
                 self.copies[name] = value, original
                 self.space[name] = value
-
-    def prepare(self):
-        """Give the solution copies of its own."""
-        self.start = {"__name__": "__main__"}
-        try:
-            self.tree = ast.parse(self.solution, f"<{self.label}-solution>")
-        except SyntaxError:
-            self.tree = None
-            return
-        self.start.update(_copies(self.tree, self.space))
 
     def listen(self):
         """Keep what the reader's code prints, if it is to be checked."""
@@ -356,8 +367,11 @@ class Attempt:
                 pyplot.close("all")
         return value, printed.getvalue()
 
-    def mistake(self, code, mine, right, right_printed):
-        """What is wrong with the answer, or None if it is correct."""
+    async def compare(self, code, mine, answer, evaluate):
+        """How the reader's answer differs from another, or None if it doesn't."""
+        if answer.tree and ast.dump(code) == ast.dump(answer.tree):
+            return None
+        right, right_printed = await self.out_of_sight(answer.kind, answer.code, answer.space, evaluate)
         printed = self.printed.getvalue()
         if right is not None:
             _require_comparable(right)
@@ -373,8 +387,8 @@ class Attempt:
             if not any(text.strip() for text in texts):
                 return "Your code doesn't print anything."
             return self.misprint(texts, [right_printed])
-        for name in _answer_names(self.tree):
-            right = self.start.get(name)
+        for name in _answer_names(answer.tree):
+            right = answer.space.get(name)
             if right is None or isinstance(right, types.ModuleType):
                 raise CannotCompare
             _require_comparable(right)
@@ -422,17 +436,29 @@ class Attempt:
             return {"correct": bool(value["correct"]), "message": str(value.get("message") or "")}
         return {"correct": value is not False, "message": ""}
 
+    async def recognize(self, code, mine, evaluate):
+        """Which common mistake a wrong answer is, if any."""
+        failed = {}
+        for index, mistake in enumerate(self.mistakes):
+            try:
+                if await self.compare(code, mine, mistake, evaluate) is None:
+                    return {"mistake": index}
+            except CannotCompare:
+                pass
+            except Exception as exc:  # noqa: BLE001 - not the reader's mistake
+                failed["detail"] = runtime.clean_traceback(exc, f"{self.label}-{mistake.kind}")
+        return failed
+
     async def verdict(self, mine, evaluate):
         """Whether the answer is correct, or None if that can't be told."""
         try:
             if self.checks is not None:
                 return await self.examine(mine, evaluate)
             code = ast.parse(self.code)
-            if self.tree and ast.dump(code) == ast.dump(self.tree):
+            difference = await self.compare(code, mine, self.solution, evaluate)
+            if difference is None:
                 return {"correct": True, "message": ""}
-            theirs = await self.out_of_sight("solution", self.solution, self.start, evaluate)
-            mistake = self.mistake(code, mine, *theirs)
-            return {"correct": mistake is None, "message": mistake or ""}
+            return {"correct": False, "message": difference, **await self.recognize(code, mine, evaluate)}
         except CannotCompare:
             return {"correct": None, "message": UNCHECKED_MESSAGE}
         except Exception as exc:  # noqa: BLE001 - not the reader's mistake

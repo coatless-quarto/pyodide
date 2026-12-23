@@ -121,7 +121,12 @@
   --qpyodide-verdict: var(--qpyodide-caution);
 }
 
-.qpyodide-verdict :is(i, strong) {
+.qpyodide-verdict > p {
+  margin: 0;
+}
+
+.qpyodide-verdict > i,
+.qpyodide-verdict > p > strong:first-child {
   color: var(--qpyodide-verdict);
 }
 

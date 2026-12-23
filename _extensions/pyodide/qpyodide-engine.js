@@ -238,7 +238,7 @@
           handlers.onDisplay?.(message.data, message.metadata || {})
           break
         case 'verdict':
-          handlers.onVerdict?.({ correct: message.correct, message: message.message, detail: message.detail })
+          handlers.onVerdict?.({ correct: message.correct, message: message.message, detail: message.detail, mistake: message.mistake })
           break
         case 'packages':
           this.switchTo(record, 'installing')
@@ -298,7 +298,7 @@
       record.handlers.onStart?.()
       const {
         label = '', warning = true, figWidth = null, figHeight = null, dpi = null,
-        input = false, envir = null, exercise = false, solution = null, checks = null,
+        input = false, envir = null, exercise = false, solution = null, checks = null, mistakes = null,
       } = record.options
       this.worker.postMessage({
         type: 'run',
@@ -315,6 +315,7 @@
         exercise,
         solution,
         checks,
+        mistakes,
       })
     }
 

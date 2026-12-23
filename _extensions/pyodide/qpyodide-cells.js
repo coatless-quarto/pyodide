@@ -197,12 +197,14 @@
 
   /** What every kind of cell shares: options, an output area and a run helper. */
   class Cell {
-    constructor({ id, code, options, solution = null, checks = null }, engine) {
+    constructor({ id, code, options, solution = null, checks = null, mistakes = null }, engine) {
       this.id = id
       this.originalCode = code
       // What a check of an exercise compares with, or the author's code for it.
       this.solution = solution
       this.checks = checks
+      // Wrong answers that have a message of their own.
+      this.mistakes = mistakes
       this.options = options
       this.engine = engine
       this.pending = null
@@ -270,6 +272,7 @@
         ...qpyodide.runOptionsFor(this.options),
         solution: check ? this.solution : null,
         checks: check ? this.checks : null,
+        mistakes: (check && this.mistakes?.map(({ code }) => code)) || null,
         input: Boolean(hooks.onInput),
       }
       state.handle = this.engine.run(code, options, handlers, front ? { front: true } : {})

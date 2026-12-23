@@ -169,6 +169,14 @@ describe('exercises', () => {
     expect($('main').text()).not.toContain('assert')
   })
 
+  it('exercise: common mistakes go with the cell, in order, with Markdown in their messages', () => {
+    expect(config(html).cells.map(({ mistakes }) => mistakes).filter(Boolean)).toEqual([[
+      { code: '0', message: 'That is <strong>nothing</strong>: start with <code>[1, 2, 3]</code>.' },
+      { code: 'len([1, 2, 3])', message: 'That is how many numbers there are, not their “sum”.' },
+    ]])
+    expect($('main').text()).not.toContain('That is')
+  })
+
   it('exercise: only pages with exercises carry what they need', () => {
     const plain = cheerio.load(renderFixture('basic-cell'))
     for (const file of ['qpyodide-exercises.js', 'qpyodide-exercises.css']) {
