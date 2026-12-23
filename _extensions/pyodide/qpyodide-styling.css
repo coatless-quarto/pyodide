@@ -12,6 +12,7 @@ body {
   --qpyodide-error-bg: #fdecea;
   --qpyodide-error-border: #f1aeb5;
   --qpyodide-muted: #6c757d;
+  --qpyodide-logo: #3776ab;
   --qpyodide-ready: #0d7a20;
   --qpyodide-caution: #9a5b00;
   --qpyodide-button-bg: #ffffff;
@@ -42,6 +43,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   --qpyodide-error-bg: #3b1d1d;
   --qpyodide-error-border: #7a2e2e;
   --qpyodide-muted: #adb5bd;
+  --qpyodide-logo: #6ea8d8;
   --qpyodide-ready: #5cd17a;
   --qpyodide-caution: #f0b429;
   --qpyodide-button-bg: #363b40;
@@ -191,6 +193,18 @@ body:is(.quarto-dark, .qpyodide-dark),
 }
 
 /* Which run was the cell's last, counted across the page. */
+/* Above the line numbers, so that Run starts where the code does. */
+.qpyodide-language {
+  flex: none;
+  box-sizing: border-box;
+  width: calc(var(--qpyodide-gutter, 2.6rem) - 0.65rem);
+  padding-right: calc(12px - 0.25rem);
+  color: var(--qpyodide-logo);
+  font-size: 1.05rem;
+  line-height: 1;
+  text-align: right;
+}
+
 .qpyodide-run-number {
   margin-left: 0.35rem;
   color: var(--qpyodide-muted);
@@ -1616,6 +1630,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   font-size: 0.5em;
 }
 
+.reveal .qpyodide-language,
 .reveal .qpyodide-run-number,
 .reveal .qpyodide-cell-status,
 .reveal .qpyodide-activity {
