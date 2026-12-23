@@ -1928,10 +1928,16 @@ globalThis.qpyodideConfig = {"cells":[{"code":"secret = 42","id":1,"options":{"a
   // gets one blob URL for the life of the page rather than one per restart.
   const blobUrls = new Map()
 
+  // On a page opened from disk, Chrome refuses a module worker from a blob URL
+  // but starts one that carries its source in the URL.
+  const urlOf = (source) => (location.protocol === 'file:'
+    ? `data:text/javascript;charset=utf-8,${encodeURIComponent(source)}`
+    : URL.createObjectURL(new Blob([source], { type: 'text/javascript' })))
+
   qpyodide.createBlobWorker = function createBlobWorker(source) {
     let url = blobUrls.get(source)
     if (url === undefined) {
-      url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+      url = urlOf(source)
       blobUrls.set(source, url)
     }
     return new Worker(url, { type: 'module', name: 'quarto-pyodide' })
@@ -5392,6 +5398,24 @@ globalThis.qpyodideConfig = {"cells":[{"code":"secret = 42","id":1,"options":{"a
  <span class="menu-text">Exercises</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-using-packages.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Using Python Packages</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Loading Data</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-hidden-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Hiding and Running Code</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -5412,6 +5436,12 @@ globalThis.qpyodideConfig = {"cells":[{"code":"secret = 42","id":1,"options":{"a
  <span class="menu-text">Document Options</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-theming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Theming</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -5424,6 +5454,12 @@ globalThis.qpyodideConfig = {"cells":[{"code":"secret = 42","id":1,"options":{"a
   <div class="sidebar-item-container"> 
   <a href="./qpyodide-faq.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Frequently Asked Questions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-troubleshooting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Troubleshooting</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -5484,6 +5520,12 @@ globalThis.qpyodideConfig = {"cells":[{"code":"secret = 42","id":1,"options":{"a
   <div class="sidebar-item-container"> 
   <a href="https://blog.thecoatlessprofessor.com/projects/pyodide/" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Blog posts</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-dev-notes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Developer Resources</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -5822,6 +5864,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"secret = 42","id":1,"options":{"a
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"The secret is </span><span class="sc">{</span>secret<span class="sc">}</span><span class="ss">."</span>)</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div id="qpyodide-insertion-location-3"></div>
+<p><a href="./qpyodide-hidden-code.html">Hiding and Running Code</a> shows when to use which, and in what order they run.</p>
 </section>
 <section id="autorun" class="level2">
 <h2 class="anchored" data-anchor-id="autorun"><code>autorun</code></h2>

@@ -207,6 +207,24 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
  <span class="menu-text">Exercises</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-using-packages.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Using Python Packages</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Loading Data</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-hidden-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Hiding and Running Code</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -227,6 +245,12 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
  <span class="menu-text">Document Options</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-theming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Theming</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -239,6 +263,12 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
   <div class="sidebar-item-container"> 
   <a href="./qpyodide-faq.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Frequently Asked Questions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-troubleshooting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Troubleshooting</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -299,6 +329,12 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
   <div class="sidebar-item-container"> 
   <a href="https://blog.thecoatlessprofessor.com/projects/pyodide/" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Blog posts</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-dev-notes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Developer Resources</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -498,7 +534,7 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="at">scikit-learn</span></span>
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="at">cowsay</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>While they install, the Python panel shows “Installing scikit-learn, cowsay”. If a package can’t be installed, the others still are, and the panel names the one that failed.</p>
-<p>You don’t need to list packages that cells import. Pyodide loads the packages it ships the first time a cell imports them.</p>
+<p>You don’t need to list packages that cells import. Pyodide loads the packages it ships the first time a cell imports them. <a href="./qpyodide-using-packages.html">Using Python Packages</a> covers versions, wheels of your own and packages that don’t install.</p>
 </section>
 <section id="panel" class="level2">
 <h2 class="anchored" data-anchor-id="panel"><code>panel</code></h2>
@@ -537,7 +573,7 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 </ul>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pyodide</span><span class="kw">:</span></span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">show-language-logo</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>quarto-webr has the same option for its own cells.</p>
+<p>quarto-webr has the same option for its own cells. <a href="./qpyodide-theming.html">Theming</a> shows how to change the colors.</p>
 </section>
 <section id="cross-origin-isolation" class="level2">
 <h2 class="anchored" data-anchor-id="cross-origin-isolation"><code>cross-origin-isolation</code></h2>

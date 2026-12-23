@@ -1928,10 +1928,16 @@ globalThis.qpyodideConfig = {"cells":[{"code":"name = input(\"What's your name? 
   // gets one blob URL for the life of the page rather than one per restart.
   const blobUrls = new Map()
 
+  // On a page opened from disk, Chrome refuses a module worker from a blob URL
+  // but starts one that carries its source in the URL.
+  const urlOf = (source) => (location.protocol === 'file:'
+    ? `data:text/javascript;charset=utf-8,${encodeURIComponent(source)}`
+    : URL.createObjectURL(new Blob([source], { type: 'text/javascript' })))
+
   qpyodide.createBlobWorker = function createBlobWorker(source) {
     let url = blobUrls.get(source)
     if (url === undefined) {
-      url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+      url = urlOf(source)
       blobUrls.set(source, url)
     }
     return new Worker(url, { type: 'module', name: 'quarto-pyodide' })
@@ -5392,6 +5398,24 @@ globalThis.qpyodideConfig = {"cells":[{"code":"name = input(\"What's your name? 
  <span class="menu-text">Exercises</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-using-packages.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Using Python Packages</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Loading Data</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-hidden-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Hiding and Running Code</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -5412,6 +5436,12 @@ globalThis.qpyodideConfig = {"cells":[{"code":"name = input(\"What's your name? 
  <span class="menu-text">Document Options</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-theming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Theming</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -5424,6 +5454,12 @@ globalThis.qpyodideConfig = {"cells":[{"code":"name = input(\"What's your name? 
   <div class="sidebar-item-container"> 
   <a href="./qpyodide-faq.html" class="sidebar-item-text sidebar-link active" aria-current="page">
  <span class="menu-text">Frequently Asked Questions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-troubleshooting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Troubleshooting</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -5488,6 +5524,12 @@ globalThis.qpyodideConfig = {"cells":[{"code":"name = input(\"What's your name? 
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="./qpyodide-dev-notes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Developer Resources</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="./qpyodide-acknowledgements.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Acknowledgements</span></a>
   </div>
@@ -5526,6 +5568,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"name = input(\"What's your name? 
   <li><a href="#packages" id="toc-packages" class="nav-link" data-scroll-target="#packages">Packages</a>
   <ul class="collapse">
   <li><a href="#can-i-use-external-libraries-and-packages-in-my-python-cells" id="toc-can-i-use-external-libraries-and-packages-in-my-python-cells" class="nav-link" data-scroll-target="#can-i-use-external-libraries-and-packages-in-my-python-cells">Can I use external libraries and packages in my Python cells?</a></li>
+  <li><a href="#can-my-cells-read-a-file-from-my-computer" id="toc-can-my-cells-read-a-file-from-my-computer" class="nav-link" data-scroll-target="#can-my-cells-read-a-file-from-my-computer">Can my cells read a file from my computer?</a></li>
   <li><a href="#which-pyodide-versions-work" id="toc-which-pyodide-versions-work" class="nav-link" data-scroll-target="#which-pyodide-versions-work">Which Pyodide versions work?</a></li>
   </ul></li>
   <li><a href="#running-python" id="toc-running-python" class="nav-link" data-scroll-target="#running-python">Running Python</a>
@@ -5591,7 +5634,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"name = input(\"What's your name? 
 </header>
 
 
-<p>Welcome to our Frequently Asked Questions (FAQ) page, your go-to resource for finding answers to common queries about the <code>quarto-pyodide</code> extension. If you can’t find the answer you’re looking for, don’t hesitate to reach out to our community for additional support by opening a <a href="https://github.com/coatless-quarto/pyodide/issues/new?assignees=&amp;labels=q%26a&amp;projects=&amp;template=question.yml&amp;title=%5BQ%26A%5D%3A+">question</a> or a <a href="https://github.com/coatless-quarto/pyodide/issues/new?assignees=&amp;labels=bug%2Ctriage-needed&amp;projects=&amp;template=bug-report.yml&amp;title=%5BBug%5D%3A+">bug report</a> on the <a href="https://github.com/coatless-quarto/pyodide/issues">issue tracker</a>.</p>
+<p>Welcome to our Frequently Asked Questions (FAQ) page, your go-to resource for finding answers to common queries about the <code>quarto-pyodide</code> extension. If something doesn’t work, see <a href="./qpyodide-troubleshooting.html">Troubleshooting</a>. If you can’t find the answer you’re looking for, don’t hesitate to reach out to our community for additional support by opening a <a href="https://github.com/coatless-quarto/pyodide/issues/new?assignees=&amp;labels=q%26a&amp;projects=&amp;template=question.yml&amp;title=%5BQ%26A%5D%3A+">question</a> or a <a href="https://github.com/coatless-quarto/pyodide/issues/new?assignees=&amp;labels=bug%2Ctriage-needed&amp;projects=&amp;template=bug-report.yml&amp;title=%5BBug%5D%3A+">bug report</a> on the <a href="https://github.com/coatless-quarto/pyodide/issues">issue tracker</a>.</p>
 <section id="general-information" class="level1">
 <h1>General Information</h1>
 <section id="what-is-quarto" class="level2">
@@ -5638,7 +5681,11 @@ globalThis.qpyodideConfig = {"cells":[{"code":"name = input(\"What's your name? 
 <p>Once done, please make sure to import the package:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> seaborn <span class="im">as</span> sns</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>To install packages before any cell runs, list them under <a href="./qpyodide-document-options.html#packages"><code>packages</code></a> in the document options instead.</p>
-<p>More details can be found on Pyodide’s <a href="https://pyodide.org/en/stable/usage/loading-packages.html#installing-wheels-from-arbitrary-urls">Loading package</a> documentation.</p>
+<p>The page on <a href="./qpyodide-using-packages.html">using Python packages</a> has more, such as how to choose versions and what the error messages mean.</p>
+</section>
+<section id="can-my-cells-read-a-file-from-my-computer" class="level3">
+<h3 class="anchored" data-anchor-id="can-my-cells-read-a-file-from-my-computer">Can my cells read a file from my computer?</h3>
+<p>No, but they can read files from the web and files that you publish with your document. See <a href="./qpyodide-loading-data.html">Loading Data</a>.</p>
 </section>
 <section id="which-pyodide-versions-work" class="level3">
 <h3 class="anchored" data-anchor-id="which-pyodide-versions-work">Which Pyodide versions work?</h3>
@@ -5653,7 +5700,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"name = input(\"What's your name? 
 </section>
 <section id="what-happens-when-a-download-is-slow" class="level3">
 <h3 class="anchored" data-anchor-id="what-happens-when-a-download-is-slow">What happens when a download is slow?</h3>
-<p>After ten seconds the page or the cell says “The connection seems slow” and asks for the missing files again over a new connection, which often helps when only the first one is slow. That works in Chrome and Edge. Other browsers wait for the first download to finish.</p>
+<p>After ten seconds the page or the cell says “The connection seems slow” and asks for the missing files again over a new connection, which often helps when only the first one is slow. That works in Chrome and Edge, though not for the largest packages in a private window. Other browsers wait for the first download to finish.</p>
 </section>
 <section id="can-python-code-change-the-page" class="level3">
 <h3 class="anchored" data-anchor-id="can-python-code-change-the-page">Can Python code change the page?</h3>
@@ -5686,7 +5733,7 @@ print(f"Hello there {name}")</code></pre></div>
 </section>
 <section id="my-site-sets-a-content-security-policy.-what-does-quarto-pyodide-need" class="level3">
 <h3 class="anchored" data-anchor-id="my-site-sets-a-content-security-policy.-what-does-quarto-pyodide-need">My site sets a Content-Security-Policy. What does quarto-pyodide need?</h3>
-<p>The worker starts from a <code>blob:</code> URL, so the policy must allow <code>blob:</code> in <code>worker-src</code> (or in <code>script-src</code> if there is no <code>worker-src</code>). Pyodide also compiles WebAssembly, which needs <code>'wasm-unsafe-eval'</code> in <code>script-src</code>. It loads its files from <code>https://cdn.jsdelivr.net</code> (or your <a href="./qpyodide-document-options.html#base-url"><code>base-url</code></a>), so that origin belongs in <code>script-src</code> and <code>connect-src</code>. When the policy blocks Python from starting, the page header shows “🔴 Python couldn’t start” and the browser console names the directive that blocked it.</p>
+<p>The worker starts from a <code>blob:</code> URL, so the policy must allow <code>blob:</code> in <code>worker-src</code> (or in <code>script-src</code> if there is no <code>worker-src</code>). Pyodide also compiles WebAssembly, which needs <code>'wasm-unsafe-eval'</code> in <code>script-src</code>. It loads its files from <code>https://cdn.jsdelivr.net</code> (or your <a href="./qpyodide-document-options.html#base-url"><code>base-url</code></a>), so that origin belongs in <code>script-src</code> and <code>connect-src</code>. When the policy blocks Python from starting, the Python panel says “Python couldn’t start” and the browser console names the directive that blocked it.</p>
 </section>
 </section>
 <section id="sharing-documents" class="level2">

@@ -207,6 +207,24 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
  <span class="menu-text">Exercises</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-using-packages.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Using Python Packages</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Loading Data</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-hidden-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Hiding and Running Code</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -227,6 +245,12 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
  <span class="menu-text">Document Options</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-theming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Theming</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -239,6 +263,12 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
   <div class="sidebar-item-container"> 
   <a href="./qpyodide-faq.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Frequently Asked Questions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-troubleshooting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Troubleshooting</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -299,6 +329,12 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
   <div class="sidebar-item-container"> 
   <a href="https://blog.thecoatlessprofessor.com/projects/pyodide/" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Blog posts</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-dev-notes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Developer Resources</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -435,6 +471,7 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <li><code>context: setup</code>, <code>context: output</code>, <code>autorun: true</code> and the <code>packages</code> document option now work.</li>
 <li>Printed output is escaped, so text that looks like HTML shows as text. Use <code>results: asis</code> to render it as HTML.</li>
 <li>A <code>&lt;/script&gt;</code> inside a cell no longer breaks the page.</li>
+<li>Documents opened from disk run Python in every current browser, also those with <code>embed-resources: true</code>.</li>
 <li><code>build-variant</code> and <code>base-url</code> give a working URL with or without trailing slashes. Before, <code>build-variant: debug</code> produced a broken one.</li>
 </ul>
 </section>

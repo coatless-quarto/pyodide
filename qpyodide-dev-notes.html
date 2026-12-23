@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>qpyodide-dev-notes – quarto-pyodide</title>
+<title>Developer Resources – quarto-pyodide</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -119,7 +119,7 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./qpyodide-release-notes.html">Extra Information</a></li><li class="breadcrumb-item"><a href="./qpyodide-dev-notes.html">Developer Resources</a></li></ol></nav>
         <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
@@ -171,6 +171,24 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
  <span class="menu-text">Exercises</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-using-packages.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Using Python Packages</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Loading Data</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-hidden-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Hiding and Running Code</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -191,6 +209,12 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
  <span class="menu-text">Document Options</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-theming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Theming</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -203,6 +227,12 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
   <div class="sidebar-item-container"> 
   <a href="./qpyodide-faq.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Frequently Asked Questions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-troubleshooting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Troubleshooting</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -267,6 +297,12 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="./qpyodide-dev-notes.html" class="sidebar-item-text sidebar-link active" aria-current="page">
+ <span class="menu-text">Developer Resources</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="./qpyodide-acknowledgements.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Acknowledgements</span></a>
   </div>
@@ -286,11 +322,35 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <!-- margin-sidebar -->
     
 <!-- main -->
-<main class="content" id="quarto-document-content" tabindex="-1"><header id="title-block-header" class="quarto-title-block"></header>
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./qpyodide-release-notes.html">Extra Information</a></li><li class="breadcrumb-item"><a href="./qpyodide-dev-notes.html">Developer Resources</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Developer Resources</h1>
+<p class="subtitle lead">Reading for anyone who wants to work on the extension</p>
+</div>
 
 
 
+<div class="quarto-title-meta">
 
+    
+  
+    <div>
+    <div class="quarto-title-meta-heading">Modified</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date-modified">December 23, 2026</p>
+    </div>
+  </div>
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>The code is on <a href="https://github.com/coatless-quarto/pyodide">GitHub</a>. <code>_extensions/pyodide</code> has the extension, <code>docs</code> this site and <code>tests</code> the tests. Run <code>npm install</code> once, then <code>npm test</code> for the fast tests and <code>npm run test:e2e</code> for the ones in a browser.</p>
 <ul>
 <li>Pyodide
 <ul>

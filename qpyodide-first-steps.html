@@ -1929,10 +1929,16 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
   // gets one blob URL for the life of the page rather than one per restart.
   const blobUrls = new Map()
 
+  // On a page opened from disk, Chrome refuses a module worker from a blob URL
+  // but starts one that carries its source in the URL.
+  const urlOf = (source) => (location.protocol === 'file:'
+    ? `data:text/javascript;charset=utf-8,${encodeURIComponent(source)}`
+    : URL.createObjectURL(new Blob([source], { type: 'text/javascript' })))
+
   qpyodide.createBlobWorker = function createBlobWorker(source) {
     let url = blobUrls.get(source)
     if (url === undefined) {
-      url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+      url = urlOf(source)
       blobUrls.set(source, url)
     }
     return new Worker(url, { type: 'module', name: 'quarto-pyodide' })
@@ -5393,6 +5399,24 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
  <span class="menu-text">Exercises</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-using-packages.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Using Python Packages</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-loading-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Loading Data</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-hidden-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Hiding and Running Code</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -5413,6 +5437,12 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
  <span class="menu-text">Document Options</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-theming.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Theming</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -5425,6 +5455,12 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
   <div class="sidebar-item-container"> 
   <a href="./qpyodide-faq.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Frequently Asked Questions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-troubleshooting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Troubleshooting</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -5485,6 +5521,12 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
   <div class="sidebar-item-container"> 
   <a href="https://blog.thecoatlessprofessor.com/projects/pyodide/" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Blog posts</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-dev-notes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Developer Resources</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -5636,7 +5678,7 @@ print('Blastoff!')</code></pre></div>
 <section id="fin" class="level1">
 <h1>Fin</h1>
 <p>In summary, this guide has provided an overview of how to incorporate the <code>quarto-pyodide</code> extension into your Quarto HTML documents using VS Code. We explored key workflow changes necessary for incorporating interactive Python code into your Quarto HTML documents, from installation to document rendering.</p>
-<p>For your next steps consider looking at different use cases for <a href="./qpyodide-code-cell-demo.html">interactive options</a>, how to write <a href="./qpyodide-exercises.html">exercises</a>, the <a href="./qpyodide-cell-options.html">cell options</a> and the <a href="./qpyodide-document-options.html">document options</a>.</p>
+<p>For your next steps consider looking at different use cases for <a href="./qpyodide-code-cell-demo.html">interactive options</a>, how to write <a href="./qpyodide-exercises.html">exercises</a>, how to <a href="./qpyodide-using-packages.html">use packages</a> and <a href="./qpyodide-loading-data.html">load data</a>, how to <a href="./qpyodide-hidden-code.html">run code out of sight</a>, the <a href="./qpyodide-cell-options.html">cell options</a> and the <a href="./qpyodide-document-options.html">document options</a>.</p>
 
 
 </section>

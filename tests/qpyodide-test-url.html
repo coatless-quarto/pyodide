@@ -1883,10 +1883,16 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd\n\ndf = pd.re
   // gets one blob URL for the life of the page rather than one per restart.
   const blobUrls = new Map()
 
+  // On a page opened from disk, Chrome refuses a module worker from a blob URL
+  // but starts one that carries its source in the URL.
+  const urlOf = (source) => (location.protocol === 'file:'
+    ? `data:text/javascript;charset=utf-8,${encodeURIComponent(source)}`
+    : URL.createObjectURL(new Blob([source], { type: 'text/javascript' })))
+
   qpyodide.createBlobWorker = function createBlobWorker(source) {
     let url = blobUrls.get(source)
     if (url === undefined) {
-      url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+      url = urlOf(source)
       blobUrls.set(source, url)
     }
     return new Worker(url, { type: 'module', name: 'quarto-pyodide' })
