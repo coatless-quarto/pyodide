@@ -79,9 +79,31 @@ describe('the Python variables window', () => {
     view.openAt('exercise-1')
     view.openAt('exercise-2')
     expect(ctx.document.querySelectorAll('#qpyodide-variables')).toHaveLength(1)
-    engine.emit('variables', [])
     engine.emit('variables', [{ ...int('y', 6), envir: 'exercise-2' }])
     expect(table()).toEqual([['exercise-2'], ['y', 'int', '6']])
+  })
+
+  it('says so when the environment of a cell is empty', () => {
+    const EMPTY = 'No variables yet. Run a cell that creates some.'
+    view.environments = ['ex01', 'ex02', 'ex03']
+    view.openAt('ex02')
+    const others = [int('x', 1), { ...int('b', 3), envir: 'ex03' }, { ...int('a', 2), envir: 'ex01' }]
+    engine.emit('variables', others)
+    expect(table(), 'in the order of the page').toEqual([
+      ['global'], ['x', 'int', '1'], ['ex01'], ['a', 'int', '2'], ['ex02'], [EMPTY], ['ex03'], ['b', 'int', '3'],
+    ])
+    engine.emit('variables', others)
+    expect(table(), 'still after another cell has run').toContainEqual(['ex02'])
+    engine.emit('variables', [...others, { ...int('c', 4), envir: 'ex02' }])
+    expect(table()).not.toContainEqual([EMPTY])
+    expect(table()).toContainEqual(['c', 'int', '4'])
+    view.toggle()
+    view.toggle()
+    engine.emit('variables', others)
+    expect(table(), 'only when asked').not.toContainEqual(['ex02'])
+    view.openAt('ex02')
+    engine.emit('variables', [])
+    expect(table()).toEqual([['ex02'], [EMPTY]])
   })
 
   it('says why it is empty', () => {

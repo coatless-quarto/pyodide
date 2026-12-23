@@ -317,6 +317,7 @@
         cell.onPhase = () => this.update()
         cell.onEnvir = (envir) => this.variables.openAt(envir)
       }
+      this.variables.environments = [...new Set(cells.map((cell) => cell.options.envir).filter(Boolean))]
       this.update()
     }
 

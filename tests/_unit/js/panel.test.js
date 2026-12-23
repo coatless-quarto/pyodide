@@ -28,12 +28,12 @@ describe('the Python panel', () => {
   }
 
   /** A stand-in for an interactive cell: runs wait until the test ends them. */
-  const makeCell = (id, { label = `unnamed-chunk-${id}`, context = 'interactive', into } = {}) => {
+  const makeCell = (id, { label = `unnamed-chunk-${id}`, context = 'interactive', envir, into } = {}) => {
     const element = ctx.document.createElement('div')
     element.id = `qpyodide-interactive-area-${id}`
     ctx.document.querySelector(into || 'main').append(element)
     const cell = {
-      id, label, element, options: { context }, phase: 'idle', pending: null, seconds: 0, onPhase: null, runs: 0,
+      id, label, element, options: { context, envir }, phase: 'idle', pending: null, seconds: 0, onPhase: null, runs: 0,
       activityText: '',
       set(phase, seconds = 0) {
         cell.phase = phase
@@ -82,6 +82,15 @@ describe('the Python panel', () => {
     expect(text('.qpyodide-panel > h2 + .qpyodide-page-status + ul')).not.toBe('')
     expect(actions('.qpyodide-panel > ul')).toEqual(['Run all cells', 'View variables', 'View history', 'Restart'])
     expect($('#qpyodide-restart').title).toBe('Restart Python (clears variables)')
+  })
+
+  it('shows the variables of the environment a cell asks for, which may have none', () => {
+    const panel = load()
+    Object.assign(engine, { state: 'ready', on() { return this }, requestVariables() {} })
+    const list = cells(panel, makeCell(1, { envir: 'ex02' }), makeCell(2, { envir: 'ex01', context: 'setup' }), makeCell(3))
+    list[0].onEnvir('ex02')
+    panel.variables.show([{ name: 'x', type: 'int', value: '1', envir: 'ex01' }])
+    expect([...ctx.document.querySelectorAll('#qpyodide-variables th[scope="rowgroup"]')].map((title) => title.textContent)).toEqual(['ex02', 'ex01'])
   })
 
   it('its links answer to the space bar, as buttons do', () => {
