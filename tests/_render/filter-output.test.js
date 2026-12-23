@@ -44,6 +44,7 @@ describe('basic cell', () => {
       homeDir: '/home/pyodide',
       packages: [],
       showHeaderMessage: false,
+      showLanguageLogo: 'auto',
       panel: 'margin',
     })
     // Left to the page, which knows whether it shows the panel.
@@ -249,10 +250,17 @@ describe('document options', () => {
       homeDir: '/home/user',
       showStartupMessage: true,
       showHeaderMessage: true,
+      showLanguageLogo: 'true',
       panel: 'corner',
     })
     // The corner needs no room in the margin.
     expect(html).not.toContain('classList.remove("fullcontent")')
+  })
+
+  it('warns about an unknown choice for the logo and goes on with auto', () => {
+    const { html, log } = renderFixtureWithLog('meta-panel')
+    expect(log).toMatch(/show-language-logo: sometimes.*auto.*true.*false/)
+    expect(config(html).showLanguageLogo).toBe('auto')
   })
 
   it('warns about an unknown panel placement and uses the margin', () => {

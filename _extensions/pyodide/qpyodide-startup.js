@@ -49,7 +49,7 @@
     qpyodide.watchTheme(doc)
 
     const cells = (config.cells || []).map((cellData) => {
-      const cell = qpyodide.createCell(cellData, engine)
+      const cell = qpyodide.createCell(cellData, engine, config)
       const location = doc.getElementById(`qpyodide-insertion-location-${cellData.id}`)
       location?.replaceChildren(cell.element)
       return cell

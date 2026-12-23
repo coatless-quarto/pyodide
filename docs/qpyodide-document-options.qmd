@@ -46,6 +46,7 @@ pyodide:
 | `panel` | `margin` | Where to show what Python is doing, with its controls: `margin`, `corner` or `none`. |
 | `show-startup-message` | only without a panel | Show Python's status under the page title, or in the corner of slides. |
 | `show-header-message` | `false` | Also show whether Stop can interrupt Python. Turns on `show-startup-message`. |
+| `show-language-logo` | `auto` | Mark cells with the Python logo: `auto`, `true` or `false`. |
 | `cross-origin-isolation` | `auto` | Let Stop interrupt a cell and keep your variables: `auto`, `true` or `false`. |
 | `cell-options` | none | Defaults for every cell in the document. |
 
@@ -142,6 +143,21 @@ pyodide:
 ```
 
 Turning it on also turns on `show-startup-message`.
+
+## `show-language-logo`
+
+Puts the Python logo in front of the Run button, so that readers can tell Python cells from others.
+
+- `auto`, the default, shows it on pages that also have R cells from [quarto-webr](https://github.com/coatless/quarto-webr).
+- `true` shows it on every page.
+- `false` never does.
+
+```yaml
+pyodide:
+  show-language-logo: true
+```
+
+quarto-webr has the same option for its own cells.
 
 ## `cross-origin-isolation`
 

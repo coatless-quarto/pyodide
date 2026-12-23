@@ -843,6 +843,13 @@ describe('cells', () => {
     expect($(cell, '.qpyodide-language + .qpyodide-button-run')).not.toBe(null)
   })
 
+  it('says so on every page, or on none, if the document asks for it', () => {
+    const logos = (showLanguageLogo) => q.createCell({ id: 4, code: 'x', options: OPTIONS }, engine, { showLanguageLogo }).element.querySelectorAll('.qpyodide-language').length
+    expect([logos('auto'), logos('true'), logos('false')]).toEqual([0, 1, 0])
+    ctx.document.body.insertAdjacentHTML('beforeend', '<div id="qwebr-insertion-location-1"></div>')
+    expect([logos('auto'), logos('true'), logos('false')]).toEqual([1, 1, 0])
+  })
+
   it('numbers its runs in the order they start, counting afresh after a restart', () => {
     const [a, b] = [interactive(), q.createCell({ id: 4, code: 'x', options: OPTIONS }, engine)]
     const numbers = () => [a, b].map((cell) => cell.element.querySelector('.qpyodide-run-number').textContent)

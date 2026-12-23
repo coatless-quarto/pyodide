@@ -49,6 +49,11 @@ local showHeaderMessage = "false"
 ---@type string
 local crossOriginIsolation = "auto"
 
+--- Whether cells show the logo of their language: `auto` on pages that have both
+--- R and Python cells, `true` on every page, or `false`.
+---@type string
+local showLanguageLogo = "auto"
+
 --- Packages to install with micropip once Python starts.
 ---@type string[]
 local packages = {}
@@ -89,6 +94,20 @@ local function stringifyEach(value)
     strings[#strings + 1] = pandoc.utils.stringify(entry)
   end
   return strings
+end
+
+--- Read an option that is `auto`, `true` or `false`. Anything else gets a
+--- warning and counts as `auto`.
+---@param key string
+---@param value pandoc.MetaValue
+---@return string
+local function autoOrSwitch(key, value)
+  local choice = pandoc.utils.stringify(value)
+  if choice == "auto" or choice == "true" or choice == "false" then
+    return choice
+  end
+  quarto.log.warning("The Pyodide option `" .. key .. ": " .. choice .. "` is not one of `auto`, `true` or `false`. Using `auto`.")
+  return "auto"
 end
 
 --- Each option of the `pyodide` key in the YAML frontmatter, e.g.
@@ -162,12 +181,12 @@ local pyodideOptions = {
 
   -- Let Stop interrupt Python on hosts that can't send the headers it needs.
   { key = "cross-origin-isolation", apply = function(value)
-    local choice = pandoc.utils.stringify(value)
-    if choice == "auto" or choice == "true" or choice == "false" then
-      crossOriginIsolation = choice
-    else
-      quarto.log.warning("The Pyodide option `cross-origin-isolation: " .. choice .. "` is not one of `auto`, `true` or `false`. Using `auto`.")
-    end
+    crossOriginIsolation = autoOrSwitch("cross-origin-isolation", value)
+  end },
+
+  -- Mark Python cells with a logo.
+  { key = "show-language-logo", apply = function(value)
+    showLanguageLogo = autoOrSwitch("show-language-logo", value)
   end },
 
   -- Install these packages with micropip at startup.
@@ -252,6 +271,7 @@ local function documentSettings()
     showStartupMessage = showStartUpMessage and showStartUpMessage == "true",
     panel = panel,
     showHeaderMessage = showHeaderMessage == "true",
+    showLanguageLogo = showLanguageLogo,
     isolationWorker = usesIsolationWorker() and ((quarto.project.offset or ".") .. "/" .. ISOLATION_WORKER) or nil,
     cells = qpyodideCapturedCodeBlocks,
   }))
