@@ -415,7 +415,7 @@ async function loadCore({ indexURL, homeDir, mayStartAgain }) {
     fetch: self.fetch.bind(self),
     onSlow: () => {
       if (runner?.slow() || started) return
-      const doing = pyodide ? 'installing packages' : 'downloading Python'
+      const doing = pyodide ? 'installing packages' : 'loading Python'
       post({ type: 'status', message: `Still ${doing}. The connection seems slow.` })
     },
   })
@@ -450,7 +450,7 @@ async function init(message) {
       pyodide.setInterruptBuffer(interruptFlag(interruptView))
     }
 
-    post({ type: 'status', message: 'Starting Python…' })
+    post({ type: 'status', message: 'Loading Python…' })
     await pyodide.loadPackage(['micropip', 'pyodide-http'], { messageCallback: () => {} })
 
     pyodide.FS.mkdirTree('/tmp/qpyodide')
@@ -472,7 +472,7 @@ async function init(message) {
 
     let failedPackages = []
     if (packages.length > 0) {
-      post({ type: 'status', message: `Installing packages: ${packages.join(', ')}` })
+      post({ type: 'status', message: `Installing ${packages.join(', ')}` })
       failedPackages = await installPackages(packages)
     }
 

@@ -89,6 +89,33 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-bottom: 1px solid var(--qpyodide-border);
 }
 
+/* Until Python has loaded, a line moves below the buttons, and Run is grey. It can
+   be pressed all the same. Then the cell says itself what it waits for. */
+.qpyodide-interactive-area[data-starting] .qpyodide-editor-toolbar {
+  position: relative;
+}
+
+.qpyodide-interactive-area[data-starting]:not([data-phase="queued"], [data-phase="running"], [data-phase="installing"], [data-phase="waiting"]) .qpyodide-editor-toolbar::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background-color: var(--qpyodide-muted);
+  opacity: 0.6;
+  animation: qpyodide-loading 2.4s ease-in-out infinite;
+}
+
+@keyframes qpyodide-loading {
+  from { transform: translateX(-50%) scaleX(0); }
+  50% { transform: translateX(0) scaleX(0.4); }
+  to { transform: translateX(50%) scaleX(0); }
+}
+
+.qpyodide-interactive-area[data-starting] .qpyodide-button-run,
+.qpyodide-interactive-area[data-starting] .qpyodide-button-check {
+  color: var(--qpyodide-muted);
+}
+
 .qpyodide-editor-toolbar-left-buttons,
 .qpyodide-editor-toolbar-right-buttons {
   display: flex;
@@ -269,7 +296,7 @@ body:is(.quarto-dark, .qpyodide-dark),
 }
 
 /* In line, but not working: a still ring. */
-[data-phase="queued"] .qpyodide-activity .qpyodide-icon-spinner,
+[data-phase="queued"]:not([data-starting]) .qpyodide-activity .qpyodide-icon-spinner,
 [data-phase="waiting"] .qpyodide-activity .qpyodide-icon-spinner {
   animation: none;
   border-right-color: currentColor;
@@ -743,6 +770,7 @@ body:is(.quarto-dark, .qpyodide-dark),
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .qpyodide-interactive-area[data-starting] .qpyodide-editor-toolbar::after,
   .qpyodide-mark,
   .qpyodide-toc-mark,
   .qpyodide-changed {

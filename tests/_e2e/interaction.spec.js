@@ -480,7 +480,7 @@ test.describe('slow downloads', () => {
   test('Python starts anyway', { tag: '@firefox' }, async ({ page }) => {
     const requests = await holdFirst(page, /pyodide\.asm\.wasm/)
     await page.goto(fixture.url)
-    await expect(statusText(page)).toHaveText('Still downloading Python. The connection seems slow.')
+    await expect(statusText(page)).toHaveText('Still loading Python. The connection seems slow.')
     await waitReady(page)
     expect(requests()).toBeGreaterThan(1)
     await runCell(page, SET_X)

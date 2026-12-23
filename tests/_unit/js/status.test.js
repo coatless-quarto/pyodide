@@ -134,10 +134,10 @@ describe('status message on slides', () => {
 
   it('sits outside the slides, so it shows on all of them', () => {
     status.mount(SHOW)
-    status.progress('Downloading Python…')
+    status.progress('Loading Python…')
     expect(toast().hidden).toBe(false)
     expect(text().dataset.phase).toBe('starting')
-    expect(text().textContent.trim()).toBe('Downloading Python…')
+    expect(text().textContent.trim()).toBe('Loading Python…')
     expect(ctx.document.querySelector('#title-slide').childElementCount).toBe(0)
   })
 
@@ -150,7 +150,7 @@ describe('status message on slides', () => {
 
   it('goes away by itself once Python is ready, and not before', () => {
     status.mount(SHOW)
-    status.progress('Downloading Python…')
+    status.progress('Loading Python…')
     vi.advanceTimersByTime(60000)
     expect(toast().hidden).toBe(false)
     status.ready('3.14.2')
@@ -175,7 +175,7 @@ describe('status message on slides', () => {
   it('says where the tools are, and opens them', () => {
     const open = vi.fn()
     status.mount(SHOW)
-    status.progress('Downloading Python…')
+    status.progress('Loading Python…')
     expect(hint(), 'a deck may have no menu').toBe(null)
     status.offerTools(open)
     expect(hint().textContent).toBe('Find variables, history and restart in the menu under Tools.')
@@ -217,7 +217,7 @@ describe('status message on slides', () => {
 
   it('stays closed for the rest of that start', () => {
     status.mount(SHOW)
-    status.progress('Downloading Python…')
+    status.progress('Loading Python…')
     closer().click()
     expect(toast().hidden).toBe(true)
     status.progress('Installing numpy…')
@@ -229,7 +229,7 @@ describe('status message on slides', () => {
 
   it('stays until closed when something went wrong, also after the reader closed it before', () => {
     status.mount(SHOW)
-    status.progress('Downloading Python…')
+    status.progress('Loading Python…')
     closer().click()
     status.ready('3.14.2', ['nope'])
     vi.advanceTimersByTime(60000)
@@ -246,7 +246,7 @@ describe('status message on slides', () => {
 
   it('without a startup message, only says that Python could not start', () => {
     status.mount({ ...SHOW, showStartupMessage: false })
-    status.progress('Downloading Python…')
+    status.progress('Loading Python…')
     expect(toast()).toBe(null)
     status.fatal('boom')
     expect(toast().hidden).toBe(false)
@@ -254,7 +254,7 @@ describe('status message on slides', () => {
 
   it('keeps the keys that press its button from turning the slide, and no others', () => {
     status.mount(SHOW)
-    status.progress('Downloading Python…')
+    status.progress('Loading Python…')
     const heard = []
     ctx.document.addEventListener('keydown', (event) => heard.push(event.key))
     for (const key of [' ', 'Enter', 'ArrowRight']) {

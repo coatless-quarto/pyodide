@@ -229,7 +229,7 @@
       // The menu's list of slides, on slides.
       this.slides = null
       this.marks = new Map()
-      this.message = 'Downloading Python…'
+      this.message = 'Loading Python…'
       this.failed = false
       this.version = ''
       this.failedPackages = []

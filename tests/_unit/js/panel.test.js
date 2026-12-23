@@ -190,8 +190,8 @@ describe('the Python panel', () => {
 
   it('follows Python from download to ready, and says when it could not start', () => {
     const panel = load()
-    panel.progress('Downloading Python…')
-    expect(headline()).toBe('Downloading Python…')
+    panel.progress('Loading Python…')
+    expect(headline()).toBe('Loading Python…')
     expect($('.qpyodide-panel > h2').dataset.phase).toBe('starting')
     panel.ready('3.14.2')
     expect(headline()).toBe('Ready')
@@ -450,7 +450,7 @@ describe('the Python panel', () => {
     const status = () => text('.qpyodide-menu-status')
     const button = () => $('.slide-menu-button').dataset.phase
     const tool = () => $('#qpyodide-run-all')
-    expect([status(), button()]).toEqual(['Python Downloading Python…', 'starting'])
+    expect([status(), button()]).toEqual(['Python Loading Python…', 'starting'])
     panel.ready('3.14.2')
     expect([status(), button()]).toEqual(['Python Ready', 'ready'])
 
