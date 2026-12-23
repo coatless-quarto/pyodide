@@ -893,6 +893,7 @@
     }
 
     .qpyodide-button,
+    .qpyodide-toast,
     .qpyodide-figure-download {
       transition: none;
     }
@@ -1420,8 +1421,8 @@
     border-radius: 50%;
   }
 
-  /* Next to text of any size, down to a title slide's. */
-  #qpyodide-status-message-text .qpyodide-mark {
+  /* Next to text of any size. */
+  #qpyodide-status-message-area .qpyodide-mark {
     width: 0.6em;
     height: 0.6em;
     margin-right: 0.15em;
@@ -1589,6 +1590,7 @@
   }
 
   @media print {
+    .qpyodide-toast,
     .qpyodide-float,
     .qpyodide-panel,
     .qpyodide-cell-variables,
@@ -1644,6 +1646,106 @@
 
   .reveal .slide-menu-button[data-phase="ready"] > .qpyodide-mark {
     display: none;
+  }
+
+  /* What Python is doing while it starts, on every slide. It keeps its size, like
+     the footer, and stays clear of the slide number and the logo below it. */
+  .qpyodide-toast {
+    position: fixed;
+    right: 1rem;
+    bottom: 3rem;
+    z-index: 20;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    /* Always as wide, so it stays put when the words change. */
+    width: min(20rem, calc(100vw - 2rem));
+    padding: 0.75rem 0.6rem 0.8rem 1rem;
+    color: var(--qpyodide-text);
+    font-size: 1rem;
+    line-height: 1.5;
+    text-align: left;
+    background-color: var(--r-background-color, #ffffff);
+    border: 1px solid var(--qpyodide-border);
+    border-radius: 0.6rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.14);
+    transition: opacity 0.25s, transform 0.25s, visibility 0.25s;
+  }
+
+  .qpyodide-toast[hidden] {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+
+  /* These arrows take up the same corner. */
+  .reveal:has(> .controls[data-controls-layout="bottom-right"]) .qpyodide-toast {
+    bottom: 8.5rem;
+  }
+
+  .qpyodide-toast > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Everything below the headline starts where its words do. */
+  .reveal .qpyodide-toast p {
+    margin: 0.15rem 0 0 calc(11px + 0.6rem);
+    color: var(--qpyodide-muted);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .reveal .qpyodide-toast p[data-phase] {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0;
+    color: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .qpyodide-toast .qpyodide-mark {
+    margin-top: 0.45rem;
+  }
+
+  .qpyodide-toast button {
+    color: var(--qpyodide-muted);
+    font: inherit;
+    background: none;
+    border: none;
+    border-radius: 0.3rem;
+    cursor: pointer;
+  }
+
+  .qpyodide-toast > button {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  .qpyodide-toast > button:hover {
+    color: var(--qpyodide-text);
+    background-color: var(--qpyodide-button-hover);
+  }
+
+  .qpyodide-toast-hint button {
+    padding: 0;
+    color: var(--r-link-color, var(--qpyodide-focus));
+  }
+
+  .qpyodide-toast-hint button:hover {
+    text-decoration: underline;
+  }
+
+  .qpyodide-toast button:focus-visible {
+    outline: 2px solid var(--qpyodide-focus);
   }
 
   .reveal div.qpyodide-interactive-area {
@@ -2965,17 +3067,104 @@
 
   </script>
   <script type="module">
-  // quarto-pyodide status line: a line in the title block that follows Python
-  // through download, startup and package installs. Pages with a Python panel
-  // already say this there, so they leave it out unless the author asks.
+  // quarto-pyodide status: follows Python through download, startup and package
+  // installs. On slides it is a message in the corner, whichever slide is showing.
+  // Elsewhere it is a line in the title block, which pages with a Python panel
+  // leave out unless the author asks, as the panel already says the same.
   (function () {
     const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
     let settings = { showStartupMessage: true, showHeaderMessage: false, isolated: false }
     let text = null
+    // The message in the corner, on slides.
+    let toast = null
+
+    // Opens the tools in the menu of a deck that has them.
+    let openTools = null
+
+    // Long enough to read that Python is ready, and where the tools are.
+    const READY_MS = 6000
+
+    function button(label, onClick) {
+      const node = document.createElement('button')
+      node.type = 'button'
+      node.textContent = label
+      node.addEventListener('click', onClick)
+      return node
+    }
+
+    class Toast {
+      constructor(deck, lines) {
+        this.timer = null
+        this.starting = false
+        this.hint = null
+        this.root = document.createElement('div')
+        this.root.className = 'qpyodide-toast'
+
+        this.detail = document.createElement('p')
+        this.detail.setAttribute('aria-live', 'polite')
+        this.detail.hidden = true
+
+        this.body = document.createElement('div')
+        const [headline, ...rest] = lines
+        this.body.append(headline, this.detail, ...rest)
+
+        const closer = button('×', () => this.hide())
+        closer.setAttribute('aria-label', 'Close')
+
+        // Slides move on at the space bar, and would leave the button unpressed.
+        this.root.addEventListener('keydown', (event) => {
+          if (event.key === ' ' || event.key === 'Enter') event.stopPropagation()
+        })
+
+        this.root.append(this.body, closer)
+        deck.append(this.root)
+      }
+
+      addHint() {
+        this.hint = document.createElement('p')
+        this.hint.className = 'qpyodide-toast-hint'
+        const link = button('menu under Tools', () => {
+          this.hide()
+          openTools()
+        })
+        this.hint.append('Find variables, history and restart in the ', link, '.')
+        this.body.append(this.hint)
+      }
+
+      /** Once closed, it stays away until Python starts anew or there is a `problem`. */
+      update(phase, detail, problem) {
+        clearTimeout(this.timer)
+        this.detail.textContent = detail
+        this.detail.hidden = !detail
+        const starting = phase === 'starting'
+        if (problem || (starting && !this.starting)) {
+          // The reader has seen it, or has something more important to read.
+          if (problem || this.root.hidden) this.hint?.remove()
+          this.root.hidden = false
+        }
+        this.starting = starting
+        if (!starting && !problem) this.leave()
+      }
+
+      /** Go away in a moment, but not from under the reader's pointer. */
+      leave() {
+        this.timer = setTimeout(() => {
+          if (this.root.matches(':hover, :focus-within')) this.leave()
+          else this.hide()
+        }, READY_MS)
+      }
+
+      hide() {
+        clearTimeout(this.timer)
+        this.root.hidden = true
+        // Otherwise the next key would still be for its button.
+        if (this.root.contains(document.activeElement)) document.activeElement.blur()
+      }
+    }
 
     function place(content) {
-      const header = document.getElementById('title-block-header') || document.getElementById('title-slide')
+      const header = document.getElementById('title-block-header')
       if (header) {
         header.appendChild(content)
         return
@@ -2988,6 +3177,30 @@
 
     function build() {
       if (text) return
+      text = document.createElement('p')
+      text.id = 'qpyodide-status-message-text'
+      text.setAttribute('aria-live', 'polite')
+      const lines = [text]
+
+      if (settings.showHeaderMessage) {
+        const isolation = document.createElement('p')
+        isolation.id = 'qpyodide-coop-coep-header'
+        isolation.textContent = settings.isolated
+          ? 'Cross-origin isolated: Stop interrupts Python'
+          : 'Not cross-origin isolated: Stop restarts Python'
+        lines.push(isolation)
+      }
+
+      const deck = document.querySelector('.reveal > .slides')?.parentElement
+      if (!deck) {
+        buildLine(lines)
+        return
+      }
+      toast = new Toast(deck, lines)
+      if (openTools) toast.addHint()
+    }
+
+    function buildLine(lines) {
       const meta = document.createElement('div')
       meta.className = 'quarto-title-meta'
 
@@ -3002,34 +3215,26 @@
       const body = document.createElement('div')
       body.id = 'qpyodide-status-message-body'
       body.className = 'quarto-title-meta-contents'
-
-      text = document.createElement('p')
-      text.id = 'qpyodide-status-message-text'
-      text.setAttribute('aria-live', 'polite')
-      body.appendChild(text)
-
-      if (settings.showHeaderMessage) {
-        const isolation = document.createElement('p')
-        isolation.id = 'qpyodide-coop-coep-header'
-        isolation.textContent = settings.isolated
-          ? 'Cross-origin isolated: Stop interrupts Python'
-          : 'Not cross-origin isolated: Stop restarts Python'
-        body.appendChild(isolation)
-      }
+      body.append(...lines)
 
       area.append(heading, body)
       meta.appendChild(area)
       place(meta)
     }
 
-    /** `phase` colours the dot, as in the panel. */
-    function show(message, phase) {
+    /**
+     * `phase` colours the dot, as in the panel. The title block has one `line`.
+     * Slides have a `headline` with a `detail` below it, and keep showing a
+     * `problem`.
+     */
+    function show(phase, line, { headline, detail = '', problem = false }) {
       if (!text) return
       const mark = document.createElement('span')
       mark.className = 'qpyodide-mark'
       mark.setAttribute('aria-hidden', 'true')
       text.dataset.phase = phase
-      text.replaceChildren(mark, ' ', message)
+      text.replaceChildren(mark, ' ', toast ? headline : line)
+      toast?.update(phase, detail, problem)
     }
 
     qpyodide.status = {
@@ -3038,19 +3243,27 @@
         if (settings.showStartupMessage) build()
       },
 
+      /** Slides say that there are tools in their menu, which `open` opens. */
+      offerTools(open) {
+        openTools = open
+        toast?.addHint()
+      },
+
       progress(message) {
-        show(message, 'starting')
+        const [headline, ...rest] = message.split('. ')
+        show('starting', message, { headline, detail: rest.join('. ') })
       },
 
       ready(pythonVersion, failedPackages = []) {
-        const ready = `Ready (version ${pythonVersion})`
-        show(failedPackages.length ? `${ready}. Couldn't install: ${failedPackages.join(', ')}` : ready, 'ready')
+        const missing = failedPackages.length ? `Couldn't install: ${failedPackages.join(', ')}` : ''
+        const line = `Ready (version ${pythonVersion})`
+        show('ready', missing ? `${line}. ${missing}` : line, { headline: 'Python is ready', detail: missing, problem: Boolean(missing) })
       },
 
-      // A reader who hid the status line still needs to know why nothing runs.
+      // A page that hides the status still needs to know why nothing runs.
       fatal(reason) {
         build()
-        show(`Couldn't start: ${reason}`, 'failed')
+        show('failed', `Couldn't start: ${reason}`, { headline: "Python couldn't start", detail: reason, problem: true })
       },
     }
   })()
@@ -3911,6 +4124,7 @@
       constructor(list, actions) {
         this.actions = actions
         this.busy = false
+        this.panel = list.parentElement
         this.button = document.querySelector('.slide-menu-button')
         this.button?.append(element('span', 'qpyodide-mark'))
 
@@ -3945,6 +4159,12 @@
           tool('qpyodide-view-history', 'fa-solid fa-clock-rotate-left', 'View history', actions.viewHistory),
           tool('qpyodide-restart', 'fa-solid fa-rotate-right', 'Restart', actions.restart),
         )
+      }
+
+      /** Open the menu at Python's tools, which come after those of the deck. */
+      open() {
+        globalThis.Reveal?.getPlugin?.('menu')?.openPanel?.(null, this.panel.dataset.panel)
+        this.panel.scrollTop += this.status.getBoundingClientRect().top - this.panel.getBoundingClientRect().top
       }
 
       render({ phase, headline, cell, detail = '', busy }) {
@@ -4023,10 +4243,12 @@
     }
 
     class PagePanel {
-      constructor({ engine, placement = 'margin', delay = BUSY_DELAY_MS }) {
+      constructor({ engine, placement = 'margin', delay = BUSY_DELAY_MS, onTools = () => {} }) {
         this.engine = engine
         this.placement = placement
         this.delay = delay
+        // Hears how to open the tools in the menu, on slides that have one.
+        this.onTools = onTools
         this.busyTimer = null
         this.showBusy = false
         this.cells = []
@@ -4070,7 +4292,9 @@
         const tools = document.querySelector('div[data-panel="Custom0"] > ul.slide-menu-items')
         if (!tools) return
         this.slides = document.querySelector('div[data-panel="Slides"]')
-        this.views.push(new SlideMenu(tools, this.actions))
+        const menu = new SlideMenu(tools, this.actions)
+        this.views.push(menu)
+        this.onTools(() => menu.open())
         this.update()
       }
 
@@ -5546,7 +5770,7 @@ plt.plot([1, 4, 2, 3])</code></pre></div>
           exercisesSource: source('qpyodide-python-exercises'),
         })
 
-        const panel = new qpyodide.PagePanel({ engine, placement: config.panel })
+        const panel = new qpyodide.PagePanel({ engine, placement: config.panel, onTools: status.offerTools })
         panel.mount()
         qpyodide.loadStylesheet(FONT_AWESOME.href, FONT_AWESOME.properties).catch((error) => console.warn(`quarto-pyodide: ${error.message}`))
 

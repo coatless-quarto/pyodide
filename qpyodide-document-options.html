@@ -439,7 +439,7 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <tr class="odd">
 <td><code>show-startup-message</code></td>
 <td>only without a panel</td>
-<td>Show Python’s status under the page title.</td>
+<td>Show Python’s status under the page title, or in the corner of slides.</td>
 </tr>
 <tr class="even">
 <td><code>show-header-message</code></td>
@@ -508,10 +508,11 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 </section>
 <section id="show-startup-message" class="level2">
 <h2 class="anchored" data-anchor-id="show-startup-message"><code>show-startup-message</code></h2>
-<p>A line under the page title that says whether Python is loading, ready or failed. The panel says the same, so the line only shows on pages without one, such as slides. Set it to <code>true</code> or <code>false</code> to decide for yourself.</p>
+<p>A line under the page title that says whether Python is loading, ready or failed. The panel says the same, so the line only shows on pages without one. Set it to <code>true</code> or <code>false</code> to decide for yourself.</p>
+<p>On slides it is a small message in the bottom right corner instead, which shows on every slide and goes away once Python is ready. It also leads readers to the Python tools in the slide menu. Set it to <code>false</code> to leave it out.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pyodide</span><span class="kw">:</span></span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">show-startup-message</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The line still appears if Python can’t start, so readers learn why nothing runs.</p>
+<p>It still appears if Python can’t start, so readers learn why nothing runs.</p>
 </section>
 <section id="show-header-message" class="level2">
 <h2 class="anchored" data-anchor-id="show-header-message"><code>show-header-message</code></h2>
