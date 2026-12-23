@@ -11,7 +11,9 @@ import contextlib
 import io
 import json
 import os
+import re
 import signal
+import subprocess
 import sys
 import tempfile
 import types
@@ -46,6 +48,15 @@ try:
     HAS_PANDAS = True
 except ImportError:  # pragma: no cover - depends on the machine
     HAS_PANDAS = False
+
+try:
+    import narwhals  # noqa: F401
+    import polars  # noqa: F401
+    import pyarrow  # noqa: F401
+
+    HAS_OTHER_TABLES = True
+except ImportError:  # pragma: no cover - depends on the machine
+    HAS_OTHER_TABLES = False
 
 
 class H:
@@ -805,6 +816,145 @@ broken, lines, plain = Broken(), Lines(), Plain()
         self.assertEqual(listed["broken"][0], "Broken")
         self.assertEqual(listed["lines"], ("Lines", "one two"))
         self.assertNotIn("0x", listed["plain"][1])
+
+
+@unittest.skipUnless(HAS_PANDAS, "pandas is not installed")
+class TableTests(unittest.TestCase):
+    """What the page shows of a table that the reader opens."""
+
+    def setUp(self):
+        before = dict(rt.GLOBALS)
+        rt.GLOBALS.clear()
+        rt.GLOBALS["__name__"] = "__main__"
+        self.addCleanup(lambda: (rt.GLOBALS.clear(), rt.GLOBALS.update(before), rt.ENVIRONMENTS.clear()))
+        self.define("import pandas as pd")
+
+    def define(self, code, envir=None):
+        exec(code, rt.namespace(envir))
+
+    def table(self, name, envir="", start=0):
+        return json.loads(rt.table(name, envir, start))
+
+    def rows(self, table):
+        return [re.sub(r"<.*?>|\s+", " ", row).split() for row in re.findall(r"(?s)<tr.*?</tr>", table["html"])]
+
+    def test_the_list_says_what_can_be_opened(self):
+        self.define("df = pd.DataFrame({'a': [1]})\none = df['a']\nn = 1\nk = pd.DataFrame\nd = {'df': df}")
+        listed = {each["name"]: each.get("table", False) for each in json.loads(rt.variables())}
+        self.assertEqual(listed, {"df": True, "one": True, "n": False, "d": False})
+
+    def test_a_small_table_comes_whole(self):
+        self.define("df = pd.DataFrame({'name': ['<b>', 'x'], 'n': [1.5, None]})")
+        table = self.table("df")
+        self.assertEqual(self.rows(table), [["name", "n"], ["0", "&lt;b&gt;", "1.5"], ["1", "x", "NaN"]])
+        self.assertEqual((table["type"], table["size"]), ("DataFrame", "2 rows × 2 columns"))
+        self.assertEqual((table["start"], table["count"], table["rows"]), (0, 2, 2))
+        self.assertEqual(table["columns"], 2)
+        self.assertEqual(table["types"][1], "float64")
+
+    def test_a_long_one_comes_in_parts(self):
+        self.define("df = pd.DataFrame({'n': range(250)})")
+        for start, part in ((0, (0, 100)), (100, (100, 100)), (199, (100, 100)), (200, (200, 50)), (300, (200, 50)), (-1, (0, 100))):
+            table = self.table("df", start=start)
+            self.assertEqual((table["start"], table["count"]), part)
+            rows = self.rows(table)[1:]
+            self.assertEqual((rows[0], len(rows)), ([str(part[0])] * 2, part[1]))
+
+    def test_a_wide_one_is_cut_off(self):
+        self.define("df = pd.DataFrame([range(1000)])")
+        table = self.table("df")
+        self.assertEqual((table["columns"], table["width"], len(table["types"]), len(self.rows(table)[0])), (1000, 100, 100, 100))
+
+    def test_long_text_and_many_rows_are_not_abbreviated(self):
+        self.define("df = pd.DataFrame({'t': ['x' * 150] * 90})")
+        self.assertEqual(self.table("df")["html"].count("x" * 150), 90)
+
+    def test_a_series_has_one_column(self):
+        self.define("s = pd.Series([1, 2], name='n')\nt = pd.Series([3])")
+        self.assertEqual(self.rows(self.table("s")), [["n"], ["0", "1"], ["1", "2"]])
+        self.assertEqual((self.table("s")["type"], self.table("s")["size"]), ("Series", "2 values"))
+        self.assertEqual(self.rows(self.table("t")), [[], ["0", "3"]])
+
+    def test_groups_of_columns_have_no_types(self):
+        self.define("df = pd.DataFrame([[1, 2]], columns=pd.MultiIndex.from_tuples([('a', 'x'), ('a', 'y')]))")
+        self.assertIsNone(self.table("df")["types"])
+
+    def test_an_empty_table_is_one_too(self):
+        self.define("df = pd.DataFrame({'a': []})")
+        self.assertEqual((self.table("df")["start"], self.table("df")["count"]), (0, 0))
+
+    def test_comes_from_the_environment_it_was_listed_in(self):
+        self.define("df = pd.DataFrame({'a': [1]})")
+        self.define("df = pd.DataFrame({'a': [2]})", "ex01")
+        self.assertEqual(self.rows(self.table("df", "ex01"))[1], ["0", "2"])
+        self.assertIsNone(self.table("pd", "ex01"), "that is a module of another one")
+        self.assertIsNone(self.table("df", "ex02"))
+        self.assertNotIn("ex02", rt.ENVIRONMENTS)
+
+    def test_what_is_gone_or_no_table_any_more(self):
+        self.define("n = 1")
+        self.assertIsNone(self.table("n"))
+        self.assertIsNone(self.table("nope"))
+
+    @unittest.skipUnless(HAS_OTHER_TABLES, "polars, narwhals and pyarrow are not installed")
+    def test_tables_of_other_libraries_open_too(self):
+        self.define('''
+import narwhals as nw, narwhals.stable.v1 as nw1, polars as pl, pyarrow as pa
+data = {"n": range(150), "t": ["<b>"] * 149 + [None]}
+bare = {"pandas": pd.DataFrame(data), "polars": pl.DataFrame(data), "arrow": pa.table({k: list(v) for k, v in data.items()})}
+globals().update(bare)
+for name, frame in bare.items():
+    globals()["nw_" + name] = nw.from_native(frame)
+    globals()["nw_n_" + name] = nw.from_native(frame)["n"]
+nw1_pandas = nw1.from_native(pandas)
+del name, frame, bare, data
+''')
+        listed = {each["name"]: each for each in json.loads(rt.variables())}
+        self.assertEqual(len(listed), 10)
+        for name, variable in listed.items():
+            with self.subTest(name):
+                self.assertTrue(variable.get("table"))
+                table = self.table(name, start=100)
+                series = "_n_" in name
+                self.assertEqual((table["start"], table["count"], table["rows"]), (100, 50, 150))
+                self.assertEqual((table["type"], table["size"]), (variable["type"], variable["value"]))
+                self.assertEqual(table["width"], 1 if series else 2)
+                self.assertEqual(table["types"][0].lower(), "int64")
+                self.assertEqual(len(self.rows(table)), 51)
+                cells = re.findall(r"<td>(.*?)</td>", table["html"])
+                self.assertEqual(cells[0], "100")
+                if not series:
+                    self.assertIn("&lt;b&gt;", cells[1])
+
+    @unittest.skipUnless(HAS_OTHER_TABLES, "polars, narwhals and pyarrow are not installed")
+    def test_arrow_tables_open_when_pandas_was_there_first(self):
+        # pandas looks for pyarrow once, when it is imported.
+        code = """
+import sys
+sys.path.insert(0, sys.argv[1])
+sys.modules["pyarrow"] = None
+import pandas
+del sys.modules["pyarrow"]
+import pyarrow, qpyodide_runtime as rt
+rt.GLOBALS["t"] = pyarrow.table([[1, None], ["x", "y"]], names=["a", "a"])
+print(rt.table("t"))
+"""
+        result = subprocess.run(
+            [sys.executable, "-B", "-c", code, os.path.dirname(rt.__file__)], capture_output=True, text=True, check=True
+        )
+        table = json.loads(result.stdout)
+        self.assertEqual(self.rows(table), [["a", "a"], ["1", "x"], ["None", "y"]])
+
+    @unittest.skipUnless(HAS_OTHER_TABLES, "polars, narwhals and pyarrow are not installed")
+    def test_lazy_frames_have_no_rows_to_show_yet(self):
+        self.define("import narwhals as nw, polars as pl\nlazy = pl.LazyFrame({'a': [1]})\nwrapped = nw.from_native(lazy)")
+        self.assertEqual([(each["type"], each["value"], "table" in each) for each in json.loads(rt.variables())], [
+            ("LazyFrame", "not collected yet", False),
+        ] * 2)
+
+    def test_one_that_python_cannot_show(self):
+        self.define("class Odd:\n    def __repr__(self): raise ValueError('no')\ndf = pd.DataFrame({'a': [Odd()]})")
+        self.assertEqual(self.table("df"), {"error": "ValueError: no"})
 
 
 class EnvironmentTests(unittest.TestCase):

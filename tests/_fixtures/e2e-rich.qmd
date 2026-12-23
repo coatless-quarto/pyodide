@@ -49,3 +49,11 @@ pd.DataFrame({
   "flipper_length_mm": [181.0] * 5, "body_mass_g": [3750.0] * 5, "sex": ["female"] * 5, "year": [2007] * 5,
 })
 ```
+
+```{pyodide-python}
+birds = pd.DataFrame({"number": range(250)})
+```
+
+```{pyodide-python}
+birds = birds[birds["number"] > 247]
+```

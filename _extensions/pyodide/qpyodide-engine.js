@@ -65,7 +65,7 @@
       this.nextId = 1
       // How many times readers have run a cell since Python started.
       this.runCount = 0
-      this.listeners = { status: [], ready: [], fatal: [], restarting: [], ran: [], variables: [] }
+      this.listeners = { status: [], ready: [], fatal: [], restarting: [], ran: [], variables: [], table: [] }
     }
 
     on(event, handler) {
@@ -135,6 +135,11 @@
     /** Ask for a list of the variables. It arrives as a `variables` event, after what is running. */
     requestVariables() {
       if (this.state === 'ready') this.worker.postMessage({ type: 'variables' })
+    }
+
+    /** Ask for the part of a table that has the row `start`. It arrives as a `table` event. */
+    requestTable({ envir, name, start }) {
+      if (this.state === 'ready') this.worker.postMessage({ type: 'table', envir, name, start })
     }
 
     // ---------------------------------------------------------------------
@@ -232,6 +237,9 @@
           break
         case 'variables':
           this.emit('variables', message.variables)
+          break
+        case 'table':
+          this.emit('table', message)
           break
         default:
           this.route(message)

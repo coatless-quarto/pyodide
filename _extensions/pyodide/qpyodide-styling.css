@@ -347,6 +347,64 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-bottom: none;
 }
 
+/* One that was opened from the list of variables keeps its titles in view, which
+   needs borders of their own. */
+.qpyodide-table table {
+  width: 100%;
+  margin: 0;
+  color: inherit;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  border: none;
+  border-spacing: 0;
+  border-collapse: separate;
+}
+
+.qpyodide-table :is(th, td) {
+  padding: 0.25rem 0.6rem;
+  text-align: right;
+  white-space: nowrap;
+  border: none;
+  border-bottom: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-table tbody tr:last-child > * {
+  border-bottom: none;
+}
+
+.qpyodide-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.qpyodide-table thead th {
+  vertical-align: bottom;
+  background-color: var(--qpyodide-toolbar-bg);
+}
+
+.qpyodide-table thead small {
+  display: block;
+  color: var(--qpyodide-muted);
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+
+.qpyodide-table tbody th {
+  color: var(--qpyodide-muted);
+  font-weight: 400;
+}
+
+.qpyodide-table-labeled th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+.qpyodide-table-labeled tbody th {
+  background-color: var(--bs-body-bg, #ffffff);
+}
+
 .qpyodide-output {
   margin-top: 0.5rem;
 }
@@ -938,7 +996,7 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 .qpyodide-variables-list {
   min-height: 0;
-  overflow-y: auto;
+  overflow: auto;
 }
 
 .qpyodide-variables-list:focus-visible {
@@ -953,7 +1011,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   color: var(--qpyodide-muted);
 }
 
-.qpyodide-variables table {
+.qpyodide-variables-table {
   width: 100%;
   margin: 0;
   color: inherit;
@@ -962,7 +1020,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-collapse: collapse;
 }
 
-.qpyodide-variables :is(th, td) {
+.qpyodide-variables-table :is(th, td) {
   padding: 0.3rem 0.4rem;
   overflow: hidden;
   font-weight: 400;
@@ -973,39 +1031,110 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-bottom: 1px solid var(--qpyodide-border);
 }
 
-.qpyodide-variables :is(th, td):first-child {
+.qpyodide-variables-table :is(th, td):first-child {
   width: 32%;
   padding-left: 0.85rem;
 }
 
-.qpyodide-variables :is(th, td):nth-child(2) {
+.qpyodide-variables-table :is(th, td):nth-child(2) {
   width: 23%;
 }
 
-.qpyodide-variables tr:last-child > :is(td, th[scope="row"]) {
+.qpyodide-variables-table tr:last-child > :is(td, th[scope="row"]) {
   border-bottom: none;
 }
 
-.qpyodide-variables thead th,
-.qpyodide-variables td:nth-child(2) {
+.qpyodide-variables-table thead th,
+.qpyodide-variables-table td:nth-child(2) {
   color: var(--qpyodide-muted);
 }
 
-.qpyodide-variables :is(th[scope="row"], td:last-child) {
+.qpyodide-variables-table :is(th[scope="row"], td:last-child) {
   font-family: var(--bs-font-monospace, var(--r-code-font, monospace));
 }
 
-.qpyodide-variables th[scope="rowgroup"] {
+.qpyodide-variables-table th[scope="rowgroup"] {
   width: auto;
   padding-top: 0.5rem;
   font-weight: 600;
   background-color: var(--qpyodide-toolbar-bg);
 }
 
-.qpyodide-variables td.qpyodide-variables-none {
+.qpyodide-variables-table td.qpyodide-variables-none {
   color: var(--qpyodide-muted);
   font-family: inherit;
   white-space: normal;
+}
+
+/* Tables open in the same window. */
+.qpyodide-variables-link {
+  cursor: pointer;
+}
+
+.qpyodide-variables-link:hover {
+  background-color: var(--qpyodide-toolbar-bg);
+}
+
+.qpyodide-variables-link button {
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  color: var(--bs-link-color, var(--r-link-color, #0d6efd));
+  font: inherit;
+  text-overflow: ellipsis;
+  background: none;
+  border: none;
+}
+
+.qpyodide-variables-link:hover button {
+  text-decoration: underline;
+}
+
+.qpyodide-variables-link button:focus-visible {
+  outline: 2px solid var(--qpyodide-focus);
+  outline-offset: -2px;
+}
+
+/* As wide as the table needs, towards the middle of the page. */
+.qpyodide-variables-table-open {
+  align-self: flex-end;
+  width: fit-content;
+  min-width: 100%;
+  max-width: min(60rem, calc(100vw - 2rem));
+  max-height: min(32rem, 60vh);
+}
+
+.qpyodide-variables header h2 {
+  flex: 1;
+}
+
+.qpyodide-variables-table-open header {
+  gap: 0.35rem;
+  padding-left: 0.25rem;
+}
+
+.qpyodide-variables h2 small {
+  margin-left: 0.25rem;
+  color: var(--qpyodide-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.qpyodide-variables footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0.25rem 0.25rem 0.25rem 0.85rem;
+  color: var(--qpyodide-muted);
+  border-top: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-variables footer:empty {
+  display: none;
+}
+
+.qpyodide-table-position {
+  flex: 1;
 }
 
 /* What the last run created or changed. */
