@@ -116,7 +116,7 @@ pyodide:
   panel: corner
 ```
 
-With `margin` or `corner`, the table of contents also marks each section that has cells: a ring until they have run, then a green dot. It shows cells that are running, queued or failed too. Dashboards have no margin, so the panel always sits in the corner there. On slides, the slide menu has the same marks, status and controls unless you choose `none`.
+With `margin` or `corner`, the table of contents also marks each section that has cells: a ring until they have run, then a green dot. It shows cells that are running, queued or failed too. An [exercise](qpyodide-exercises.qmd#checking-answers) that can be checked gets its dot once the answer is correct, and an amber diamond while it is wrong. Dashboards have no margin, so the panel always sits in the corner there. On slides, the slide menu has the same marks, status and controls unless you choose `none`.
 
 ## `show-startup-message`
 
