@@ -501,6 +501,24 @@ describe('PyodideEngine', () => {
     expect(made).toEqual(['blob:1', 'blob:1', 'blob:2'])
   })
 
+  // Chrome refuses a module worker from a blob URL on a page opened from disk.
+  it('createBlobWorker carries the source in the URL on pages opened from disk', () => {
+    const made = []
+    const ctx2 = loadBrowserScripts(['qpyodide-engine.js'], {
+      url: 'file:///Users/reader/Downloads/page.html',
+      globals: {
+        Worker: class { constructor(url, options) { made.push([url, options]) } },
+      },
+    })
+    ctx2.qpyodide.createBlobWorker("postMessage('100% \u2713') // #1")
+    const [[url, options]] = made
+    expect(options).toEqual({ type: 'module', name: 'quarto-pyodide' })
+    const [type, source] = url.split(',')
+    expect(type).toBe('data:text/javascript;charset=utf-8')
+    expect(url).not.toContain('#')
+    expect(decodeURIComponent(source)).toBe("postMessage('100% \u2713') // #1")
+  })
+
   it('routes an input request to its run and posts the reply while it is active', () => {
     const engine = readyEngine()
     const asked = []
