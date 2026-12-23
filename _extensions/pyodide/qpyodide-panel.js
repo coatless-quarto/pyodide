@@ -239,7 +239,7 @@
         // A second click of a double click lands here before Stop takes over.
         runAll: () => { if (!this.cells.some((cell) => cell.pending)) this.runAll() },
         stopAll: () => this.stopAll(),
-        viewVariables: () => this.variables.toggle(),
+        viewVariables: () => this.variables.open(),
         viewHistory: () => qpyodide.history.openDialog(),
         restart: () => this.engine.restart(),
       }

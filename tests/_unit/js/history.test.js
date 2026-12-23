@@ -3,7 +3,7 @@ import { loadBrowserScripts } from '../../_harness/load-globals.js'
 
 const PAGE = '<div id="quarto-content"><main id="quarto-document-content"><p>doc</p></main></div>'
 
-const load = (bodyHtml = PAGE, globals = {}) => loadBrowserScripts(['qpyodide-history.js', 'qpyodide-cells.js'], { bodyHtml, globals })
+const load = (bodyHtml = PAGE, globals = {}) => loadBrowserScripts(['qpyodide-dialog.js', 'qpyodide-history.js', 'qpyodide-cells.js'], { bodyHtml, globals })
 
 describe('python history', () => {
   it('history formats entries', () => {

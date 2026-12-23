@@ -20,7 +20,7 @@ describe('the Python panel', () => {
   let engine
 
   const load = (bodyHtml = PAGE, globals = {}, options = {}) => {
-    ctx = loadBrowserScripts(['qpyodide-history.js', 'qpyodide-variables.js', 'qpyodide-panel.js'], { bodyHtml, globals })
+    ctx = loadBrowserScripts(['qpyodide-dialog.js', 'qpyodide-history.js', 'qpyodide-variables.js', 'qpyodide-panel.js'], { bodyHtml, globals })
     engine = { restarts: 0, restart() { this.restarts += 1 } }
     const panel = new ctx.qpyodide.PagePanel({ engine, delay: 0, ...options })
     panel.mount()
@@ -113,7 +113,7 @@ describe('the Python panel', () => {
   })
 
   it('sits in the corner of a dashboard, which has no margin', () => {
-    ctx = loadBrowserScripts(['qpyodide-history.js', 'qpyodide-variables.js', 'qpyodide-panel.js'], { bodyHtml: PAGE })
+    ctx = loadBrowserScripts(['qpyodide-dialog.js', 'qpyodide-history.js', 'qpyodide-variables.js', 'qpyodide-panel.js'], { bodyHtml: PAGE })
     ctx.document.body.className = 'quarto-dashboard'
     new ctx.qpyodide.PagePanel({ engine: {}, delay: 0 }).mount()
     expect($('#quarto-margin-sidebar')).toBe(null)

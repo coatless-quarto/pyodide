@@ -66,23 +66,30 @@ test.describe('rich output', () => {
     await expect(cellOutput(page, 5)).toContainText('after show')
   })
 
-  test('a data frame opens from the list of variables and follows the cells', { tag: '@firefox' }, async ({ page }) => {
+  test('a data frame opens from the list of variables', { tag: '@firefox' }, async ({ page }) => {
     await page.goto(fixture.url)
     await waitReady(page)
     for (const id of [6, 7]) await runCell(page, id)
     await page.getByRole('button', { name: 'View variables' }).click()
     await page.getByRole('button', { name: 'View birds' }).click()
-    const table = page.getByRole('region', { name: 'birds DataFrame, 250 rows × 1 column' })
+    const table = page.getByRole('dialog', { name: 'birds DataFrame, 250 rows × 1 column' })
     await expect(table.getByRole('row')).toHaveCount(101)
     await expect(table.getByRole('button', { name: 'Back to all variables' })).toBeFocused()
     await table.getByRole('button', { name: 'Next rows' }).click()
     await expect(table).toContainText('Rows 101 to 200 of 250')
     await expect(table.getByRole('row').nth(1)).toHaveText(/^\s*100\s*100\s*$/)
 
-    await runCell(page, 8)
-    const shorter = page.getByRole('region', { name: 'birds DataFrame, 2 rows × 1 column' })
+    // As "Run all cells" may still be doing.
+    await page.evaluate(() => { globalThis.qpyodide.page.cells.find((cell) => cell.id === 8).run() })
+    const shorter = page.getByRole('dialog', { name: 'birds DataFrame, 2 rows × 1 column' })
     await expect(shorter.getByRole('row')).toHaveText([/number\s*int64/, /248\s*248/, /249\s*249/])
-    await shorter.getByRole('button', { name: 'Back to all variables' }).click()
-    await expect(page.getByRole('region', { name: 'Python variables' }).getByRole('button', { name: 'View birds' })).toBeFocused()
+    const link = page.getByRole('dialog', { name: 'Python variables' }).getByRole('button', { name: 'View birds' })
+    await page.keyboard.press('Escape')
+    await expect(link).toBeFocused()
+    // Also after a click on a part that has no use for the focus.
+    await link.click()
+    await shorter.getByRole('heading').click()
+    await page.keyboard.press('Escape')
+    await expect(link).toBeVisible()
   })
 })

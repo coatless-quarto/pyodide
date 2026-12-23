@@ -205,6 +205,15 @@ test.describe('revealjs', () => {
     const slideFont = await page.locator('.reveal').evaluate((node) => getComputedStyle(node).fontFamily)
     await expect(dialog.locator('h2')).toHaveCSS('font-family', slideFont, { timeout: 5000 })
     await expect(dialog.locator('pre').first()).toHaveCSS('font-family', /mono/i, { timeout: 5000 })
+
+    // Its keys are not for the slides, wherever the reader has clicked.
+    await dialog.locator('h2').click()
+    const slide = () => page.evaluate(() => [globalThis.Reveal.getIndices().h, globalThis.Reveal.isOverview()])
+    const before = await slide()
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    expect(await slide()).toEqual(before)
   })
 })
 

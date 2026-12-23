@@ -88,6 +88,7 @@ describe('basic cell', () => {
       'qpyodide-editor.js',
       'qpyodide-theme.js',
       'qpyodide-status.js',
+      'qpyodide-dialog.js',
       'qpyodide-history.js',
       'qpyodide-cells.js',
       'qpyodide-startup.js',

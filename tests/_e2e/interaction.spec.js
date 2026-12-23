@@ -70,22 +70,33 @@ test.describe('plain page', () => {
     await expect(cellStatus(page, FLOOD)).toHaveText(/^Done/)
   })
 
-  test('the variables window follows the cells', { tag: '@firefox' }, async ({ page }) => {
+  test('the variables window lists what cells define, also while they run', { tag: '@firefox' }, async ({ page }) => {
     await page.goto(fixture.url)
     await waitReady(page)
-    await page.getByRole('button', { name: 'View variables' }).click()
-    const variables = page.getByRole('region', { name: 'Python variables' })
+    const link = page.getByRole('button', { name: 'View variables' })
+    const variables = page.getByRole('dialog', { name: 'Python variables' })
     const row = (name) => variables.getByRole('row').filter({ has: page.getByRole('rowheader', { name, exact: true }) })
+    await link.click()
     // From the setup cell.
     await expect(row('s')).toHaveText('sint1')
-    await runCell(page, SET_X)
+    await expect(variables.getByRole('button', { name: 'Close' })).toBeFocused()
+    // As "Run all cells" may still be doing.
+    await page.evaluate((id) => { globalThis.qpyodide.page.cells.find((cell) => cell.id === id).run() }, SET_X)
     await expect(row('x')).toHaveText('xint41')
     await expect(row('x')).toHaveClass('qpyodide-changed')
     await expect(row('s')).not.toHaveClass('qpyodide-changed')
+    await page.keyboard.press('Escape')
+    await expect(variables).toHaveCount(0)
+    await expect(link).toBeFocused()
 
-    // Stop restarts Python here.
     await page.locator(`#qpyodide-button-run-${LOOP}`).click()
+    await expect(cellActivity(page, LOOP)).toContainText('Running')
+    await link.click()
+    await expect(variables).toContainText('Waiting for the running cell.')
+    await variables.getByRole('button', { name: 'Close' }).click()
+    // Stop restarts Python here.
     await page.locator(`#qpyodide-button-stop-${LOOP}`).click()
+    await link.click()
     await expect(variables).toContainText('Python is starting.')
     await expect(row('s')).toHaveText('sint1')
     await expect(row('x')).toHaveCount(0)
@@ -496,11 +507,11 @@ test.describe('environments', () => {
   test('cells keep their variables to those that name the same one', { tag: '@firefox' }, async ({ page }) => {
     await page.goto(fixture.url)
     await waitReady(page)
-    await page.getByRole('button', { name: 'View variables' }).click()
     for (const id of [2, 3, 4, 5]) await runCell(page, id)
     await expect(cellOutput(page, 4)).toHaveText('11')
     await expect(cellOutput(page, 5)).toHaveText('(1, False)')
-    await expect(page.getByRole('region', { name: 'Python variables' }).locator('tbody tr')).toHaveText([
+    await page.getByRole('button', { name: 'View variables' }).click()
+    await expect(page.getByRole('dialog', { name: 'Python variables' }).locator('tbody tr')).toHaveText([
       'global', 'xint1', 'exercise-1', 'showfunction()', 'startint10', 'xint11',
     ])
   })

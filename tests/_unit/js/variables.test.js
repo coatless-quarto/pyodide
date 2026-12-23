@@ -9,7 +9,7 @@ describe('the Python variables window', () => {
   let view
 
   beforeEach(() => {
-    ctx = loadBrowserScripts(['qpyodide-variables.js'], { bodyHtml: '<a id="opener" href="#">View variables</a>' })
+    ctx = loadBrowserScripts(['qpyodide-dialog.js', 'qpyodide-variables.js'])
     const listeners = {}
     engine = {
       state: 'ready',
@@ -32,21 +32,21 @@ describe('the Python variables window', () => {
     expect($('#qpyodide-variables')).toBe(null)
     engine.emit('ran')
     expect(engine.requests).toBe(0)
-    view.toggle()
+    view.open()
     expect(engine.requests).toBe(1)
     engine.emit('ran')
     expect(engine.requests).toBe(2)
-    view.toggle()
+    view.close()
     expect($('#qpyodide-variables')).toBe(null)
     engine.emit('ran')
     expect(engine.requests).toBe(2)
-    view.toggle()
+    view.open()
     engine.emit('ran')
     expect(engine.requests, 'opened twice, asked once each').toBe(4)
   })
 
   it('shows name, type and value', () => {
-    view.toggle()
+    view.open()
     engine.emit('variables', [int('a', 1), { name: 'df', type: 'DataFrame', value: '344 rows × 8 columns' }])
     expect($('#qpyodide-variables h2').textContent).toBe('Python variables')
     expect(table()).toEqual([['a', 'int', '1'], ['df', 'DataFrame', '344 rows × 8 columns']])
@@ -54,7 +54,7 @@ describe('the Python variables window', () => {
   })
 
   it('marks what the last run changed', () => {
-    view.toggle()
+    view.open()
     const changed = () => rows().filter((row) => row.classList.contains('qpyodide-changed')).map((row) => row.firstChild.textContent)
     engine.emit('variables', [int('a', 1), int('b', 1)])
     expect(changed(), 'nothing is news when it opens').toEqual([])
@@ -64,7 +64,7 @@ describe('the Python variables window', () => {
 
   it('lists each environment under its name, once a page has any', () => {
     const headings = () => [...ctx.document.querySelectorAll('#qpyodide-variables th[scope="rowgroup"]')].map((title) => title.textContent)
-    view.toggle()
+    view.open()
     engine.emit('variables', [int('x', 1)])
     expect(headings()).toEqual([])
     engine.emit('variables', [int('x', 1), { ...int('x', 5), envir: 'exercise-1' }, { ...int('y', 6), envir: 'exercise-1' }])
@@ -99,8 +99,8 @@ describe('the Python variables window', () => {
     engine.emit('variables', [...others, { ...int('c', 4), envir: 'ex02' }])
     expect(table()).not.toContainEqual([EMPTY])
     expect(table()).toContainEqual(['c', 'int', '4'])
-    view.toggle()
-    view.toggle()
+    view.close()
+    view.open()
     engine.emit('variables', others)
     expect(table(), 'only when asked').not.toContainEqual(['ex02'])
     view.openAt('ex02')
@@ -110,7 +110,7 @@ describe('the Python variables window', () => {
 
   it('says why it is empty', () => {
     engine.state = 'starting'
-    view.toggle()
+    view.open()
     expect(note()).toBe('Python is starting.')
     engine.state = 'ready'
     engine.emit('ready')
@@ -125,20 +125,10 @@ describe('the Python variables window', () => {
     expect(note()).toBe('Python is starting.')
     engine.emit('fatal')
     expect(note()).toBe("Python couldn't start.")
-    view.toggle()
+    view.close()
     engine.state = 'failed'
-    view.toggle()
+    view.open()
     expect(note()).toBe("Python couldn't start.")
-  })
-
-  it('takes the focus and gives it back', () => {
-    $('#opener').focus()
-    view.toggle()
-    expect(ctx.document.activeElement.getAttribute('aria-label')).toBe('Close Python variables')
-    const escape = new ctx.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
-    ctx.document.activeElement.dispatchEvent(escape)
-    expect($('#qpyodide-variables')).toBe(null)
-    expect(ctx.document.activeElement.id).toBe('opener')
   })
 
   describe('opening a table', () => {
@@ -154,7 +144,7 @@ describe('the Python variables window', () => {
     const heading = () => $('#qpyodide-variables h2').textContent
     const button = (label) => $(`#qpyodide-variables button[aria-label="${label}"]`)
     const open = (table = part(0, 100)) => {
-      view.toggle()
+      view.open()
       engine.emit('variables', LIST)
       button('View df in ex01').focus()
       button('View df in ex01').click()
@@ -162,7 +152,7 @@ describe('the Python variables window', () => {
     }
 
     it('is offered for tables alone, on the whole row', () => {
-      view.toggle()
+      view.open()
       engine.emit('variables', LIST)
       expect([...ctx.document.querySelectorAll('tbody button')].map((each) => each.textContent)).toEqual(['df'])
       rows()[1].click()
@@ -184,6 +174,7 @@ describe('the Python variables window', () => {
       expect(table()).toHaveLength(4)
       expect(ctx.document.activeElement).toBe(button('View df in ex01'))
       expect(button('Back to all variables')).toBe(null)
+      expect($('#qpyodide-variables').getAttribute('aria-labelledby')).toBe($('#qpyodide-variables h2').id)
     })
 
     it('goes through a long one in parts', () => {
@@ -231,7 +222,7 @@ describe('the Python variables window', () => {
       expect(note()).toBe('Python is starting.')
       engine.emit('ran')
       expect(engine.tables).toHaveLength(1)
-      view.toggle()
+      view.close()
       open()
       view.openAt('ex01')
       expect(heading()).toBe('Python variables')
@@ -239,7 +230,7 @@ describe('the Python variables window', () => {
     })
 
     it('says when it has to wait, or cannot show it', () => {
-      view.toggle()
+      view.open()
       engine.emit('variables', LIST)
       engine.active = {}
       button('View df in ex01').click()
@@ -251,7 +242,7 @@ describe('the Python variables window', () => {
 
     it('starts at the top, and the list is where it was afterwards', () => {
       const list = () => $('.qpyodide-variables-list')
-      view.toggle()
+      view.open()
       engine.emit('variables', LIST)
       list().scrollTop = 80
       button('View df in ex01').click()
@@ -281,14 +272,5 @@ describe('the Python variables window', () => {
       escape()
       expect($('#qpyodide-variables')).toBe(null)
     })
-  })
-
-  it('shares its corner with the same window of quarto-webr', () => {
-    const dock = ctx.document.createElement('div')
-    dock.className = 'quarto-variables'
-    ctx.document.body.append(dock)
-    view.toggle()
-    expect(ctx.document.querySelectorAll('.quarto-variables')).toHaveLength(1)
-    expect(dock.querySelector('#qpyodide-variables')).not.toBe(null)
   })
 })

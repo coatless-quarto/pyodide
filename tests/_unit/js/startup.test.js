@@ -91,7 +91,7 @@ const FILES = [
   'qpyodide-theme.js',
   'qpyodide-editor.js',
   'qpyodide-status.js',
-  'qpyodide-history.js', 'qpyodide-variables.js',
+  'qpyodide-dialog.js', 'qpyodide-history.js', 'qpyodide-variables.js',
   'qpyodide-panel.js',
   'qpyodide-cells.js',
   'qpyodide-startup.js',
