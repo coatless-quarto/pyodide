@@ -452,14 +452,14 @@ body:is(.quarto-dark, .qpyodide-dark),
   width: 100%;
   margin: 0;
   color: inherit;
-  font-size: 0.8rem;
+  font-size: 0.915em;
   font-variant-numeric: tabular-nums;
   border: none;
   border-spacing: 0;
   border-collapse: separate;
 }
 
-.qpyodide-table :is(th, td) {
+.qpyodide-variables-list .qpyodide-table :is(th, td) {
   padding: 0.25rem 0.6rem;
   text-align: right;
   white-space: nowrap;
@@ -467,7 +467,20 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-bottom: 1px solid var(--qpyodide-border);
 }
 
-.qpyodide-table tbody tr:last-child > * {
+/* Takes up the room that a narrow table leaves, to keep its columns together. */
+.qpyodide-table tr::after {
+  display: table-cell;
+  width: 100%;
+  border-bottom: 1px solid var(--qpyodide-border);
+  content: "";
+}
+
+.qpyodide-table thead tr::after {
+  background-color: var(--qpyodide-toolbar-bg);
+}
+
+.qpyodide-variables-list .qpyodide-table tbody tr:last-child > *,
+.qpyodide-table tbody tr:last-child::after {
   border-bottom: none;
 }
 
@@ -485,7 +498,7 @@ body:is(.quarto-dark, .qpyodide-dark),
 .qpyodide-table thead small {
   display: block;
   color: var(--qpyodide-muted);
-  font-size: 0.7rem;
+  font-size: 0.875em;
   font-weight: 400;
 }
 
@@ -847,21 +860,41 @@ body:is(.quarto-dark, .qpyodide-dark),
   overflow: hidden;
 }
 
-/* The runs scroll between a fixed title and fixed buttons. */
+/* What it shows scrolls between a fixed title and fixed buttons. */
 .qpyodide-dialog[open] {
   display: flex;
   flex-direction: column;
+}
+
+.qpyodide-dialog:focus {
+  outline: none;
 }
 
 .qpyodide-dialog::backdrop {
   background-color: rgba(0, 0, 0, 0.45);
 }
 
-.qpyodide-dialog h2 {
-  margin: 0;
+.qpyodide-dialog > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
   padding: 1rem 1.25rem;
-  font-size: 1.2rem;
   border-bottom: 1px solid var(--qpyodide-border);
+}
+
+/* The button comes on top of the space that is there without one. */
+.qpyodide-dialog > header .qpyodide-button {
+  margin: -0.4rem 0 -0.4rem -0.6rem;
+}
+
+.qpyodide-dialog h2 {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+  border: none;
 }
 
 .qpyodide-dialog h2 small {
@@ -873,6 +906,8 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 .qpyodide-dialog-actions {
   display: flex;
+  flex: none;
+  align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
   padding: 0.75rem 1.25rem;
@@ -1011,11 +1046,11 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 /* On slides the windows sit outside `.reveal`, which is what sets the fonts
    and styles the buttons there. */
-.reveal-viewport :is(.qpyodide-dialog, .qpyodide-variables) {
+.reveal-viewport .qpyodide-dialog {
   font-family: var(--r-main-font, sans-serif);
 }
 
-.reveal-viewport :is(.qpyodide-dialog, .qpyodide-variables) h2 {
+.reveal-viewport .qpyodide-dialog h2 {
   font-family: var(--r-heading-font, inherit);
 }
 
@@ -1040,62 +1075,11 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 /* -------------------------------------------------------------- variables */
 
-/* A corner of the page that quarto-webr's window shares. */
-.quarto-variables {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  z-index: 999;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  width: min(27rem, calc(100vw - 2rem));
-}
-
-/* Above the button in that corner. */
-.qpyodide-float-always ~ .quarto-variables {
-  bottom: 4.75rem;
-}
-
-@media (max-width: 767.98px) {
-  .qpyodide-float ~ .quarto-variables {
-    bottom: 4.75rem;
-  }
-}
-
-.qpyodide-variables {
-  display: flex;
-  flex-direction: column;
-  max-height: min(20rem, 45vh);
-  color: var(--qpyodide-text);
-  font-size: 0.85rem;
-  background-color: var(--bs-body-bg, #ffffff);
-  border: 1px solid var(--qpyodide-border);
-  border-radius: 0.5rem;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2);
-  overflow: hidden;
-}
-
-.qpyodide-variables header {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.25rem 0.25rem 0.25rem 0.85rem;
-  background-color: var(--qpyodide-toolbar-bg);
-  border-bottom: 1px solid var(--qpyodide-border);
-}
-
-.qpyodide-variables h2 {
-  margin: 0;
-  padding: 0;
-  font-size: 0.95rem;
-  border: none;
-}
-
 .qpyodide-variables-list {
+  flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+  font-size: 0.875rem;
 }
 
 .qpyodide-variables-list:focus-visible {
@@ -1106,7 +1090,7 @@ body:is(.quarto-dark, .qpyodide-dark),
 .qpyodide-variables-list p {
   min-height: 1.5em;
   margin: 0;
-  padding: 0.6rem 0.85rem;
+  padding: 1rem 1.25rem;
   color: var(--qpyodide-muted);
 }
 
@@ -1119,7 +1103,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-collapse: collapse;
 }
 
-.qpyodide-variables-table :is(th, td) {
+.qpyodide-variables-list .qpyodide-variables-table :is(th, td) {
   padding: 0.3rem 0.4rem;
   overflow: hidden;
   font-weight: 400;
@@ -1132,7 +1116,6 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 .qpyodide-variables-table :is(th, td):first-child {
   width: 32%;
-  padding-left: 0.85rem;
 }
 
 .qpyodide-variables-table :is(th, td):nth-child(2) {
@@ -1165,6 +1148,15 @@ body:is(.quarto-dark, .qpyodide-dark),
   white-space: normal;
 }
 
+/* In line with the title above and the buttons below. */
+.qpyodide-variables-list :is(th, td):first-child {
+  padding-left: 1.25rem;
+}
+
+.qpyodide-variables-list :is(th, td):last-child {
+  padding-right: 1.25rem;
+}
+
 /* Tables open in the same window. */
 .qpyodide-variables-link {
   cursor: pointer;
@@ -1194,46 +1186,17 @@ body:is(.quarto-dark, .qpyodide-dark),
   outline-offset: -2px;
 }
 
-/* As wide as the table needs, towards the middle of the page. */
-.qpyodide-variables-table-open {
-  align-self: flex-end;
-  width: fit-content;
-  min-width: 100%;
-  max-width: min(60rem, calc(100vw - 2rem));
-  max-height: min(32rem, 60vh);
-}
-
-.qpyodide-variables header h2 {
-  flex: 1;
-}
-
-.qpyodide-variables-table-open header {
-  gap: 0.35rem;
-  padding-left: 0.25rem;
-}
-
-.qpyodide-variables h2 small {
-  margin-left: 0.25rem;
-  color: var(--qpyodide-muted);
-  font-size: 0.8rem;
-  font-weight: 400;
-}
-
-.qpyodide-variables footer {
+/* Next to the button that closes the window. */
+.qpyodide-table-pages {
   display: flex;
-  flex: none;
   align-items: center;
-  padding: 0.25rem 0.25rem 0.25rem 0.85rem;
+  margin-right: auto;
   color: var(--qpyodide-muted);
-  border-top: 1px solid var(--qpyodide-border);
-}
-
-.qpyodide-variables footer:empty {
-  display: none;
+  font-size: 0.875rem;
 }
 
 .qpyodide-table-position {
-  flex: 1;
+  margin-right: 0.25rem;
 }
 
 /* What the last run created or changed. */
@@ -1490,7 +1453,6 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 @media print {
   .qpyodide-float,
-  .quarto-variables,
   .qpyodide-panel,
   .qpyodide-activity,
   .qpyodide-editor-toolbar {
@@ -2951,6 +2913,81 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd \nimport nump
 
 </script>
 <script type="module">
+// quarto-pyodide dialogs: windows in the middle of the page, such as the
+// history, with a title above what they show and buttons below it.
+(function () {
+  const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
+
+  class Dialog {
+    constructor(id, title) {
+      this.onClose = null
+      // Returns true if there is something else to do before closing.
+      this.onEscape = null
+
+      this.element = document.createElement('dialog')
+      this.element.id = id
+      this.element.className = 'qpyodide-dialog'
+      // A click on an empty part keeps the focus, and so the keys, in here.
+      this.element.tabIndex = -1
+
+      this.heading = document.createElement('h2')
+      this.heading.id = `${id}-title`
+      this.heading.textContent = title
+      this.element.setAttribute('aria-labelledby', this.heading.id)
+      this.header = document.createElement('header')
+      this.header.append(this.heading)
+
+      this.closer = document.createElement('button')
+      this.closer.type = 'button'
+      this.closer.className = 'btn btn-secondary'
+      this.closer.textContent = 'Close'
+      // Otherwise the content, which comes first, opens with a focus ring.
+      this.closer.autofocus = true
+      this.closer.addEventListener('click', () => this.close())
+      this.actions = document.createElement('div')
+      this.actions.className = 'qpyodide-dialog-actions'
+      this.actions.append(this.closer)
+      this.element.append(this.header, this.actions)
+
+      this.element.addEventListener('keydown', (event) => {
+        // Slides would turn on the arrow keys, and keep Escape for themselves.
+        event.stopPropagation()
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        if (!this.onEscape?.()) this.close()
+      })
+      // Phones have a gesture that does the same.
+      this.element.addEventListener('cancel', (event) => {
+        if (this.onEscape?.()) event.preventDefault()
+      })
+      // The browser reports every end a moment later, its own ones too.
+      this.element.addEventListener('close', () => this.remove())
+    }
+
+    open() {
+      document.body.append(this.element)
+      if (typeof this.element.showModal === 'function') this.element.showModal()
+      else this.element.setAttribute('open', '')
+    }
+
+    close() {
+      if (typeof this.element.close === 'function') this.element.close()
+      else this.element.removeAttribute('open')
+      this.remove()
+    }
+
+    remove() {
+      if (this.element.open || !this.element.isConnected) return
+      this.element.remove()
+      this.onClose?.()
+    }
+  }
+
+  qpyodide.Dialog = Dialog
+})()
+
+</script>
+<script type="module">
 // quarto-pyodide history: a log of every run, viewable in a dialog and
 // downloadable as a .py file.
 (function () {
@@ -3075,7 +3112,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd \nimport nump
       const link = element('a', '', qpyodide.cellName(entry.label))
       link.href = `#${entry.target}`
       link.title = 'Go to this cell'
-      link.addEventListener('click', closeDialog)
+      link.addEventListener('click', () => dialog.close())
       name.append(link)
     } else {
       name.append(qpyodide.cellName(entry.label))
@@ -3088,21 +3125,15 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd \nimport nump
     return run
   }
 
-  const theDialog = () => document.getElementById('qpyodide-history-dialog')
-
-  function closeDialog() {
-    const dialog = theDialog()
-    if (typeof dialog.close === 'function') dialog.close()
-    else dialog.removeAttribute('open')
-  }
+  // The window, from the first time it opens.
+  let dialog = null
 
   // What the open dialog shows for each entry.
   const shown = new Map()
 
   /** Add an entry to the open dialog. */
   function show(entry) {
-    const heading = document.getElementById('qpyodide-history-dialog-title')
-    const list = theDialog().querySelector('.qpyodide-history-list')
+    const list = dialog.element.querySelector('.qpyodide-history-list')
     const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40
     const node = entryElement(entry)
     shown.set(entry, node)
@@ -3110,7 +3141,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd \nimport nump
     // Keep following the latest run, unless the reader has scrolled up.
     if (atEnd) list.scrollTop = list.scrollHeight
     const count = history.runs.length
-    heading.replaceChildren('Python history ', element('small', '', count === 1 ? '1 run' : `${count} runs`))
+    dialog.heading.replaceChildren('Python history ', element('small', '', count === 1 ? '1 run' : `${count} runs`))
   }
 
   function add(entry) {
@@ -3173,55 +3204,34 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd \nimport nump
     },
 
     openDialog() {
-      let dialog = theDialog()
       if (!dialog) {
-        dialog = element('dialog', 'qpyodide-dialog')
-        dialog.id = 'qpyodide-history-dialog'
-        dialog.setAttribute('aria-labelledby', 'qpyodide-history-dialog-title')
-        dialog.addEventListener('close', () => shown.clear())
-        document.body.appendChild(dialog)
+        dialog = new qpyodide.Dialog('qpyodide-history-dialog', 'Python history')
+        dialog.onClose = () => shown.clear()
       }
-      dialog.replaceChildren()
       shown.clear()
-
-      const heading = element('h2', '', 'Python history')
-      heading.id = 'qpyodide-history-dialog-title'
-
       const list = element('div', 'qpyodide-history-list')
-      dialog.append(heading, list)
+      dialog.element.replaceChildren(dialog.header, list, dialog.actions)
       if (history.runs.length) {
         // Lets keyboard users scroll it.
         list.tabIndex = 0
         list.setAttribute('role', 'region')
-        list.setAttribute('aria-labelledby', heading.id)
+        list.setAttribute('aria-labelledby', dialog.heading.id)
         for (const entry of history.entries) show(entry)
       } else {
         list.append(element('p', '', 'No code has been run yet.'))
       }
 
-      const actions = document.createElement('div')
-      actions.className = 'qpyodide-dialog-actions'
       const download = document.createElement('button')
       download.type = 'button'
       download.className = 'btn btn-primary'
       download.textContent = 'Download .py'
       download.disabled = !history.runs.length
       download.addEventListener('click', () => history.download())
-      const close = document.createElement('button')
-      close.type = 'button'
-      close.className = 'btn btn-secondary'
-      close.textContent = 'Close'
-      // Otherwise the list, which comes first, opens with a focus ring.
-      close.autofocus = true
-      close.addEventListener('click', closeDialog)
-      actions.append(download, close)
-      dialog.appendChild(actions)
-
-      if (typeof dialog.showModal === 'function') dialog.showModal()
-      else dialog.setAttribute('open', '')
+      dialog.actions.replaceChildren(download, dialog.closer)
+      dialog.open()
       // The latest run is what people usually come for.
       list.scrollTop = list.scrollHeight
-      return dialog
+      return dialog.element
     },
   }
 
@@ -3230,9 +3240,9 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd \nimport nump
 
 </script>
 <script type="module">
-// quarto-pyodide variables: a small window that lists what the reader's code
-// has defined, or the rows of one table. It stays open in a corner while cells
-// run and follows along.
+// quarto-pyodide variables: a window that lists what the reader's code has
+// defined, or the rows of one table. It follows along if cells are still
+// running.
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
@@ -3280,21 +3290,9 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd \nimport nump
     return table
   }
 
-  /** The corner for such windows, which quarto-webr's shares. */
-  function dock() {
-    let corner = document.querySelector('.quarto-variables')
-    if (!corner) {
-      corner = element('div', 'quarto-variables')
-      document.body.append(corner)
-    }
-    return corner
-  }
-
   class VariablesView {
     constructor(engine) {
       this.engine = engine
-      this.root = null
-      this.opener = null
       this.following = false
       // What the window shows, by name. Null until Python has answered.
       this.shown = null
@@ -3308,13 +3306,33 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd \nimport nump
       this.latest = []
       // The table that is open instead of the list: {envir, name, start}.
       this.table = null
+
+      this.dialog = new qpyodide.Dialog('qpyodide-variables', TITLE)
+      this.dialog.onClose = () => this.forget()
+      this.dialog.onEscape = () => {
+        if (!this.table) return false
+        this.backToList()
+        return true
+      }
+      this.back = iconButton('fa-chevron-left', 'Back to all variables', () => this.backToList())
+      this.list = element('div', 'qpyodide-variables-list')
+      // Lets keyboard users scroll it.
+      this.list.tabIndex = 0
+      // Which rows of a table these are, and buttons for the others.
+      this.pages = element('div', 'qpyodide-table-pages')
+      this.dialog.header.after(this.list)
+      this.dialog.actions.prepend(this.pages)
+    }
+
+    get isOpen() {
+      return this.dialog.element.isConnected
     }
 
     /** Open the window where it lists this environment. */
     openAt(envir) {
       this.asked = envir
       this.seek = true
-      if (!this.root) {
+      if (!this.isOpen) {
         this.open()
         return
       }
@@ -3322,65 +3340,39 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd \nimport nump
       this.refresh()
     }
 
-    toggle() {
-      if (this.root) this.close()
-      else this.open()
-    }
-
     open() {
+      if (this.isOpen) return
       this.follow()
-      this.opener = document.activeElement
-      this.root = element('section', 'qpyodide-variables')
-      this.root.id = 'qpyodide-variables'
-      this.heading = element('h2')
-      this.heading.id = 'qpyodide-variables-title'
-      this.root.setAttribute('aria-labelledby', this.heading.id)
-      this.back = iconButton('fa-chevron-left', 'Back to all variables', () => this.backToList())
-      this.closer = iconButton('fa-xmark', 'Close Python variables', () => this.close())
-      this.header = element('header')
-
-      this.list = element('div', 'qpyodide-variables-list')
-      // Lets keyboard users scroll it.
-      this.list.tabIndex = 0
-      this.footer = element('footer')
-      this.root.append(this.header, this.list, this.footer)
-      this.root.addEventListener('keydown', (event) => {
-        // The arrow keys scroll in here, and must not turn a slide as well.
-        event.stopPropagation()
-        if (event.key !== 'Escape') return
-        if (this.table) this.backToList()
-        else this.close()
-      })
       this.showTitle()
-      dock().append(this.root)
-      this.closer.focus({ preventScroll: true })
+      this.dialog.open()
       this.refresh()
     }
 
     close() {
-      const hadFocus = this.root.contains(document.activeElement)
-      this.root.remove()
-      this.root = null
+      this.dialog.close()
+    }
+
+    forget() {
       this.shown = null
       this.asked = null
       this.table = null
-      if (hadFocus) this.opener?.focus({ preventScroll: true })
     }
 
     /** Title the window after a table, or say that it lists the variables. */
     showTitle(name, detail) {
-      this.root.classList.toggle('qpyodide-variables-table-open', Boolean(name))
-      this.heading.replaceChildren(name ?? TITLE, ...(detail ? [' ', element('small', '', detail)] : []))
-      this.header.replaceChildren(...(name ? [this.back] : []), this.heading, this.closer)
-      this.footer.replaceChildren()
+      const { heading, header } = this.dialog
+      heading.replaceChildren(name ?? TITLE, ...(detail ? [' ', element('small', '', detail)] : []))
+      header.replaceChildren(...(name ? [this.back] : []), heading)
+      this.pages.replaceChildren()
     }
 
     /** Do `work`, which may replace the button that has the focus. */
-    keepFocus(work, otherwise = this.closer) {
-      const label = this.root.contains(document.activeElement) && document.activeElement.getAttribute('aria-label')
+    keepFocus(work, otherwise = this.dialog.closer) {
+      const root = this.dialog.element
+      const label = root.contains(document.activeElement) && document.activeElement.getAttribute('aria-label')
       work()
-      if (label === false || this.root.contains(document.activeElement)) return
-      const same = [...this.root.querySelectorAll('button:enabled')].find((button) => button.getAttribute('aria-label') === label)
+      if (label === false || root.contains(document.activeElement)) return
+      const same = [...root.querySelectorAll('button:enabled')].find((button) => button.getAttribute('aria-label') === label)
       const next = same ?? (typeof otherwise === 'function' ? otherwise() : otherwise)
       next.focus({ preventScroll: true })
     }
@@ -3388,7 +3380,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd \nimport nump
     follow() {
       if (this.following) return
       this.following = true
-      const whenOpen = (work) => (...args) => { if (this.root) work(...args) }
+      const whenOpen = (work) => (...args) => { if (this.isOpen) work(...args) }
       const refresh = whenOpen(() => this.refresh())
       for (const event of ['ran', 'ready']) this.engine.on(event, refresh)
       const lost = (reason) => whenOpen(() => {
@@ -3440,7 +3432,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd \nimport nump
         const seeking = this.seek
         this.show(this.latest)
         if (!seeking) this.list.scrollTop = this.scrolled
-      }, () => [...this.list.querySelectorAll('button')].find((button) => button.getAttribute('aria-label') === label) ?? this.closer)
+      }, () => [...this.list.querySelectorAll('button')].find((button) => button.getAttribute('aria-label') === label) ?? this.dialog.closer)
     }
 
     showTable(table) {
@@ -3468,14 +3460,14 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd \nimport nump
         if (width < columns) parts.push(`first ${count(width)} of ${count(columns)} columns`)
         if (!parts.length) return
         const text = parts.join(', ')
-        this.footer.append(element('span', 'qpyodide-table-position', text[0].toUpperCase() + text.slice(1)))
+        this.pages.append(element('span', 'qpyodide-table-position', text[0].toUpperCase() + text.slice(1)))
         if (many === rows) return
         const turn = (icon, label, to) => {
           const button = iconButton(icon, label, () => this.engine.requestTable({ envir, name, start: to }))
           button.disabled = to < 0 || to >= rows
           return button
         }
-        this.footer.append(
+        this.pages.append(
           turn('fa-chevron-left', 'Previous rows', start - 1),
           turn('fa-chevron-right', 'Next rows', start + many),
         )
@@ -3808,7 +3800,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd \nimport nump
         // A second click of a double click lands here before Stop takes over.
         runAll: () => { if (!this.cells.some((cell) => cell.pending)) this.runAll() },
         stopAll: () => this.stopAll(),
-        viewVariables: () => this.variables.toggle(),
+        viewVariables: () => this.variables.open(),
         viewHistory: () => qpyodide.history.openDialog(),
         restart: () => this.engine.restart(),
       }
