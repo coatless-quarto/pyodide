@@ -485,9 +485,9 @@ describe('worker source', () => {
     const kwargs = ctx.qpyodideWorker.runKwargs({
       label: 'cell-1', warning: true, figWidth: null, figHeight: 4, dpi: null, pixelRatio: 2,
     })
-    expect(Object.keys(kwargs)).toEqual(['label', 'warning', 'fig_width', 'fig_height', 'dpi', 'pixel_ratio', 'allow_input', 'envir', 'exercise', 'solution', 'checks', 'mistakes', 'setup', 'inherit'])
+    expect(Object.keys(kwargs)).toEqual(['label', 'warning', 'fig_width', 'fig_height', 'dpi', 'pixel_ratio', 'allow_input', 'envir', 'exercise', 'solution', 'checks', 'mistakes', 'setup', 'inherit', 'part'])
     expect(kwargs.envir).toBeUndefined()
-    expect([kwargs.exercise, kwargs.solution, kwargs.inherit]).toEqual([false, undefined, true])
+    expect([kwargs.exercise, kwargs.solution, kwargs.inherit, kwargs.part]).toEqual([false, undefined, true, false])
     expect(kwargs.fig_width).toBeUndefined()
     expect(kwargs.dpi).toBeUndefined()
     expect(kwargs.fig_height).toBe(4)

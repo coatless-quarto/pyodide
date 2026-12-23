@@ -1015,7 +1015,7 @@ class CheckTests(StandInPyodide, unittest.TestCase):
         rt.GLOBALS["__name__"] = "__main__"
         self.addCleanup(lambda: (
             rt.GLOBALS.clear(), rt.GLOBALS.update(before), rt.ENVIRONMENTS.clear(), exercises._REPLACED.clear(),
-            exercises._PREPARED.clear(),
+            exercises._PREPARED.clear(), exercises._BEGUN.clear(),
         ))
         self.events = []
         self.ran = []
@@ -1177,6 +1177,22 @@ class CheckTests(StandInPyodide, unittest.TestCase):
         """Run an exercise without a check. Return the text of what it shows, or its error."""
         error = self.run_code(code, exercise=True, **options)
         return error["message"] if error else [event["data"]["text/plain"] for event in self.events]
+
+    def test_a_part_of_the_code_goes_on_where_the_last_run_ended(self):
+        setup = self.setup("prices = [3]\ndef total():\n    return sum(prices)")
+        rt.GLOBALS["shared"] = [1]
+        for options in ({}, setup):
+            self.attempt("total = 0", **options)
+            self.assertEqual(self.attempt("shared.append(2)\nx = 1", part=True, **options), [])
+            self.assertEqual(self.attempt("x += 1\nx, shared", part=True, **options), ["(2, [1, 2])"])
+            self.assertEqual(self.attempt("x", **options), "name 'x' is not defined")
+        self.assertEqual(rt.GLOBALS["shared"], [1])
+
+    def test_a_part_of_the_code_starts_from_the_setup_once(self):
+        setup = self.setup("prices = [3]\ndef total():\n    return sum(prices)")
+        self.assertEqual(self.attempt("prices.append(5)\ntotal()", part=True, **setup), ["8"])
+        self.assertEqual(self.attempt("prices.append(5)\ntotal()", part=True, **setup), ["13"])
+        self.assertEqual(self.attempt("prices.append(5)\ntotal()", **setup), ["8"])
 
     def test_an_exercise_cannot_change_what_it_shares(self):
         rt.GLOBALS["prices"] = [3]

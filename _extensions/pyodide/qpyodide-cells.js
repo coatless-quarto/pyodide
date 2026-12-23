@@ -231,7 +231,7 @@
     }
 
     /** Ask the engine to run `code`; null if this cell already has a run waiting or going. */
-    execute(code, hooks, { front = false, onStart, check = false } = {}) {
+    execute(code, hooks, { front = false, onStart, check = false, part = false } = {}) {
       if (this.pending) return null
       const state = { done: false, handle: null }
       this.pending = state
@@ -289,6 +289,7 @@
         checks: check ? this.checks : null,
         mistakes: (check && this.mistakes?.map(({ code }) => code)) || null,
         setup: this.setup?.map(({ label, code }) => [label, code]) ?? null,
+        part,
         input: Boolean(hooks.onInput),
       }
       state.handle = this.engine.run(code, options, handlers, front ? { front: true } : {})
@@ -447,7 +448,7 @@
             this.showReset(code)
           },
           onRunAll: (code) => this.run(code),
-          onRunSelection: (code) => this.run(code),
+          onRunSelection: (code) => this.run(code, { part: true }),
         }))
         .then((editor) => {
           this.editor = editor
@@ -531,7 +532,8 @@
       this.ticker = null
     }
 
-    run(code = this.code, { front = false, onStart, onDone, startup = false, check = false } = {}) {
+    /** Run the reader's code. If it is only a `part` of what the cell has, an exercise doesn't start over. */
+    run(code = this.code, { front = false, onStart, onDone, startup = false, check = false, part = false } = {}) {
       let showActivity = null
       return this.execute(code, {
         onPending: () => {
@@ -601,7 +603,7 @@
           this.showResult(result)
           onDone?.(result)
         },
-      }, { front, onStart, check })
+      }, { front, onStart, check, part })
     }
 
     setVerdict(verdict) {

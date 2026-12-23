@@ -951,12 +951,14 @@ async def _run_cell(
     mistakes=None,
     setup=None,
     inherit=True,
+    part=False,
 ):
     """Run one cell. Return None on success, or the error as a JSON string.
 
     Unless it may `inherit`, an environment of its own can't read the shared one.
     An exercise starts from what the pieces of `setup` define: pairs of a label
-    and code. With the `solution` of an exercise, or the author's `checks` for it, also
+    and code. If its code is only a `part` of what the cell has, it goes on where the last
+    run ended. With the `solution` of an exercise, or the author's `checks` for it, also
     send the page a verdict on the reader's answer.
     """
     from pyodide.code import eval_code_async
@@ -996,9 +998,12 @@ async def _run_cell(
                 # Only pages with exercises have this file.
                 import _qpyodide_exercises as exercises
 
-                prepared = await exercises.prepare(label, setup, evaluate, inherit) if setup else None
+                go_on = part and exercises.has_begun(label, envir)
+                prepared = None
+                if setup and not go_on:
+                    prepared = await exercises.prepare(label, setup, evaluate, inherit)
                 attempt = exercises.Attempt(
-                    code, label, envir, solution, checks, mistakes, prepared
+                    code, label, envir, solution, checks, mistakes, prepared, go_on
                 )
             with attempt.listen() if attempt else contextlib.nullcontext():
                 result = await evaluate(code, space, label)
