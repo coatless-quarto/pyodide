@@ -130,6 +130,18 @@ total()
 ```
 
 ```{pyodide-python}
+#| label: ex06
+#| builds-on: ex05
+prices
+```
+
+```{pyodide-python}
+#| label: ex07
+#| builds-on: nowhere
+1
+```
+
+```{pyodide-python}
 #| label: plot
 #| exercise: false
 "no exercise"

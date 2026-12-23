@@ -147,26 +147,27 @@ describe('cell options', () => {
 
 describe('exercises', () => {
   let html
+  let log
   let $
 
   beforeAll(() => {
-    html = renderFixture('e2e-exercise')
+    ({ html, log } = renderFixtureWithLog('e2e-exercise'))
     $ = cheerio.load(html)
   })
 
   it('exercise: hints and solutions are no cells of their own', () => {
     expect(config(html).cells.map(({ id, options }) => [id, options.label, options.envir]))
-      .toEqual([[1, 'ex01', 'ex01'], [2, 'shared', 'global'], [3, 'other-hint', ''], [4, 'ex02', 'ex02'], [5, 'ex03', 'ex03'], [6, 'ex04', 'ex04'], [7, 'ex05', 'ex05'], [8, 'plot', ''], [9, 'plot-check', '']])
+      .toEqual([[1, 'ex01', 'ex01'], [2, 'shared', 'global'], [3, 'other-hint', ''], [4, 'ex02', 'ex02'], [5, 'ex03', 'ex03'], [6, 'ex04', 'ex04'], [7, 'ex05', 'ex05'], [8, 'ex06', 'ex06'], [9, 'ex07', 'ex07'], [10, 'plot', ''], [11, 'plot-check', '']])
   })
 
   it('exercise: help makes one of the cell it is named after, unless the cell says no', () => {
     expect(config(html).cells.map(({ options }) => [options.label, options.exercise]))
-      .toEqual([['ex01', 'true'], ['shared', 'true'], ['other-hint', 'false'], ['ex02', 'true'], ['ex03', 'true'], ['ex04', 'true'], ['ex05', 'true'], ['plot', 'false'], ['plot-check', 'false']])
+      .toEqual([['ex01', 'true'], ['shared', 'true'], ['other-hint', 'false'], ['ex02', 'true'], ['ex03', 'true'], ['ex04', 'true'], ['ex05', 'true'], ['ex06', 'true'], ['ex07', 'true'], ['plot', 'false'], ['plot-check', 'false']])
   })
 
   it('exercise: a check gets the code of the solution', () => {
     expect(config(html).cells.map(({ solution }) => solution)).toEqual([
-      'total = sum([1, 2, 3])\ntotal', undefined, undefined, 'def one():\n    return 1\n\none()', undefined, undefined, 'prices.append(6)\ntotal()', undefined, undefined,
+      'total = sum([1, 2, 3])\ntotal', undefined, undefined, 'def one():\n    return 1\n\none()', undefined, undefined, 'prices.append(6)\ntotal()', undefined, undefined, undefined, undefined,
     ])
   })
 
@@ -175,10 +176,16 @@ describe('exercises', () => {
     expect($('main').text()).not.toContain('assert')
   })
 
+  it('exercise: says so when there is nothing to build on', () => {
+    expect(log).toContain('The exercise `ex07` builds on `nowhere`, but no cell has that label.')
+  })
+
   it('exercise: what prepares one goes with the cell, not on the page', () => {
-    expect(config(html).cells.map(({ setup }) => setup).filter(Boolean)).toEqual([[
-      { label: 'ex05-setup', code: 'prices = [3]\nprint("hidden")\n\ndef total():\n    return sum(prices)' },
-    ]])
+    const setup = { label: 'ex05-setup', code: 'prices = [3]\nprint("hidden")\n\ndef total():\n    return sum(prices)' }
+    expect(config(html).cells.map((cell) => cell.setup).filter(Boolean)).toEqual([
+      [setup],
+      [setup, { label: 'ex05-solution', code: 'prices.append(6)\ntotal()' }],
+    ])
     expect($('main').text()).not.toContain('hidden')
   })
 

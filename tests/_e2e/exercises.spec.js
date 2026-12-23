@@ -156,6 +156,19 @@ test.describe('exercises with a setup', () => {
   })
 })
 
+test.describe('exercises that build on others', () => {
+  const fixture = useFixture('e2e-exercise')
+
+  test('start from the solution, whatever the reader has done there', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await write(page, 7, 'prices = []')
+    await runCell(page, 7)
+    await runCell(page, 8)
+    await expect(cellOutput(page, 8)).toHaveText('[3, 6]')
+  })
+})
+
 test.describe('exercises on slides', () => {
   const fixture = useFixture('e2e-exercise-revealjs')
 

@@ -35,6 +35,7 @@ quarto-pyodide supports the options in the tables below. Other Quarto cell optio
 | `save-edits` | `true` | Save a reader's edits in their browser and bring them back after a refresh. |
 | `envir` | `global` | The environment the cell keeps its variables in. Cells with the same name share one, and can read the variables of `global`. |
 | `exercise` | none | Whether the cell is an [exercise](qpyodide-exercises.qmd). Without it, a cell is one if a hint, a solution, a check or a mistake is named after it. |
+| `builds-on` | none | The label of the exercise or cell that an [exercise starts from](qpyodide-exercises.qmd#building-on-another-exercise). |
 | `check` | `true` | Let readers [check their answer](qpyodide-exercises.qmd#checking-answers) to an exercise against its solution or [your own check](qpyodide-exercises.qmd#your-own-checks). |
 | `message` | none | For a cell with a [common mistake](qpyodide-exercises.qmd#common-mistakes) in an exercise: what to tell readers who make it. |
 | `label` | `unnamed-chunk-N` | The cell's name in tracebacks and in the Python history. |
