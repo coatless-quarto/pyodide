@@ -166,6 +166,7 @@ function M.buildDefaultCellOptions(isRevealJS)
     ["envir"] = "",
     ["exercise"] = "",
     ["check"] = "true",
+    ["builds-on"] = "",
     ["classes"] = "",
     ["results"] = "markup",
     ["output"] = "true",
@@ -279,7 +280,7 @@ local function mayBeExercise(options)
   return options["context"] == "interactive" and options["exercise"] ~= "false"
 end
 
---- The labels of the page's exercises: cells that say so, and cells that a
+--- The labels of the page's exercises: cells that say so or build on others, and cells that a
 --- hint, a solution, a check or a mistake is named after. Names such as
 --- `plot-setup` are too common to tell.
 ---@param cells QpyodideCellOptions[] The options of every cell
@@ -290,7 +291,9 @@ function M.findExercises(cells, ids)
   for _, options in ipairs(cells) do
     if mayBeExercise(options) then
       candidates[options["label"]] = true
-      if options["exercise"] == "true" then exercises[options["label"]] = true end
+      if options["exercise"] == "true" or not M.isVariableEmpty(options["builds-on"]) then
+        exercises[options["label"]] = true
+      end
     end
   end
   local names = { table.unpack(ids) }
@@ -309,6 +312,48 @@ end
 function M.isExercise(options, exercises)
   if not mayBeExercise(options) then return false end
   return options["exercise"] == "true" or (options["label"] ~= "" and exercises[options["label"]] == true)
+end
+
+--- What `startOf` needs to know about a cell
+---@class QpyodideStartingPoint
+---@field code string
+---@field exercise boolean?
+---@field setup string? Code that prepares the exercise
+---@field solution string?
+---@field buildsOn string? The label of the cell it starts from
+
+--- The code that an exercise starts from, in order: that of the cell it builds
+--- on, which may build on others itself, then its own setup.
+---@param label string
+---@param cells table<string, QpyodideStartingPoint> Every cell, by its label
+---@return { label: string, code: string }[] pieces
+---@return string? problem What to tell the author
+function M.startOf(label, cells)
+  local pieces, seen, problem = {}, {}, nil
+  local function add(name)
+    local cell = cells[name]
+    local base = cell.buildsOn
+    seen[name] = true
+    if M.isVariableEmpty(base) then
+      base = nil
+    elseif not cells[base] then
+      problem = "The exercise `" .. name .. "` builds on `" .. base .. "`, but no cell has that label."
+    elseif seen[base] then
+      problem = "The exercise `" .. name .. "` builds on `" .. base .. "`, which builds on `" .. name .. "` itself."
+    else
+      add(base)
+      if not cells[base].exercise then
+        pieces[#pieces + 1] = { label = base, code = cells[base].code }
+      elseif cells[base].solution then
+        pieces[#pieces + 1] = { label = base .. "-solution", code = cells[base].solution }
+      else
+        problem = "The exercise `" .. name .. "` builds on `" .. base .. "`, which has no solution with code."
+      end
+    end
+    if cell.setup then pieces[#pieces + 1] = { label = name .. "-setup", code = cell.setup } end
+  end
+  add(label)
+  return pieces, problem
 end
 
 --- Check whether the output format can host Pyodide cells: HTML that runs

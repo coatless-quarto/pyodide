@@ -297,6 +297,33 @@ The setup runs out of sight when readers first run the exercise. Every run, the 
 
 For random numbers, put a generator with a seed in the setup, such as `rng = numpy.random.default_rng(1)`. The reader's code and the solution then draw the same ones.
 
+## Building on another exercise
+
+An exercise can go on where another one ends. Name that one in the option `builds-on`. This exercise starts with the new price of the soup, whether or not the reader got that far above.
+
+Which item costs the most?
+
+```{pyodide-python}
+#| label: ex05
+#| builds-on: ex04
+prices
+```
+
+```{pyodide-python}
+#| label: ex05-solution
+max(prices, key=prices.get)
+```
+
+````markdown
+```{{pyodide-python}}
+#| label: ex05
+#| builds-on: ex04
+prices
+```
+````
+
+It starts from the setup and the **solution** of the other exercise, not from what the reader wrote there, so a wrong answer doesn't spoil the next exercise. That one can build on others in turn. An exercise can also build on an ordinary cell, and then readers don't have to run that cell first.
+
 ::: {.callout-note}
 Hints, solutions, mistakes and checks are part of the page, so a curious reader can find them in its source. In formats without interactive cells, such as PDF, they show as ordinary code and text.
 :::
