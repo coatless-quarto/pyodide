@@ -300,6 +300,9 @@ describe('cells', () => {
     engine.calls[1].handlers.onStart()
     engine.calls[1].handlers.onVerdict({ correct: true, message: '' })
     expect(verdicts, 'the last one goes as a run starts').toEqual([null, { correct: true, message: '' }])
+    expect(cell.verdict).toEqual({ correct: true, message: '' })
+    engine.calls[1].handlers.onStart()
+    expect(cell.verdict).toBe(null)
   })
 
   const activity = (cell) => $(cell, '.qpyodide-activity-message').textContent.trim()

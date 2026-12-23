@@ -205,6 +205,8 @@
       this.checks = checks
       // Wrong answers that have a message of their own.
       this.mistakes = mistakes
+      // What the last run found out about the answer, if it was a check.
+      this.verdict = null
       this.options = options
       this.engine = engine
       this.pending = null
@@ -531,7 +533,7 @@
         },
         onStart: () => {
           this.stopping = false
-          this.showVerdict?.(null)
+          this.setVerdict(null)
           this.showNumber(++this.engine.runCount)
           this.ranMs = 0
           this.showRunning()
@@ -552,7 +554,7 @@
           this.setActivity('Stopping,', 'or press Stop again to restart Python')
           this.stopButton.title = this.stopTitle
         },
-        onVerdict: (verdict) => this.showVerdict?.(verdict),
+        onVerdict: (verdict) => this.setVerdict(verdict),
         onInput: (prompt, reply) => {
           this.pauseClock()
           this.setActivity('Waiting for your answer')
@@ -581,6 +583,11 @@
           onDone?.(result)
         },
       }, { front, onStart, check })
+    }
+
+    setVerdict(verdict) {
+      this.verdict = verdict
+      this.showVerdict?.(verdict)
     }
 
     showResult(result) {

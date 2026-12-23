@@ -162,6 +162,8 @@ Numbers may differ by rounding errors, and tables and arrays are compared value 
 
 A few answers can't be compared, such as plots, or functions that are never called. The page then asks readers to compare with the solution themselves. To check a function, call it on the last line of the solution, as the second exercise above does, or [write a check](#your-own-checks). If the answer is random, set a seed in the exercise and in the solution.
 
+The table of contents keeps score. An exercise gets a green dot when its answer is correct and an amber diamond when it is wrong.
+
 To leave the button out, give the exercise the option `check: false`.
 
 ## Common mistakes

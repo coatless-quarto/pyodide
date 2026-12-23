@@ -18,6 +18,22 @@
     running: 'Running',
     queued: 'Queued',
     error: 'Error',
+    wrong: 'Not correct yet',
+  }
+
+  /** What a cell adds to the mark of its section. */
+  function markOf(cell) {
+    if (cell.phase === 'installing') return 'running'
+    if (cell.phase !== 'done' || !cell.checkButton) return cell.phase
+    // That the code of an exercise ran says nothing about the answer.
+    if (!cell.verdict) return 'unchecked'
+    return cell.verdict.correct === false ? 'wrong' : 'done'
+  }
+
+  /** Why a section's mark is still a ring. */
+  function whyUnfinished(marks) {
+    if (marks.every((mark) => mark === 'idle')) return 'Not run yet'
+    return marks.every((mark) => mark === 'unchecked' || mark === 'done') ? 'Not checked yet' : 'Not finished'
   }
 
   const nameOf = (cell) => qpyodide.cellName(cell.label)
@@ -443,7 +459,7 @@
       const phases = new Map()
       for (const cell of this.cells) {
         const entry = this.entryFor(cell)
-        if (entry) phases.set(entry, [...(phases.get(entry) || []), cell.phase === 'installing' ? 'running' : cell.phase])
+        if (entry) phases.set(entry, [...(phases.get(entry) || []), markOf(cell)])
       }
       for (const [entry, mark] of this.marks) {
         if (phases.has(entry)) continue
@@ -454,7 +470,7 @@
         const active = Object.keys(MARKS).find((name) => list.includes(name))
         const finished = list.every((each) => each === 'done')
         const phase = active ?? (finished ? 'done' : 'idle')
-        const title = MARKS[active] ?? (finished ? 'Done' : list.every((each) => each === 'idle') ? 'Not run yet' : 'Not finished')
+        const title = MARKS[active] ?? (finished ? 'Done' : whyUnfinished(list))
         let mark = this.marks.get(entry)
         if (!mark) {
           mark = element('span', 'qpyodide-toc-mark')

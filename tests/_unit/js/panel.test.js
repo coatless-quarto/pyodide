@@ -356,6 +356,25 @@ describe('the Python panel', () => {
     expect(mark()).toEqual(['idle', 'Not finished'])
   })
 
+  it('an exercise with a Check button is done once its answer is right', () => {
+    const panel = load(TOC_PAGE)
+    const [a, b] = cells(panel, makeCell(1, { into: '#one' }), makeCell(2, { into: '#one' }))
+    a.checkButton = ctx.document.createElement('button')
+    const after = (cell, verdict) => {
+      cell.verdict = verdict
+      cell.run()
+      cell.end('done')
+      const { dataset, title } = $('#TOC .qpyodide-toc-mark')
+      return [dataset.phase, title]
+    }
+    expect(after(a, null)).toEqual(['idle', 'Not finished'])
+    expect(after(b, null)).toEqual(['idle', 'Not checked yet'])
+    expect(after(a, { correct: false })).toEqual(['wrong', 'Not correct yet'])
+    expect(after(a, null), 'running it says nothing about the answer').toEqual(['idle', 'Not checked yet'])
+    expect(after(a, { correct: true })).toEqual(['done', 'Done'])
+    expect(after(a, { correct: null }), 'nobody can tell').toEqual(['done', 'Done'])
+  })
+
   it('sections without cells have no mark', () => {
     const panel = load(TOC_PAGE)
     cells(panel, makeCell(1, { into: '#one' }))
