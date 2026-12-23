@@ -31,7 +31,7 @@
       exercisesSource: source('qpyodide-python-exercises'),
     })
 
-    const panel = new qpyodide.PagePanel({ engine, placement: config.panel })
+    const panel = new qpyodide.PagePanel({ engine, placement: config.panel, onTools: status.offerTools })
     panel.mount()
     qpyodide.loadStylesheet(FONT_AWESOME.href, FONT_AWESOME.properties).catch((error) => console.warn(`quarto-pyodide: ${error.message}`))
 

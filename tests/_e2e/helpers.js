@@ -27,9 +27,9 @@ export async function serveFixture(name, { isolated = false } = {}) {
   }
 }
 
-/** What the page says about Python: in the panel, or the title line where there is no panel. */
+/** What the page says about Python: in the panel, or the menu on slides. */
 export const statusText = (page) =>
-  page.locator('#qpyodide-page-status .qpyodide-page-headline, .reveal #qpyodide-status-message-text').first()
+  page.locator('#qpyodide-page-status .qpyodide-page-headline, .qpyodide-menu-status .qpyodide-page-detail').first()
 
 export const cellStatus = (page, id) => page.locator(`#qpyodide-cell-status-${id}`)
 

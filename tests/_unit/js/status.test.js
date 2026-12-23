@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { loadBrowserScripts } from '../../_harness/load-globals.js'
 
 const load = (bodyHtml = '<header id="title-block-header"><h1>T</h1></header>') =>
@@ -16,12 +16,6 @@ describe('status header', () => {
     const text = ctx.document.getElementById('qpyodide-status-message-text')
     expect(text.tagName).toBe('P')
     expect(text.getAttribute('aria-live')).toBe('polite')
-  })
-
-  it('mounts into #title-slide on revealjs', () => {
-    const ctx = load('<section id="title-slide"></section>')
-    ctx.qpyodide.status.mount(SHOW)
-    expect(ctx.document.querySelector('#title-slide #qpyodide-status-message-area')).not.toBe(null)
   })
 
   it('creates a header when there is no title block', () => {
@@ -112,5 +106,158 @@ describe('status header', () => {
     const ctx = load()
     ctx.qpyodide.status.mount(SHOW)
     expect(ctx.document.getElementById('qpyodide-coop-coep-header')).toBe(null)
+  })
+})
+
+describe('status message on slides', () => {
+  const DECK = '<div class="reveal"><div class="slides"><section id="title-slide"></section></div></div>'
+  let ctx
+  let status
+
+  const load = () => {
+    ctx = loadBrowserScripts(['qpyodide-status.js'], {
+      bodyHtml: DECK,
+      globals: { setTimeout: (...args) => setTimeout(...args), clearTimeout: (id) => clearTimeout(id) },
+    })
+    status = ctx.qpyodide.status
+  }
+  const toast = () => ctx.document.querySelector('.reveal > .qpyodide-toast')
+  const text = () => toast().querySelector('#qpyodide-status-message-text')
+  const closer = () => toast().querySelector('[aria-label="Close"]')
+  const hint = () => toast().querySelector('.qpyodide-toast-hint')
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    load()
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('sits outside the slides, so it shows on all of them', () => {
+    status.mount(SHOW)
+    status.progress('Downloading Python…')
+    expect(toast().hidden).toBe(false)
+    expect(text().dataset.phase).toBe('starting')
+    expect(text().textContent.trim()).toBe('Downloading Python…')
+    expect(ctx.document.querySelector('#title-slide').childElementCount).toBe(0)
+  })
+
+  it('goes away by itself once Python is ready, and not before', () => {
+    status.mount(SHOW)
+    status.progress('Downloading Python…')
+    vi.advanceTimersByTime(60000)
+    expect(toast().hidden).toBe(false)
+    status.ready('3.14.2')
+    expect(text().textContent.trim()).toBe('Python is ready')
+    expect(toast().hidden).toBe(false)
+    vi.advanceTimersByTime(10000)
+    expect(toast().hidden).toBe(true)
+  })
+
+  it('waits for a reader who is pointing at it', () => {
+    status.mount(SHOW)
+    const matches = vi.spyOn(toast(), 'matches').mockReturnValue(true)
+    status.ready('3.14.2')
+    vi.advanceTimersByTime(60000)
+    expect(toast().hidden).toBe(false)
+    expect(matches).toHaveBeenCalledWith(':hover, :focus-within')
+    matches.mockReturnValue(false)
+    vi.advanceTimersByTime(10000)
+    expect(toast().hidden).toBe(true)
+  })
+
+  it('says where the tools are, and opens them', () => {
+    const open = vi.fn()
+    status.mount(SHOW)
+    status.progress('Downloading Python…')
+    expect(hint(), 'a deck may have no menu').toBe(null)
+    status.offerTools(open)
+    expect(hint().textContent).toBe('Find variables, history and restart in the menu under Tools.')
+    hint().querySelector('button').click()
+    expect(open).toHaveBeenCalledOnce()
+    expect(toast().hidden).toBe(true)
+  })
+
+  it('knows the tools when it hears of them first, and says so once', () => {
+    status.offerTools(() => {})
+    status.mount(SHOW)
+    status.ready('3.14.2')
+    expect(hint()).not.toBe(null)
+    vi.advanceTimersByTime(20000)
+    status.progress('Restarting Python…')
+    expect(toast().hidden).toBe(false)
+    expect(hint(), 'who restarts has found them').toBe(null)
+  })
+
+  it('leaves the hint out when there is a problem to read about', () => {
+    status.offerTools(() => {})
+    status.mount(SHOW)
+    status.fatal('boom')
+    expect(hint()).toBe(null)
+  })
+
+  it('comes back for a restart, even one that begins right after Python was ready', () => {
+    status.mount(SHOW)
+    status.ready('3.14.2')
+    vi.advanceTimersByTime(1000)
+    status.progress('Restarting Python…')
+    vi.advanceTimersByTime(60000)
+    expect(toast().hidden).toBe(false)
+    status.ready('3.14.2')
+    vi.advanceTimersByTime(10000)
+    status.progress('Restarting Python…')
+    expect(toast().hidden).toBe(false)
+  })
+
+  it('stays closed for the rest of that start', () => {
+    status.mount(SHOW)
+    status.progress('Downloading Python…')
+    closer().click()
+    expect(toast().hidden).toBe(true)
+    status.progress('Installing numpy…')
+    status.ready('3.14.2')
+    expect(toast().hidden).toBe(true)
+    status.progress('Restarting Python…')
+    expect(toast().hidden).toBe(false)
+  })
+
+  it('stays until closed when something went wrong, also after the reader closed it before', () => {
+    status.mount(SHOW)
+    status.progress('Downloading Python…')
+    closer().click()
+    status.ready('3.14.2', ['nope'])
+    vi.advanceTimersByTime(60000)
+    expect(toast().hidden).toBe(false)
+    expect(text().textContent.trim()).toBe('Python is ready')
+    expect(toast().textContent).toContain("Couldn't install: nope")
+    closer().click()
+    status.fatal('boom')
+    vi.advanceTimersByTime(60000)
+    expect(toast().hidden).toBe(false)
+    expect(text().textContent.trim()).toBe("Python couldn't start")
+    expect(toast().textContent).toContain('boom')
+  })
+
+  it('without a startup message, only says that Python could not start', () => {
+    status.mount({ ...SHOW, showStartupMessage: false })
+    status.progress('Downloading Python…')
+    expect(toast()).toBe(null)
+    status.fatal('boom')
+    expect(toast().hidden).toBe(false)
+  })
+
+  it('keeps the keys that press its button from turning the slide, and no others', () => {
+    status.mount(SHOW)
+    status.progress('Downloading Python…')
+    const heard = []
+    ctx.document.addEventListener('keydown', (event) => heard.push(event.key))
+    for (const key of [' ', 'Enter', 'ArrowRight']) {
+      closer().dispatchEvent(new ctx.KeyboardEvent('keydown', { key, bubbles: true }))
+    }
+    expect(heard).toEqual(['ArrowRight'])
+  })
+
+  it('says what Stop does if the author asks', () => {
+    status.mount({ ...SHOW, showHeaderMessage: true })
+    expect(toast().textContent).toContain('Not cross-origin isolated: Stop restarts Python')
   })
 })
