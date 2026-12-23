@@ -151,9 +151,17 @@ To leave the button out, give the exercise the option `check: false`.
 
 # Variables
 
-Each exercise has an [environment](qpyodide-cell-options.qmd#envir) of its own, named after its label. Two exercises can both use `total` without getting in each other's way, and both can read what ordinary cells define. To let an exercise share its variables with the rest of the page, give it `envir: global`.
+Each exercise has an [environment](qpyodide-cell-options.qmd#envir) of its own, named after its label. Two exercises can both use `total` without getting in each other's way, and both can read what ordinary cells define.
 
-A check starts over: what the reader's earlier tries have defined doesn't count, for them or for the solution. What other cells have defined does.
+Every run and every check starts over. What the reader's earlier tries have left is gone, and the exercise gets fresh copies of the variables it names. Code such as `prices.append(13)` therefore changes `prices` in the exercise alone, and gives the same result each time.
+
+| Option | Reads what ordinary cells define | Changes it |
+|---|---|---|
+| none | Yes | No |
+| `envir: shop` on several exercises | Yes | No, but these exercises share their own variables, so one can build on another. |
+| `envir: global` | Yes | Yes |
+
+To prepare variables for one exercise, use a cell with `context: setup` and the exercise's label as its `envir`. It runs when the page opens, and again if Python restarts.
 
 ::: {.callout-note}
 Hints and solutions are part of the page, so a curious reader can find them in its source. In formats without interactive cells, such as PDF, they show as ordinary code and text.

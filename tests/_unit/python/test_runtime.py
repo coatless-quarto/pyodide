@@ -872,7 +872,7 @@ class CheckTests(StandInPyodide, unittest.TestCase):
         for _ in range(2):
             self.assert_correct("prices.append(8)\nprices", "prices.append(8)\nprices")
             self.assert_correct("prices.append(8); prices", "prices += [8]\nprices")
-        self.assertEqual(len(rt.GLOBALS["prices"]), 6, "the solution changes a copy")
+        self.assertEqual(rt.GLOBALS["prices"], [3, 5], "both change copies")
 
     def test_what_earlier_tries_left_behind_does_not_count(self):
         self.run_code("start = 10", label="setup")
@@ -886,6 +886,55 @@ class CheckTests(StandInPyodide, unittest.TestCase):
             self.run_code("x = 1", exercise=True, envir=envir)
             self.run_code("x = 2", label="other", envir=envir)
             self.assert_correct("x", "2", envir=envir)
+
+    def attempt(self, code, **options):
+        """Run an exercise without a check. Return the text of what it shows, or its error."""
+        error = self.run_code(code, exercise=True, **options)
+        return error["message"] if error else [event["data"]["text/plain"] for event in self.events]
+
+    def test_an_exercise_cannot_change_what_it_shares(self):
+        rt.GLOBALS["prices"] = [3]
+        for _ in range(2):
+            self.assertEqual(self.attempt("prices.append(13)\nprices"), ["[3, 13]"])
+        self.assertEqual(rt.GLOBALS["prices"], [3])
+        rt.GLOBALS["prices"].append(5)
+        self.assertEqual(self.attempt("prices"), ["[3, 5]"])
+        self.assert_correct("prices.append(1)", "prices += [1]")
+        self.assert_correct("prices.append(1)", "prices += [1]")
+
+    def test_every_run_starts_over(self):
+        self.run_code("prices = [3]")
+        self.attempt("total = 1\nprices.append(13)")
+        self.assertIn("total", self.attempt("total"))
+        self.attempt("del prices")
+        self.assertEqual(self.attempt("prices"), ["[3]"])
+        self.attempt("prices.append(13)\noops")
+        self.assertEqual(self.attempt("prices"), ["[3]"])
+
+    def test_only_what_an_exercise_changed_is_its_own(self):
+        rt.GLOBALS.update(prices=[3], names=["a"])
+        self.attempt("total = sum(prices) + len(names)\nnames.clear()")
+        own = {name for name in rt.ENVIRONMENTS["ex01"] if not name.startswith("__")}
+        self.assertEqual(own, {"total", "names"})
+
+    def test_exercises_in_one_environment_build_on_each_other(self):
+        rt.GLOBALS["prices"] = [3]
+        self.attempt("prices.append(13)", label="first", envir="shop")
+        for _ in range(2):
+            self.assertEqual(self.attempt("prices.pop()\nprices", label="second", envir="shop"), ["[3]"])
+        self.assertEqual(rt.GLOBALS["prices"], [3])
+
+    def test_an_exercise_in_the_shared_environment_changes_it(self):
+        rt.GLOBALS["prices"] = [3]
+        self.attempt("prices.append(13)\ntotal = 1", envir="global")
+        self.assertEqual(self.attempt("total", envir="global"), ["1"])
+        self.assertEqual(rt.GLOBALS["prices"], [3, 13])
+        self.attempt("del total", envir="global")
+        self.assert_correct("1 + 1", "2", envir="global")
+
+    def test_what_cannot_be_copied_is_shared(self):
+        rt.GLOBALS.update(json=json, lines=iter("ab"), make=lambda: 1)
+        self.assertEqual(self.attempt("json.dumps(next(lines)), make()"), ["('\"a\"', 1)"])
 
     def test_the_solution_gets_the_same_answers(self):
         asked = []

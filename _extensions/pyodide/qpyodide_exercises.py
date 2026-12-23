@@ -1,4 +1,5 @@
-"""The Python side of exercises: comparing answers with their solution.
+"""The Python side of exercises: a fresh start for each run, and comparing
+answers with their solution.
 
 Only pages with exercises carry this file. The page's worker puts it next to
 the runtime as the module `_qpyodide_exercises`, and the runtime imports it when
@@ -41,8 +42,9 @@ class CannotCompare(Exception):
 def _remember(envir, label, before):
     """Note what a run of the exercise `label` changed in its namespace."""
     replaced = _REPLACED.setdefault((envir or "global", label), {})
-    for name, value in runtime.namespace(envir).items():
-        old = before.get(name, _MISSING)
+    space = runtime.namespace(envir)
+    for name in before.keys() | space.keys():
+        old, value = before.get(name, _MISSING), space.get(name, _MISSING)
         if value is old:
             continue
         if name in replaced and replaced[name][1] is old:
@@ -58,9 +60,36 @@ def _start_over(envir, label):
         if space.get(name, _MISSING) is not value:
             continue
         if old is _MISSING:
-            del space[name]
+            space.pop(name, None)
         else:
             space[name] = old
+
+
+def _copies(tree, space):
+    """Copies of the variables in `space` that the code names."""
+    copies, copied = {}, {}
+    for name in {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}:
+        try:
+            value = space[name]
+        except KeyError:
+            continue
+        try:
+            value = copy.deepcopy(value, copied)
+        except Exception:  # noqa: BLE001 - modules, for one, can't be copied
+            pass
+        copies[name] = value
+    return copies
+
+
+def _untouched(mine, original):
+    """Whether a copy is still like its original, as far as Python can tell."""
+    try:
+        if callable(getattr(mine, "equals", None)):
+            return bool(mine.equals(original))
+        same = mine == original
+        return bool(same.all() if hasattr(same, "all") else same)
+    except Exception:  # noqa: BLE001 - not every object can be compared
+        return False
 
 
 def _plain(obj):
@@ -236,8 +265,11 @@ class _Tee(io.StringIO):
 class Attempt:
     """One run of an exercise.
 
-    Create it before the reader's code runs. With a solution, it goes on to
-    compare what the two do.
+    Create it before the reader's code runs. The code starts from what other
+    cells have defined, without what earlier runs of the exercise left. It gets
+    copies, so it can't change them for the rest of the page, unless the
+    exercise shares the page's environment. With a solution, the attempt goes on
+    to compare what the two do.
     """
 
     def __init__(self, code, label, envir, solution=None):
@@ -247,13 +279,30 @@ class Attempt:
         self.solution = solution
         self.space = runtime.namespace(envir)
         self.printed = None
-        if solution is not None:
+        self.copies = {}
+        own = self.space is not runtime.GLOBALS
+        if own or solution is not None:
             _start_over(envir, label)
+        if solution is not None:
             self.prepare()
         self.before = dict(self.space)
+        if own:
+            self.copy(code)
+
+    def copy(self, code):
+        """Put copies of the variables that the code names in the place of the originals."""
+        try:
+            copies = _copies(ast.parse(code), self.space)
+        except SyntaxError:
+            return
+        for name, value in copies.items():
+            original = self.space[name]
+            if value is not original:
+                self.copies[name] = value, original
+                self.space[name] = value
 
     def prepare(self):
-        """Give the solution copies of the variables it names, as they are now."""
+        """Give the solution copies of its own."""
         self.printed = _Tee(sys.stdout)
         self.start = {"__name__": "__main__"}
         try:
@@ -261,24 +310,20 @@ class Attempt:
         except SyntaxError:
             self.tree = None
             return
-        copies = {}
-        for name in {node.id for node in ast.walk(self.tree) if isinstance(node, ast.Name)}:
-            try:
-                value = self.space[name]
-            except KeyError:
-                continue
-            try:
-                value = copy.deepcopy(value, copies)
-            except Exception:  # noqa: BLE001 - modules, for one, can't be copied
-                pass
-            self.start[name] = value
+        self.start.update(_copies(self.tree, self.space))
 
     def listen(self):
         """Keep what the reader's code prints, if there is a solution to compare it with."""
         return contextlib.redirect_stdout(self.printed) if self.printed else contextlib.nullcontext()
 
     def finish(self):
-        """Note what the code changed, for the next check to start over."""
+        """Drop the copies that the code only read, and note the rest for the next run to undo."""
+        for name, (mine, original) in self.copies.items():
+            if self.space.get(name) is mine and _untouched(mine, original):
+                if name in self.before:
+                    self.space[name] = original
+                else:
+                    del self.space[name]
         _remember(self.envir, self.label, self.before)
 
     async def solve(self, evaluate):

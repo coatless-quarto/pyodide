@@ -197,7 +197,7 @@ total
 The name shows above the code. Click it to see the variables of that environment. "View variables" in the Python panel lists them all, each environment under its name.
 
 ::: {.callout-note}
-An environment protects names, not the objects behind them. Code that changes a shared object in place, such as `prices.append(13)`, changes it for every cell. Make a copy first with `prices = prices.copy()`.
+An environment protects names, not the objects behind them. Code that changes a shared object in place, such as `prices.append(13)`, changes it for every cell. Make a copy first with `prices = prices.copy()`. [Exercises](qpyodide-exercises.qmd#variables) do that by themselves.
 :::
 
 ## `label`
