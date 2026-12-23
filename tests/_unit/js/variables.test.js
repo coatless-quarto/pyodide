@@ -60,6 +60,30 @@ describe('the Python variables window', () => {
     expect(changed()).toEqual(['a', 'c'])
   })
 
+  it('lists each environment under its name, once a page has any', () => {
+    const headings = () => [...ctx.document.querySelectorAll('#qpyodide-variables th[scope="rowgroup"]')].map((title) => title.textContent)
+    view.toggle()
+    engine.emit('variables', [int('x', 1)])
+    expect(headings()).toEqual([])
+    engine.emit('variables', [int('x', 1), { ...int('x', 5), envir: 'exercise-1' }, { ...int('y', 6), envir: 'exercise-1' }])
+    expect(table()).toEqual([['global'], ['x', 'int', '1'], ['exercise-1'], ['x', 'int', '5'], ['y', 'int', '6']])
+    expect(headings()).toEqual(['global', 'exercise-1'])
+    const changed = () => rows().map((row) => row.classList.contains('qpyodide-changed'))
+    engine.emit('variables', [int('x', 1), { ...int('x', 7), envir: 'exercise-1' }, { ...int('y', 6), envir: 'exercise-1' }])
+    expect(changed(), 'only the x of the exercise').toEqual([false, false, false, true, false])
+    engine.emit('variables', [{ ...int('x', 7), envir: 'exercise-1' }])
+    expect(headings(), 'says where they are').toEqual(['exercise-1'])
+  })
+
+  it('opens for a cell too, and stays open', () => {
+    view.openAt('exercise-1')
+    view.openAt('exercise-2')
+    expect(ctx.document.querySelectorAll('#qpyodide-variables')).toHaveLength(1)
+    engine.emit('variables', [])
+    engine.emit('variables', [{ ...int('y', 6), envir: 'exercise-2' }])
+    expect(table()).toEqual([['exercise-2'], ['y', 'int', '6']])
+  })
+
   it('says why it is empty', () => {
     engine.state = 'starting'
     view.toggle()

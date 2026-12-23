@@ -31,8 +31,31 @@ import traceback
 import types
 import warnings
 
-#: The namespace every cell on the page shares.
+#: The namespace cells share unless they name another.
 GLOBALS = {"__name__": "__main__"}
+
+
+class Environment(dict):
+    """A namespace of its own that can read the shared one.
+
+    Python asks `__missing__` for names it doesn't find, in functions too.
+    """
+
+    def __missing__(self, name):
+        return GLOBALS[name]
+
+
+#: The namespaces that cells asked for with the `envir` option, by name.
+ENVIRONMENTS = {}
+
+
+def namespace(envir=None):
+    """The namespace for a cell's `envir` option."""
+    if not envir or envir == "global":
+        return GLOBALS
+    if envir not in ENVIRONMENTS:
+        ENVIRONMENTS[envir] = Environment(__name__="__main__")
+    return ENVIRONMENTS[envir]
 
 #: Settings of the run in progress, read by the figure backend's show().
 _RUN = {"pixel_ratio": 1.0, "dpi": None}
@@ -640,15 +663,20 @@ def _describe(name, obj):
 
 
 def variables():
-    """What the cells have defined, by name, as a JSON string."""
+    """What the cells have defined, by name, as a JSON string.
+
+    The shared ones come first. The others say which environment they are in.
+    """
     listed = []
-    for name in sorted(GLOBALS, key=lambda key: (key.lower(), key)):
-        try:
-            described = _describe(name, GLOBALS[name])
-        except Exception:  # noqa: BLE001 - a repr may do anything
-            described = type(GLOBALS[name]).__name__, ""
-        if described:
-            listed.append({"name": name, "type": described[0], "value": described[1]})
+    for envir, values in [(None, GLOBALS), *ENVIRONMENTS.items()]:
+        for name in sorted(values, key=lambda key: (key.lower(), key)):
+            try:
+                described = _describe(name, values[name])
+            except Exception:  # noqa: BLE001 - a repr may do anything
+                described = type(values[name]).__name__, ""
+            if described:
+                entry = {"name": name, "type": described[0], "value": described[1]}
+                listed.append(entry if envir is None else {**entry, "envir": envir})
     return json.dumps(listed)
 
 
@@ -700,6 +728,7 @@ async def run(
     dpi=None,
     pixel_ratio=1.0,
     allow_input=False,
+    envir=None,
 ):
     """Run one cell. Return None on success, or the error as a JSON string."""
     from pyodide.code import eval_code_async
@@ -719,7 +748,7 @@ async def run(
                 warnings.simplefilter("ignore")
             result = await eval_code_async(
                 code,
-                GLOBALS,
+                namespace(envir),
                 filename=f"<{label}>",
                 return_mode="last_expr",
                 quiet_trailing_semicolon=True,

@@ -33,6 +33,7 @@ quarto-pyodide supports the options in the tables below. Other Quarto cell optio
 | `autorun` | `false` | Run an `interactive` cell when Python starts. Setup and output cells always run at startup. |
 | `read-only` | `false` | Stop readers from changing the code. They can still run and copy it. |
 | `save-edits` | `true` | Save a reader's edits in their browser and bring them back after a refresh. |
+| `envir` | `global` | The environment the cell keeps its variables in. Cells with the same name share one, and can read the variables of `global`. |
 | `label` | `unnamed-chunk-N` | The cell's name in tracebacks and in the Python history. |
 | `classes` | `""` | Space-separated classes added to the cell's container. |
 
@@ -156,6 +157,46 @@ To turn saving off for a cell:
 print("Back to the original after a refresh.")
 ```
 ````
+
+## `envir`
+
+All cells share their variables unless you say otherwise. Give cells an `envir` to keep what they define to themselves, for example so that two exercises can both use a variable called `total`. Cells that name the same environment share it.
+
+This cell has no `envir`, so every other cell can use `prices`.
+
+```{pyodide-python}
+prices = [3, 5, 8]
+total = sum(prices)
+total
+```
+
+This one can read `prices`, but its `total` is its own.
+
+````markdown
+```{{pyodide-python}}
+#| envir: discount
+total = sum(prices) * 0.9
+total
+```
+````
+
+```{pyodide-python}
+#| envir: discount
+total = sum(prices) * 0.9
+total
+```
+
+Back outside, `total` is what it was.
+
+```{pyodide-python}
+total
+```
+
+The name shows above the code. Click it to see the variables of that environment. "View variables" in the Python panel lists them all, each environment under its name.
+
+::: {.callout-note}
+An environment protects names, not the objects behind them. Code that changes a shared object in place, such as `prices.append(13)`, changes it for every cell. Make a copy first with `prices = prices.copy()`.
+:::
 
 ## `label`
 

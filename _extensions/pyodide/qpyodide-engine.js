@@ -290,7 +290,7 @@
       record.startedAt = this.now()
       record.since = record.startedAt
       record.handlers.onStart?.()
-      const { label = '', warning = true, figWidth = null, figHeight = null, dpi = null, input = false } = record.options
+      const { label = '', warning = true, figWidth = null, figHeight = null, dpi = null, input = false, envir = null } = record.options
       this.worker.postMessage({
         type: 'run',
         runId: record.id,
@@ -302,6 +302,7 @@
         dpi,
         pixelRatio: globalThis.devicePixelRatio || 1,
         input,
+        envir,
       })
     }
 

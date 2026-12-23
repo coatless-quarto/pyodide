@@ -432,3 +432,32 @@ test.describe('cross-origin isolated page', () => {
     await expect(cellOutput(page, X_PLUS_1)).toHaveText('42')
   })
 })
+
+test.describe('environments', () => {
+  const fixture = useFixture('e2e-environments')
+
+  test('cells keep their variables to those that name the same one', { tag: '@firefox' }, async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await page.getByRole('button', { name: 'View variables' }).click()
+    for (const id of [2, 3, 4, 5]) await runCell(page, id)
+    await expect(cellOutput(page, 4)).toHaveText('11')
+    await expect(cellOutput(page, 5)).toHaveText('(1, False)')
+    await expect(page.getByRole('region', { name: 'Python variables' }).locator('tbody tr')).toHaveText([
+      'global', 'xint1', 'exercise-1', 'showfunction()', 'startint10', 'xint11',
+    ])
+  })
+
+  test('a cell names its environment and shows what is in it', async ({ page }) => {
+    // Too low for the whole list.
+    await page.setViewportSize({ width: 1280, height: 280 })
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await expect(page.locator('.qpyodide-button-envir')).toHaveText(['exercise-1', 'exercise-1'])
+    await runCell(page, 2)
+    await runCell(page, 3)
+    await page.locator('#qpyodide-interactive-area-3').getByRole('button', { name: 'Environment exercise-1' }).click()
+    const list = page.locator('.qpyodide-variables-list')
+    await expect(list.getByRole('rowheader', { name: 'exercise-1' })).toBeInViewport({ ratio: 1 })
+  })
+})

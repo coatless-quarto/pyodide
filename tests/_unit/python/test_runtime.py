@@ -661,5 +661,53 @@ broken, lines, plain = Broken(), Lines(), Plain()
         self.assertNotIn("0x", listed["plain"][1])
 
 
+class EnvironmentTests(unittest.TestCase):
+    """Cells with an `envir` option."""
+
+    def setUp(self):
+        before = dict(rt.GLOBALS)
+        rt.GLOBALS.clear()
+        rt.GLOBALS["__name__"] = "__main__"
+        self.addCleanup(lambda: (rt.GLOBALS.clear(), rt.GLOBALS.update(before), rt.ENVIRONMENTS.clear()))
+
+    def run_in(self, envir, code):
+        exec(code, rt.namespace(envir))
+
+    def test_reads_the_shared_variables_but_keeps_its_own(self):
+        self.run_in(None, "x = 1\ndef double(n): return n * 2")
+        self.run_in("a", "x += 1\ny = double(x)\ndef own(): return x, y\nz = own()")
+        self.assertEqual(rt.namespace("a")["z"], (2, 4))
+        self.assertEqual(rt.GLOBALS["x"], 1)
+        self.assertNotIn("y", rt.GLOBALS)
+
+    def test_sees_shared_variables_that_come_later(self):
+        self.run_in("a", "def total(): return later")
+        self.run_in(None, "later = 3")
+        self.run_in("a", "t = total()")
+        self.assertEqual(rt.namespace("a")["t"], 3)
+
+    def test_cells_with_the_same_name_share_one(self):
+        self.run_in("a", "x = 1")
+        self.run_in("b", "x = 2")
+        self.run_in("a", "y = x")
+        self.assertEqual(rt.namespace("a")["y"], 1)
+
+    def test_a_name_nobody_defined_is_still_an_error(self):
+        with self.assertRaisesRegex(NameError, "name 'nope' is not defined"):
+            self.run_in("a", "nope")
+
+    def test_global_means_the_shared_one(self):
+        for name in (None, "", "global"):
+            self.assertIs(rt.namespace(name), rt.GLOBALS)
+
+    def test_variables_name_their_environment(self):
+        self.run_in("b", "x = 1\ndef f(): pass")
+        self.run_in("a", "x = 2")
+        self.run_in(None, "x = 3")
+        self.run_in("empty", "")
+        listed = [(v.get("envir"), v["name"], v["value"]) for v in json.loads(rt.variables())]
+        self.assertEqual(listed, [(None, "x", "3"), ("b", "f", "()"), ("b", "x", "1"), ("a", "x", "2")])
+
+
 if __name__ == "__main__":
     unittest.main()
