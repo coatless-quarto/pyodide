@@ -156,23 +156,30 @@ describe('exercises', () => {
 
   it('exercise: hints and solutions are no cells of their own', () => {
     expect(config(html).cells.map(({ id, options }) => [id, options.label, options.envir]))
-      .toEqual([[1, 'ex01', 'ex01'], [2, 'shared', 'global'], [3, 'other-hint', ''], [4, 'ex02', 'ex02'], [5, 'ex03', 'ex03'], [6, 'ex04', 'ex04'], [7, 'plot', ''], [8, 'plot-check', '']])
+      .toEqual([[1, 'ex01', 'ex01'], [2, 'shared', 'global'], [3, 'other-hint', ''], [4, 'ex02', 'ex02'], [5, 'ex03', 'ex03'], [6, 'ex04', 'ex04'], [7, 'ex05', 'ex05'], [8, 'plot', ''], [9, 'plot-check', '']])
   })
 
   it('exercise: help makes one of the cell it is named after, unless the cell says no', () => {
     expect(config(html).cells.map(({ options }) => [options.label, options.exercise]))
-      .toEqual([['ex01', 'true'], ['shared', 'true'], ['other-hint', 'false'], ['ex02', 'true'], ['ex03', 'true'], ['ex04', 'true'], ['plot', 'false'], ['plot-check', 'false']])
+      .toEqual([['ex01', 'true'], ['shared', 'true'], ['other-hint', 'false'], ['ex02', 'true'], ['ex03', 'true'], ['ex04', 'true'], ['ex05', 'true'], ['plot', 'false'], ['plot-check', 'false']])
   })
 
   it('exercise: a check gets the code of the solution', () => {
     expect(config(html).cells.map(({ solution }) => solution)).toEqual([
-      'total = sum([1, 2, 3])\ntotal', undefined, undefined, 'def one():\n    return 1\n\none()', undefined, undefined, undefined, undefined,
+      'total = sum([1, 2, 3])\ntotal', undefined, undefined, 'def one():\n    return 1\n\none()', undefined, undefined, 'prices.append(6)\ntotal()', undefined, undefined,
     ])
   })
 
   it("exercise: the author's own check goes with the cell, not on the page", () => {
     expect(config(html).cells.map(({ checks }) => checks).filter(Boolean)).toEqual(['assert double(2) == 4, "Try `double(2)`."'])
     expect($('main').text()).not.toContain('assert')
+  })
+
+  it('exercise: what prepares one goes with the cell, not on the page', () => {
+    expect(config(html).cells.map(({ setup }) => setup).filter(Boolean)).toEqual([[
+      { label: 'ex05-setup', code: 'prices = [3]\nprint("hidden")\n\ndef total():\n    return sum(prices)' },
+    ]])
+    expect($('main').text()).not.toContain('hidden')
   })
 
   it('exercise: common mistakes go with the cell, in order, with Markdown in their messages', () => {
@@ -205,6 +212,7 @@ describe('exercises', () => {
       ['ex02', 'solution', '', 'Solution', undefined],
       ['ex03', 'solution', '', 'Solution', undefined],
       ['ex04', 'solution', '', 'Solution', undefined],
+      ['ex05', 'solution', '', 'Solution', undefined],
     ])
     expect(sources.eq(0).find('code.sourceCode.python').text().trim()).toBe('total = sum(...)')
     expect(sources.eq(1).find('strong').text()).toBe('function')

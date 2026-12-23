@@ -1014,11 +1014,14 @@ class CheckTests(StandInPyodide, unittest.TestCase):
         rt.GLOBALS.clear()
         rt.GLOBALS["__name__"] = "__main__"
         self.addCleanup(lambda: (
-            rt.GLOBALS.clear(), rt.GLOBALS.update(before), rt.ENVIRONMENTS.clear(), exercises._REPLACED.clear()
+            rt.GLOBALS.clear(), rt.GLOBALS.update(before), rt.ENVIRONMENTS.clear(), exercises._REPLACED.clear(),
+            exercises._PREPARED.clear(),
         ))
         self.events = []
+        self.ran = []
 
         async def eval_code_async(source, globals, filename, **kwargs):
+            self.ran.append(filename)
             tree = ast.parse(source, filename)
             last = tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
             exec(compile(tree, filename, "exec"), globals)
@@ -1222,6 +1225,89 @@ class CheckTests(StandInPyodide, unittest.TestCase):
     def examine(self, code, checks, **options):
         """The verdict of the author's own check."""
         return self.check(code, None, checks=checks, **options)
+
+    def setup(self, code):
+        return {"setup": [["ex01-setup", code]]}
+
+    def test_every_run_starts_from_the_setup_which_stays_out_of_sight(self):
+        setup = self.setup("print('hidden')\nprices = [3]\nprices")
+        for _ in range(2):
+            self.assertEqual(self.attempt("prices.append(13)\nprices", **setup), ["[3, 13]"])
+            self.assertEqual(self.printed, "")
+        self.assertNotIn("prices", rt.GLOBALS)
+
+    def test_the_solution_the_mistakes_and_the_check_start_from_the_setup_too(self):
+        setup = self.setup("prices = [3, 5]")
+        self.assert_correct("prices.append(8)\nsum(prices)", "prices.append(8)\nsum(prices)", **setup)
+        self.check("len(prices)", "sum(prices)", mistakes=["len(prices)"], **setup)
+        self.assertEqual(self.mistake, 0)
+        self.assertEqual(self.examine("sum(prices)", "assert result == sum(prices)", **setup), (True, ""))
+
+    def test_a_setup_runs_once_as_long_as_it_would_do_the_same(self):
+        setup = self.setup("import json\nprices = [3]")
+        rt.GLOBALS["json"] = json
+        for _ in range(2):
+            self.attempt("prices", **setup)
+        self.assertEqual(self.ran.count("<ex01-setup>"), 1)
+        self.assertEqual(self.attempt("prices", **self.setup("prices = [5]")), ["[5]"], "another cell of that name")
+
+    def test_a_setup_keeps_up_with_the_variables_of_other_cells(self):
+        rt.GLOBALS["prices"] = [3]
+        setup = self.setup("prices.append(5)\ntop = max(prices)")
+        self.assertEqual(self.attempt("prices, top", **setup), ["([3, 5], 5)"])
+        rt.GLOBALS["prices"].append(8)
+        self.assertEqual(self.attempt("prices, top", **setup), ["([3, 8, 5], 8)"])
+        self.assertEqual(rt.GLOBALS["prices"], [3, 8])
+
+    def test_what_a_setup_only_reads_is_not_the_exercises_own(self):
+        rt.GLOBALS.update(prices=[3], json=json)
+        self.attempt("top", **self.setup("json.dumps(prices)\ntop = max(prices)"))
+        own = {name for name in rt.ENVIRONMENTS["ex01"] if not name.startswith("__")}
+        self.assertEqual(own, {"top"})
+
+    def test_what_cannot_be_copied_is_made_again(self):
+        setup = self.setup("lines = (line for line in 'ab')")
+        for _ in range(2):
+            self.assertEqual(self.attempt("next(lines)", **setup), ["'a'"])
+
+    def test_random_numbers_from_the_setup_are_the_same_for_all(self):
+        setup = self.setup("import random\nrng = random.Random(1)")
+        self.assert_correct("rng.random()", "rng.random()", **setup)
+
+    def test_functions_of_the_setup_use_the_variables_of_the_code_that_calls_them(self):
+        setup = self.setup("rate = 2\nprices = [3]\ndef tax(x: int = 5) -> int:\n    'Tax.'\n    return x * rate\n"
+                           "def add(x):\n    prices.append(x)\ndef twice(x):\n    return double(double(x))")
+        self.assertEqual(self.attempt("rate = 4\ntax(), tax.__doc__, tax.__annotations__['x']", **setup),
+                         ["(20, 'Tax.', <class 'int'>)"])
+        for _ in range(2):
+            self.assertEqual(self.attempt("add(1)\nprices", **setup), ["[3, 1]"])
+        self.assert_correct("tax()", "rate = 1\ntax() * 2", **setup)
+        double = "def double(x):\n    return x * {}\ntwice(1)"
+        self.assertEqual(self.check(double.format(3), double.format(2), **setup)[0], False)
+        self.assert_correct(double.format(2), double.format("2.0"), **setup)
+
+    def test_an_error_in_the_setup_says_that_the_readers_code_has_not_run(self):
+        setup = self.setup("total = sum(prices)")
+        error = self.run_code("total", exercise=True, **setup)
+        self.assertEqual(error["name"], "NameError")
+        self.assertNotIn("<ex01>", self.ran)
+        lines = error["traceback"].splitlines()
+        self.assertIn('File "<ex01-setup>", line 1', lines[1])
+        self.assertEqual(lines[-1], exercises.SETUP_NOTE)
+        rt.GLOBALS["prices"] = [3, 5]
+        self.assertEqual(self.attempt("total", **setup), ["8"])
+        self.assertIn("SyntaxError", self.run_code("1", exercise=True, **self.setup("a b"))["traceback"])
+
+    def test_a_setup_cannot_ask(self):
+        rt.GLOBALS["ask"] = rt._input
+        error = self.run_code("name", exercise=True, allow_input=True, **self.setup("name = ask('Name? ')"))
+        self.assertEqual(error["message"], rt.INPUT_CELL_MESSAGE)
+
+    def test_a_setup_in_the_shared_environment_changes_it(self):
+        setup = self.setup("prices = [3]")
+        for _ in range(2):
+            self.assertEqual(self.attempt("prices.append(13)\nprices", envir="global", **setup), ["[3, 13]"])
+        self.assertEqual(rt.GLOBALS["prices"], [3, 13])
 
     def test_one_row_is_a_row(self):
         table = types.SimpleNamespace(shape=(1, 2), columns=["a", "b"])

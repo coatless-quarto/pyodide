@@ -21,6 +21,10 @@ import warnings
 import _qpyodide as runtime
 
 UNCHECKED_MESSAGE = "This answer can't be checked automatically. Compare it with the solution."
+SETUP_NOTE = (
+    "Your code hasn't run yet: the setup of this exercise stopped with an error. "
+    "If it builds on cells above, run those first."
+)
 ALMOST = "Almost. Check the spaces and capital letters."
 NO_VALUE = (
     "The last line gives `None`. If it calls a function, make sure that the function returns something."
@@ -34,6 +38,9 @@ _MISSING = object()
 #: What the runs of each exercise have put into its namespace: for each name,
 #: what was there before and what the exercise left.
 _REPLACED = {}
+
+#: What the setup of each exercise has defined.
+_PREPARED = {}
 
 
 class CannotCompare(Exception):
@@ -66,10 +73,15 @@ def _start_over(envir, label):
             space[name] = old
 
 
-def _copies(tree, space):
-    """Copies of the variables in `space` that the code names."""
+def _names(tree):
+    """The variables that the code names."""
+    return {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+
+
+def _copies(names, space):
+    """Copies of the variables in `space` that have these names."""
     copies, copied = {}, {}
-    for name in {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}:
+    for name in names:
         try:
             value = space[name]
         except KeyError:
@@ -91,6 +103,124 @@ def _untouched(mine, original):
         return bool(same.all() if hasattr(same, "all") else same)
     except Exception:  # noqa: BLE001 - not every object can be compared
         return False
+
+
+async def _out_of_sight(label, code, space, evaluate, answers=None):
+    """Run code that belongs to the exercise. Return its last value and what it printed.
+
+    `input()` gives it the `answers` that the reader gave, if there are any to give.
+    """
+
+    def replay():
+        if not answers:
+            raise CannotCompare
+        return answers.pop(0)
+
+    emit, runtime._emit = runtime._emit, None
+    allow_input, runtime._allow_input = runtime._allow_input, False
+    runtime._replay = None if answers is None else replay
+    printed = io.StringIO()
+    runtime.register_source(code, label)
+    try:
+        with contextlib.redirect_stdout(printed), contextlib.redirect_stderr(io.StringIO()):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                value = await evaluate(code, space, label)
+    finally:
+        runtime._emit, runtime._replay, runtime._allow_input = emit, None, allow_input
+        pyplot = sys.modules.get("matplotlib.pyplot")
+        if pyplot is not None:
+            pyplot.close("all")
+    return value, printed.getvalue()
+
+
+class Prepared:
+    """What the setup of an exercise has defined.
+
+    `pieces` is its code. `shared` are the variables of other cells that it names.
+    The names in `used` are those that its functions may need when they are called.
+    """
+
+    def __init__(self, pieces, space, shared, used, values):
+        self.pieces = pieces
+        self.space = space
+        self.shared = shared
+        self.used = used
+        self.values = values
+
+    def lasts(self):
+        """Whether the setup would do the same again, and nobody can change what it did."""
+        try:
+            copy.deepcopy({name: value for name, value in self.values.items() if not _is_module(value)})
+        except Exception:  # noqa: BLE001 - such as a generator or a connection to a database
+            return False
+        return all(map(_is_module, self.shared.values()))
+
+    def put_into(self, space):
+        space.update(self.values)
+        self.move_functions(space)
+
+    def move_functions(self, space):
+        """Let the functions use the variables in `space`, as if they were defined there."""
+        for name, value in self.values.items():
+            if isinstance(value, types.FunctionType) and value.__globals__ is self.space:
+                moved = types.FunctionType(
+                    value.__code__, space, value.__name__, value.__defaults__, value.__closure__
+                )
+                moved.__dict__.update(value.__dict__)
+                # Since Python 3.14, annotations wait until somebody asks for them.
+                notes = "__annotate__" if hasattr(value, "__annotate__") else "__annotations__"
+                for attribute in ("__kwdefaults__", notes):
+                    setattr(moved, attribute, getattr(value, attribute))
+                space[name] = moved
+
+
+def _is_module(value):
+    return isinstance(value, types.ModuleType)
+
+
+async def prepare(label, setup, evaluate):
+    """What the exercise `label` starts from: the pieces of code in `setup`, run in order.
+
+    They run only if the result could differ from the last time.
+    """
+    pieces = [(name, code) for name, code in setup]
+    names, used = set(), set()
+    for _, code in pieces:
+        with contextlib.suppress(SyntaxError):  # It shows when the code runs.
+            tree = ast.parse(code)
+            names |= _names(tree)
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+                    used |= _names(node)
+    page = runtime.GLOBALS
+    shared = {name: page[name] for name in names if name in page and name != "__name__"}
+    last = _PREPARED.pop(label, None)
+    if last and last.pieces == pieces and last.shared.keys() == shared.keys():
+        if all(last.shared[name] is value for name, value in shared.items()):
+            _PREPARED[label] = last
+            return last
+
+    space = runtime.Environment(__name__="__main__")
+    copies = _copies(shared, page)
+    space.update(copies)
+    for name, code in pieces:
+        try:
+            await _out_of_sight(name, code, space, evaluate)
+        except Exception as exc:
+            exc.add_note(f"\n{SETUP_NOTE}")
+            exc._qpyodide_label = name
+            raise
+    values = {
+        name: value
+        for name, value in space.items()
+        if name not in ("__name__", "__builtins__")
+        and not (name in copies and value is copies[name] and _untouched(value, page[name]))
+    }
+    prepared = Prepared(pieces, space, shared, used, values)
+    if prepared.lasts():
+        _PREPARED[label] = prepared
+    return prepared
 
 
 def _plain(obj):
@@ -267,7 +397,7 @@ class Answer:
     """Code by the author that gives an answer to compare the reader's with: the
     solution or a common mistake."""
 
-    def __init__(self, kind, code, label, space):
+    def __init__(self, kind, code, label, space, prepared=None):
         self.kind = kind
         self.code = code
         # It has copies of its own, made before the reader's code runs.
@@ -277,7 +407,9 @@ class Answer:
         except SyntaxError:
             self.tree = None
             return
-        self.space.update(_copies(self.tree, space))
+        self.space.update(_copies(_names(self.tree) | (prepared.used if prepared else set()), space))
+        if prepared:
+            prepared.move_functions(self.space)
 
 
 class Attempt:
@@ -286,14 +418,15 @@ class Attempt:
     Create it before the reader's code runs. The code starts from what other
     cells have defined, without what earlier runs of the exercise left. It gets
     copies, so it can't change them for the rest of the page, unless the
-    exercise shares the page's environment.
+    exercise shares the page's environment. If the exercise has a setup, it also
+    starts from what that has `prepared`.
 
     With a solution, the attempt goes on to compare what the two do, and looks
     for a wrong answer among the `mistakes`. With `checks`, code by the author,
     that decides instead.
     """
 
-    def __init__(self, code, label, envir, solution=None, checks=None, mistakes=None):
+    def __init__(self, code, label, envir, solution=None, checks=None, mistakes=None, prepared=None):
         self.code = code
         self.label = label
         self.envir = envir
@@ -305,20 +438,22 @@ class Attempt:
         own = self.space is not runtime.GLOBALS
         if own or self.checked:
             _start_over(envir, label)
+        if prepared:
+            prepared.put_into(self.space)
         if solution is not None:
-            self.solution = Answer("solution", solution, label, self.space)
+            self.solution = Answer("solution", solution, label, self.space, prepared)
             self.mistakes = [
-                Answer(f"mistake-{number}", mistake, label, self.space)
+                Answer(f"mistake-{number}", mistake, label, self.space, prepared)
                 for number, mistake in enumerate(mistakes or (), 1)
             ]
         self.before = dict(self.space)
         if own:
-            self.copy(code)
+            self.copy(code, prepared.used if prepared else set())
 
-    def copy(self, code):
-        """Put copies of the variables that the code names in the place of the originals."""
+    def copy(self, code, used):
+        """Put copies of the variables that the code uses in the place of the originals."""
         try:
-            copies = _copies(ast.parse(code), self.space)
+            copies = _copies(_names(ast.parse(code)) | used, self.space)
         except SyntaxError:
             return
         for name, value in copies.items():
@@ -342,30 +477,8 @@ class Attempt:
         _remember(self.envir, self.label, self.before)
 
     async def out_of_sight(self, kind, code, space, evaluate):
-        """Run code that belongs to the exercise. Return its last value and what it printed."""
-        label = f"{self.label}-{kind}"
-        answers = list(runtime._answers)
-
-        def replay():
-            if not answers:
-                raise CannotCompare
-            return answers.pop(0)
-
-        emit, runtime._emit = runtime._emit, None
-        runtime._replay = replay
-        printed = io.StringIO()
-        runtime.register_source(code, label)
-        try:
-            with contextlib.redirect_stdout(printed), contextlib.redirect_stderr(io.StringIO()):
-                with warnings.catch_warnings():
-                    warnings.simplefilter("ignore")
-                    value = await evaluate(code, space, label)
-        finally:
-            runtime._emit, runtime._replay = emit, None
-            pyplot = sys.modules.get("matplotlib.pyplot")
-            if pyplot is not None:
-                pyplot.close("all")
-        return value, printed.getvalue()
+        """Run code that comes after the reader's, with the same answers to `input()`."""
+        return await _out_of_sight(f"{self.label}-{kind}", code, space, evaluate, list(runtime._answers))
 
     async def compare(self, code, mine, answer, evaluate):
         """How the reader's answer differs from another, or None if it doesn't."""

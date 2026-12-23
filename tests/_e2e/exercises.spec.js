@@ -131,6 +131,31 @@ test.describe('variables of exercises', () => {
   })
 })
 
+test.describe('exercises with a setup', () => {
+  const fixture = useFixture('e2e-exercise')
+
+  test('start from it on every run and check', { tag: '@firefox' }, async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    const cell = page.locator('#qpyodide-interactive-area-7')
+    const tag = cell.getByRole('button', { name: 'Environment ex05' })
+    const variables = cell.getByRole('group', { name: 'Variables in ex05' })
+    await tag.click()
+    await expect(variables).toContainText('No variables yet. Some are ready for you once you run the code.')
+    for (let i = 0; i < 2; i += 1) {
+      await runCell(page, 7)
+      await expect(cellOutput(page, 7)).toHaveText('8')
+    }
+    const check = cell.getByRole('button', { name: 'Check' })
+    await check.click()
+    await expect(cell.getByRole('status')).toHaveText("Not yet. Your answer doesn't match the solution.")
+    await write(page, 7, 'prices = [4, 5]\ntotal()')
+    await check.click()
+    await expect(cell.getByRole('status')).toHaveText('Correct!')
+    await expect(variables.locator('tbody tr')).toContainText(['prices', 'total'])
+  })
+})
+
 test.describe('exercises on slides', () => {
   const fixture = useFixture('e2e-exercise-revealjs')
 

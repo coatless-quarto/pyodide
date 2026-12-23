@@ -109,6 +109,27 @@ def double(x):
 :::
 
 ```{pyodide-python}
+#| label: ex05-setup
+prices = [3]
+print("hidden")
+
+def total():
+    return sum(prices)
+```
+
+```{pyodide-python}
+#| label: ex05
+prices.append(5)
+total()
+```
+
+```{pyodide-python}
+#| label: ex05-solution
+prices.append(6)
+total()
+```
+
+```{pyodide-python}
 #| label: plot
 #| exercise: false
 "no exercise"

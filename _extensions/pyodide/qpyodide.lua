@@ -64,6 +64,7 @@ local packages = {}
 ---@field solution string? What to check the reader's answer against, for exercises
 ---@field checks string? The author's own code for that, which goes first
 ---@field mistakes { code: string, message: string }[]? Common wrong answers, and what to say about them
+---@field setup { label: string, code: string }[]? What to run out of sight before the reader's code
 
 --- Define a counter variable
 ---@type integer
@@ -393,6 +394,10 @@ local solutions = {}
 ---@type table<string, string>
 local checks = {}
 
+--- The code that prepares each exercise, by the label of the exercise.
+---@type table<string, string>
+local setups = {}
+
 --- Common wrong answers to each exercise, by the label of the exercise.
 ---@type table<string, { number: integer, code: string, message: string }[]>
 local mistakes = {}
@@ -459,7 +464,7 @@ end
 ---@return pandoc.Block[]?
 local function enableHelpDiv(el)
   local help = utils.helpFor(el.identifier, exercises)
-  if not help or help.kind == "check" or help.kind == "mistake" then return nil end
+  if not help or (help.kind ~= "hint" and help.kind ~= "solution") then return nil end
   if help.kind == "solution" then
     -- The Python in it, which can come in pieces with text in between.
     local pieces = {}
@@ -485,6 +490,10 @@ local function enablePyodideCodeCell(el)
     local text = table.concat(cellCode, "\n")
     if help.kind == "check" then
       checks[help.exercise] = text
+      return {}
+    end
+    if help.kind == "setup" then
+      setups[help.exercise] = text
       return {}
     end
     if help.kind == "mistake" then
@@ -522,6 +531,8 @@ local function stitchDocument(doc)
   end
   for _, cell in ipairs(qpyodideCapturedCodeBlocks) do
     local options = cell.options
+    local setup = options["exercise"] == "true" and setups[options["label"]]
+    if setup then cell.setup = { { label = options["label"] .. "-setup", code = setup } } end
     if options["exercise"] == "true" and options["check"] ~= "false" then
       cell.checks = checks[options["label"]]
       if not cell.checks then cell.solution = solutions[options["label"]] end
