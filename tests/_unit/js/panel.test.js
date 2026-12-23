@@ -238,6 +238,8 @@ describe('the Python panel', () => {
     expect(headline()).toBe('Running cell 1')
     expect(text('#qpyodide-page-status')).toBe('Running cell 1, 2 waiting')
     expect($('#qpyodide-page-status .qpyodide-page-headline').getAttribute('href')).toBe('#qpyodide-interactive-area-1')
+    a.set('waiting')
+    expect(headline()).toBe('Cell 1 needs an answer')
     a.end('done')
     b.activityText = 'Installing numpy'
     b.set('installing')
