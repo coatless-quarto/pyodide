@@ -33,9 +33,11 @@ test.describe('exercises', () => {
     await page.setViewportSize({ width: 1280, height: 720 })
 
     await waitReady(page)
+    await cell.getByRole('button', { name: 'Environment ex01' }).click()
+    const variables = page.getByRole('region', { name: 'Python variables' }).locator('tbody tr')
+    await expect(variables).toHaveText(['ex01', 'No variables yet. Run a cell that creates some.'])
     await runCell(page, 1)
-    await page.getByRole('button', { name: 'View variables' }).click()
-    await expect(page.getByRole('region', { name: 'Python variables' }).locator('tbody tr')).toHaveText(['ex01', 'totalint0'])
+    await expect(variables).toHaveText(['ex01', 'totalint0'])
     await runCell(page, 2)
     await expect(cellOutput(page, 2)).toHaveText('2')
   })

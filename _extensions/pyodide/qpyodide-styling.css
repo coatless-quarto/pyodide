@@ -1002,6 +1002,12 @@ body:is(.quarto-dark, .qpyodide-dark),
   background-color: var(--qpyodide-toolbar-bg);
 }
 
+.qpyodide-variables td.qpyodide-variables-none {
+  color: var(--qpyodide-muted);
+  font-family: inherit;
+  white-space: normal;
+}
+
 /* What the last run created or changed. */
 .qpyodide-changed {
   animation: qpyodide-changed 2s ease-out;
