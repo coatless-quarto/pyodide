@@ -289,6 +289,7 @@ local PAGE_SCRIPTS = {
   "qpyodide-theme.js",
   "qpyodide-status.js",
   "qpyodide-history.js",
+  "qpyodide-variables.js",
   "qpyodide-panel.js",
   "qpyodide-cells.js",
 }

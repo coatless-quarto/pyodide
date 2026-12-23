@@ -464,4 +464,23 @@ describe('PyodideEngine', () => {
     asked[0][1]('late')
     expect(workers[0].posted).toHaveLength(count)
   })
+
+  it('asks for the variables between two runs, and passes the answer on', () => {
+    const engine = makeEngine()
+    const lists = []
+    engine.on('variables', (list) => lists.push(list))
+    engine.on('ran', () => engine.requestVariables())
+    engine.start()
+    engine.requestVariables()
+    expect(workers[0].posted.map(({ type }) => type), 'Python has none yet').toEqual(['init'])
+    workers[0].emit(READY)
+    const first = engine.run('x = 1', OPTIONS)
+    engine.run('y = 2', OPTIONS)
+    workers[0].emit({ type: 'done', runId: first.id, error: null })
+    // Ahead of the next run, which could take long.
+    expect(workers[0].posted.map(({ type }) => type)).toEqual(['init', 'run', 'variables', 'run'])
+    const variables = [{ name: 'x', type: 'int', value: '1' }]
+    workers[0].emit({ type: 'variables', variables })
+    expect(lists).toEqual([variables])
+  })
 })

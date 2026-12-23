@@ -17,13 +17,18 @@ import contextlib
 import functools
 import importlib.abc
 import importlib.util
+import inspect
 import io
+import itertools
 import json
 import linecache
 import logging
 import os
+import re
+import reprlib
 import sys
 import traceback
+import types
 import warnings
 
 #: The namespace every cell on the page shares.
@@ -566,6 +571,85 @@ def interrupt():
     global _stopping
     _stopping = True
     (_pauses[-1] if _pauses else _cell).cancel()
+
+
+# --------------------------------------------------------------------------
+# Variables
+
+
+def _size(obj):
+    """The size of a table or an array in words, or None for anything else."""
+    shape = getattr(obj, "shape", None)
+    if not isinstance(shape, tuple) or not shape:
+        return None
+    if len(shape) == 1:
+        return f"{shape[0]} value" + ("" if shape[0] == 1 else "s")
+    if len(shape) == 2 and hasattr(obj, "columns"):
+        return f"{shape[0]} rows × {shape[1]} columns"
+    return " × ".join(map(str, shape))
+
+
+class _Summary(reprlib.Repr):
+    """A repr that fits on a line and never prints a whole table."""
+
+    def __init__(self):
+        super().__init__()
+        self.maxlevel = 3
+        self.maxdict = self.maxset = self.maxfrozenset = 6
+        self.maxstring = self.maxother = self.maxlong = 80
+
+    def repr1(self, x, level):
+        size = _size(x)
+        return f"<{type(x).__name__} {size}>" if size else super().repr1(x, level)
+
+    def repr_dict(self, x, level):
+        """The original sorts the keys."""
+        if level <= 0:
+            return "{...}" if x else "{}"
+        parts = [
+            f"{self.repr1(key, level - 1)}: {self.repr1(value, level - 1)}"
+            for key, value in itertools.islice(x.items(), self.maxdict)
+        ]
+        if len(x) > self.maxdict:
+            parts.append("...")
+        return "{" + ", ".join(parts) + "}"
+
+
+_summary = _Summary()
+
+
+def _describe(name, obj):
+    """The type and value to list for one variable, or None to leave it out."""
+    if name.startswith("_") or isinstance(obj, types.ModuleType):
+        return None
+    if isinstance(obj, (type, types.FunctionType, types.BuiltinFunctionType)):
+        # The rest were imported.
+        if getattr(obj, "__module__", None) != "__main__":
+            return None
+        if isinstance(obj, type):
+            return "class", ""
+        return "function", str(inspect.signature(obj))
+    kind = type(obj).__name__
+    size = _size(obj)
+    if size:
+        return kind, size
+    text = re.sub(r" at 0x[0-9a-f]+", "", _summary.repr(obj))
+    if isinstance(obj, (list, tuple, set, frozenset, dict)) and len(obj) > 6:
+        text = f"{len(obj)} items: {text}"
+    return kind, " ".join(text.split())
+
+
+def variables():
+    """What the cells have defined, by name, as a JSON string."""
+    listed = []
+    for name in sorted(GLOBALS, key=lambda key: (key.lower(), key)):
+        try:
+            described = _describe(name, GLOBALS[name])
+        except Exception:  # noqa: BLE001 - a repr may do anything
+            described = type(GLOBALS[name]).__name__, ""
+        if described:
+            listed.append({"name": name, "type": described[0], "value": described[1]})
+    return json.dumps(listed)
 
 
 # --------------------------------------------------------------------------

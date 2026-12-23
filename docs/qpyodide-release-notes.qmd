@@ -50,7 +50,8 @@ format:
 - New `fig-alt` cell option for the alt text of figures.
 - New editor cell options: `editor-font-scale`, `editor-max-height`, `editor-quick-suggestions`, `editor-word-wrap` and `editor-code-line-numbers`.
 - Cells without a `label` are named `unnamed-chunk-1`, `unnamed-chunk-2` and so on, as in quarto-webr.
-- "View Python history" lists every run with its number, cell, result, time and highlighted code, and shows where Python restarted. It downloads the lot as a `.py` file that editors such as VS Code and Spyder split into cells.
+- "View variables" opens a small window that lists what the cells have defined, with types and short values. It stays open while you run cells and marks what each run changed.
+- "View history" lists every run with its number, cell, result, time and highlighted code, and shows where Python restarted. It downloads the lot as a `.py` file that editors such as VS Code and Spyder split into cells.
 - Editors follow Quarto's light and dark mode toggle.
 - Figures have a download button.
 - Updated the version of Pyodide from 0.26.2 to 0.27.2  ([#26](https://github.com/coatless-quarto/pyodide/pull/26))

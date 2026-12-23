@@ -105,7 +105,7 @@ You don't need to list packages that cells import. Pyodide loads the packages it
 
 ## `panel`
 
-The Python panel is a short list of links that run every cell in order, stop them, open the history and restart Python. The dot next to its name turns green when Python is ready, and the panel says what Python is doing the rest of the time. Choose where it goes:
+The Python panel is a short list of links that run every cell in order, stop them, show the variables, open the history and restart Python. The dot next to its name turns green when Python is ready, and the panel says what Python is doing the rest of the time. Choose where it goes:
 
 - `margin` puts it in the right margin, under the table of contents. On narrow screens, which have no margin, it is behind a button in the corner.
 - `corner` puts it behind a button in the bottom right corner on every screen, and leaves the margin alone.

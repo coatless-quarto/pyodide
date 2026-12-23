@@ -265,6 +265,10 @@ In most browsers Stop interrupts the cell and keeps your variables. In Safari it
 
 "Run all cells" in the Python panel queues each cell on the page and runs them in order. It ends at the first error. Meanwhile the panel names the running cell and counts the ones waiting, the table of contents marks each section, and "Stop all cells" takes the link's place. The [`panel`](qpyodide-document-options.qmd#panel) option moves the panel or turns it off.
 
+## Seeing your variables
+
+"View variables" in the Python panel opens a small window that lists everything the cells have defined so far, with its type and a short value. Tables and arrays show their size. Leave it open while you run cells: it marks what each run changed. Modules and other imports are left out, and so are names that start with an underscore.
+
 ## External Data
 
 Interactive cells also allow for a limited subset of operations when working with external data. For example, we can use Pandas' `read_csv()` function to ingest data from a URL. 

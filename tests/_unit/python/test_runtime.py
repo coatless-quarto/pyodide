@@ -594,5 +594,72 @@ class FigureTests(unittest.TestCase):
         self.assertEqual(plt.get_fignums(), [])
 
 
+class VariablesTests(unittest.TestCase):
+    """What the page lists under "Python variables"."""
+
+    def setUp(self):
+        before = dict(rt.GLOBALS)
+        rt.GLOBALS.clear()
+        rt.GLOBALS["__name__"] = "__main__"
+        self.addCleanup(lambda: (rt.GLOBALS.clear(), rt.GLOBALS.update(before)))
+
+    def listed(self, code):
+        exec(code, rt.GLOBALS)
+        return {v["name"]: (v["type"], v["value"]) for v in json.loads(rt.variables())}
+
+    def test_lists_values_by_name(self):
+        listed = self.listed("b = 'hi'\nA = 1.5\nc = None")
+        self.assertEqual(list(listed), ["A", "b", "c"])
+        self.assertEqual(listed["b"], ("str", "'hi'"))
+        self.assertEqual(listed["A"], ("float", "1.5"))
+        self.assertEqual(listed["c"], ("NoneType", "None"))
+
+    def test_leaves_out_what_the_reader_did_not_make(self):
+        code = "import os, json as j\nfrom os.path import join\nfrom json import JSONDecoder\n_ = 1\n_hidden = 2\nx = 3"
+        self.assertEqual(list(self.listed(code)), ["x"])
+
+    def test_functions_show_their_arguments_and_classes_are_listed(self):
+        listed = self.listed("def f(a, b=2): pass\nclass K: pass")
+        self.assertEqual(listed["f"], ("function", "(a, b=2)"))
+        self.assertEqual(listed["K"], ("class", ""))
+
+    def test_long_values_are_cut_short(self):
+        listed = self.listed("many = list(range(1000))\ntext = 'x' * 10**6\nbig = 10**5000\nd = {'b': 1, 'a': 2}\nwide = dict.fromkeys('hgfedcba')")
+        self.assertEqual(listed["many"], ("list", "1000 items: [0, 1, 2, 3, 4, 5, ...]"))
+        self.assertLess(len(listed["text"][1]), 100)
+        self.assertLess(len(listed["big"][1]), 100)
+        self.assertEqual(listed["d"], ("dict", "{'b': 1, 'a': 2}"))
+        self.assertEqual(listed["wide"][1], "8 items: {'h': None, 'g': None, 'f': None, 'e': None, 'd': None, 'c': None, ...}")
+
+    def test_tables_and_arrays_show_their_size_without_printing_them(self):
+        code = """
+class Table:
+    def __init__(self, *shape): self.shape = shape
+    def __repr__(self): raise AssertionError("slow")
+class DataFrame(Table):
+    columns = ["a"]
+df, matrix, vector, inside = DataFrame(344, 8), Table(3, 4), Table(1), [Table(2, 2)]
+"""
+        listed = self.listed(code)
+        self.assertEqual(listed["df"], ("DataFrame", "344 rows × 8 columns"))
+        self.assertEqual(listed["matrix"], ("Table", "3 × 4"))
+        self.assertEqual(listed["vector"], ("Table", "1 value"))
+        self.assertEqual(listed["inside"], ("list", "[<Table 2 × 2>]"))
+
+    def test_objects_that_print_badly_do_no_harm(self):
+        code = """
+class Broken:
+    def __repr__(self): raise RuntimeError("no")
+class Lines:
+    def __repr__(self): return "one\\n   two"
+class Plain: pass
+broken, lines, plain = Broken(), Lines(), Plain()
+"""
+        listed = self.listed(code)
+        self.assertEqual(listed["broken"][0], "Broken")
+        self.assertEqual(listed["lines"], ("Lines", "one two"))
+        self.assertNotIn("0x", listed["plain"][1])
+
+
 if __name__ == "__main__":
     unittest.main()
