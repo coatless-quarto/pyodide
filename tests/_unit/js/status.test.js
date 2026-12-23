@@ -114,14 +114,14 @@ describe('status message on slides', () => {
   let ctx
   let status
 
-  const load = () => {
+  const load = (bodyHtml = DECK) => {
     ctx = loadBrowserScripts(['qpyodide-status.js'], {
-      bodyHtml: DECK,
+      bodyHtml,
       globals: { setTimeout: (...args) => setTimeout(...args), clearTimeout: (id) => clearTimeout(id) },
     })
     status = ctx.qpyodide.status
   }
-  const toast = () => ctx.document.querySelector('.reveal > .qpyodide-toast')
+  const toast = () => ctx.document.querySelector('.reveal > .quarto-startup-messages > .qpyodide-toast')
   const text = () => toast().querySelector('#qpyodide-status-message-text')
   const closer = () => toast().querySelector('[aria-label="Close"]')
   const hint = () => toast().querySelector('.qpyodide-toast-hint')
@@ -139,6 +139,13 @@ describe('status message on slides', () => {
     expect(text().dataset.phase).toBe('starting')
     expect(text().textContent.trim()).toBe('Downloading Python…')
     expect(ctx.document.querySelector('#title-slide').childElementCount).toBe(0)
+  })
+
+  it('shares its corner with quarto-webr, whichever comes first', () => {
+    load('<div class="reveal"><div class="slides"></div><div class="quarto-startup-messages"><div id="other"></div></div></div>')
+    status.mount(SHOW)
+    expect(ctx.document.querySelectorAll('.quarto-startup-messages')).toHaveLength(1)
+    expect(ctx.document.querySelector('#other + .qpyodide-toast')).not.toBe(null)
   })
 
   it('goes away by itself once Python is ready, and not before', () => {

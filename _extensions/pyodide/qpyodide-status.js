@@ -24,6 +24,17 @@
     return node
   }
 
+  /** The messages in the corner of the deck. quarto-webr adds its own to them. */
+  function corner(deck) {
+    let messages = deck.querySelector(':scope > .quarto-startup-messages')
+    if (!messages) {
+      messages = document.createElement('div')
+      messages.className = 'quarto-startup-messages'
+      deck.append(messages)
+    }
+    return messages
+  }
+
   class Toast {
     constructor(deck, lines) {
       this.timer = null
@@ -49,7 +60,7 @@
       })
 
       this.root.append(this.body, closer)
-      deck.append(this.root)
+      corner(deck).append(this.root)
     }
 
     addHint() {
