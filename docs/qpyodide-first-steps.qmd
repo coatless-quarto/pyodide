@@ -64,7 +64,7 @@ print('Blastoff!')
 Without an `engine` line, Quarto starts a Jupyter kernel to render a document with `{pyodide-python}` cells. That fails if Jupyter is not installed on your computer. `engine: markdown` skips it. If the document also has `{python}` or `{r}` cells that should run at render time, use `engine: jupyter` or `engine: knitr` instead.
 :::
 
-4. **Explore interactivity**: Open the rendered page. The Python panel in the right margin shows Python loading, then a green dot once it is ready. Try out the code cell by pressing the "Run" button or using a keyboard shortcut of <kbd>Shift</kbd> + <kbd>↩</kbd>. The page keeps responding while Python loads and runs, because Python runs in a background thread of the browser.
+4. **Explore interactivity**: Open the rendered page. The Python panel in the right margin shows Python loading, then a green dot once it is ready. Try out the code cell by pressing the "Run" button or using a keyboard shortcut of <kbd>Shift</kbd> + <kbd>↩︎</kbd>. The page keeps responding while Python loads and runs, because Python runs in a background thread of the browser.
 
 ```{pyodide-python}
 n = 5
@@ -74,6 +74,28 @@ while n > 0:
 
 print('Blastoff!')
 ```
+
+# Finding your way around
+
+Each cell has its buttons on top, then the code, then the output. Point at a note to see what it belongs to.
+
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/cell.svg >}}
+</div>
+```
+
+Reset only shows once the code has changed.
+
+The right margin has a panel for everything that concerns the whole page. The table of contents above it shows how far you are.
+
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/page.svg >}}
+</div>
+```
+
+On narrow screens, a button in the bottom right corner opens the panel.
 
 # Fin
 
