@@ -1,4 +1,13 @@
-- Pyodide 
+---
+title: "Developer Resources"
+subtitle: "Reading for anyone who wants to work on the extension"
+date-modified: last-modified
+engine: markdown
+---
+
+The code is on [GitHub](https://github.com/coatless-quarto/pyodide). `_extensions/pyodide` has the extension, `docs` this site and `tests` the tests. Run `npm install` once, then `npm test` for the fast tests and `npm run test:e2e` for the ones in a browser.
+
+- Pyodide
   - [Using Pyodide](https://pyodide.org/en/stable/usage/index.html)
 - Quarto Extensions
   - [`quarto-ext/shinylive`](https://github.com/quarto-ext/shinylive)

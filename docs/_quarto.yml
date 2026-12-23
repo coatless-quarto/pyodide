@@ -40,10 +40,14 @@ website:
             text: "Code Cell Options"
           - href: qpyodide-document-options.qmd
             text: "Document Options"
+          - href: qpyodide-theming.qmd
+            text: "Theming"
       - section: "Support"
         contents:
           - href: qpyodide-faq.qmd
             text: "Frequently Asked Questions"
+          - href: qpyodide-troubleshooting.qmd
+            text: "Troubleshooting"
           - href: https://github.com/coatless-quarto/pyodide/issues/new
             text: Submit an issue
       - section: "Demos"
@@ -62,6 +66,8 @@ website:
             text: Release Notes
           - href: https://blog.thecoatlessprofessor.com/projects/pyodide/
             text: Blog posts
+          - href: qpyodide-dev-notes.qmd
+            text: Developer Resources
           - href: qpyodide-acknowledgements.md
             text: Acknowledgements
           - href: https://quarto.thecoatlessprofessor.com/pyodide/tests/
