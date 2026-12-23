@@ -296,7 +296,7 @@ describe('cells', () => {
   it('passes run options parsed from the cell options', () => {
     const cell = interactive({ label: 'fig', warning: 'false', 'fig-width': '4', 'fig-height': '3', dpi: '' })
     cell.run()
-    expect(engine.calls[0].options).toEqual({ label: 'fig', warning: false, figWidth: 4, figHeight: 3, dpi: null, envir: null, exercise: false, inherit: true, solution: null, checks: null, mistakes: null, setup: null, input: true })
+    expect(engine.calls[0].options).toEqual({ label: 'fig', warning: false, figWidth: 4, figHeight: 3, dpi: null, envir: null, exercise: false, inherit: true, solution: null, checks: null, mistakes: null, setup: null, part: false, input: true })
     expect(engine.calls[0].code).toBe('1 + 1')
   })
 
@@ -313,6 +313,17 @@ describe('cells', () => {
     cell.run()
     expect(engine.calls[0].options.setup).toEqual([['ex01-setup', 'x = 1']])
     expect([cell, interactive()].map(({ variables }) => variables?.prepared), 'what its empty list says').toEqual([true, undefined])
+  })
+
+  it('says so when only a line or a selection runs', async () => {
+    let hooks
+    ctx.qpyodide.createEditor = async (container, given) => { hooks = given; return { layout() {}, onDidChangeModelContent() {} } }
+    const cell = interactive()
+    await cell.ensureEditor()
+    hooks.onRunSelection('x = 1')
+    finish(engine.calls[0])
+    hooks.onRunAll('x')
+    expect(engine.calls.map(({ code, options }) => [code, options.part])).toEqual([['x = 1', true], ['x', false]])
   })
 
   it('sends what checks an answer along only for a check', () => {

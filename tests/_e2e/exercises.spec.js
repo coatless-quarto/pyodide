@@ -44,6 +44,22 @@ test.describe('exercises', () => {
     await runCell(page, 2)
     await expect(cellOutput(page, 2)).toHaveText('2')
   })
+
+  test('lines that run one by one build on each other, until Run starts over', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await write(page, 1, 'numbers = [1, 2]\nnumbers.append(3)\nsum(numbers)')
+    await page.locator('#qpyodide-interactive-area-1 .monaco-editor .view-line').first().click()
+    for (let line = 1; line <= 3; line += 1) {
+      await page.keyboard.press('ControlOrMeta+Enter')
+      await expect(page.locator('#qpyodide-interactive-area-1 .qpyodide-run-number')).toHaveText(`Run [${line}]`)
+      await expect(page.locator('#qpyodide-button-run-1')).toBeEnabled()
+    }
+    await expect(cellOutput(page, 1)).toHaveText('6')
+    await write(page, 1, 'numbers')
+    await runCell(page, 1)
+    await expect(cellOutput(page, 1)).toContainText("name 'numbers' is not defined")
+  })
 })
 
 test.describe('checking answers', () => {

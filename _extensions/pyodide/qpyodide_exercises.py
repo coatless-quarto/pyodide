@@ -42,6 +42,10 @@ _REPLACED = {}
 #: What the setup of each exercise has defined.
 _PREPARED = {}
 
+#: The exercises that have run in their namespace, each with the names that the
+#: functions of its setup may need.
+_BEGUN = {}
+
 
 class CannotCompare(Exception):
     """Python can't tell whether the answer is the same as the solution's."""
@@ -58,6 +62,11 @@ def _remember(envir, label, before):
         if name in replaced and replaced[name][1] is old:
             old = replaced[name][0]
         replaced[name] = old, value
+
+
+def has_begun(label, envir):
+    """Whether there is a run of the exercise to go on from."""
+    return (envir or "global", label) in _BEGUN
 
 
 def _start_over(envir, label):
@@ -420,14 +429,15 @@ class Attempt:
     cells have defined, without what earlier runs of the exercise left. It gets
     copies, so it can't change them for the rest of the page, unless the
     exercise shares the page's environment. If the exercise has a setup, it also
-    starts from what that has `prepared`.
+    starts from what that has `prepared`. To `go_on` where the last run ended, it
+    leaves everything in place.
 
     With a solution, the attempt goes on to compare what the two do, and looks
     for a wrong answer among the `mistakes`. With `checks`, code by the author,
     that decides instead.
     """
 
-    def __init__(self, code, label, envir, solution=None, checks=None, mistakes=None, prepared=None):
+    def __init__(self, code, label, envir, solution=None, checks=None, mistakes=None, prepared=None, go_on=False):
         self.code = code
         self.label = label
         self.envir = envir
@@ -437,10 +447,13 @@ class Attempt:
         self.printed = _Tee(sys.stdout) if self.checked else None
         self.copies = {}
         own = self.space is not runtime.GLOBALS
-        if own or self.checked:
+        if (own or self.checked) and not go_on:
             _start_over(envir, label)
         if prepared:
             prepared.put_into(self.space)
+        begun = envir or "global", label
+        if not go_on:
+            _BEGUN[begun] = prepared.used if prepared else set()
         if solution is not None:
             self.solution = Answer("solution", solution, label, self.space, prepared)
             self.mistakes = [
@@ -449,7 +462,7 @@ class Attempt:
             ]
         self.before = dict(self.space)
         if own:
-            self.copy(code, prepared.used if prepared else set())
+            self.copy(code, _BEGUN[begun])
 
     def copy(self, code, used):
         """Put copies of the variables that the code uses in the place of the originals."""
