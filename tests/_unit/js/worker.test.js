@@ -139,16 +139,17 @@ describe('worker source', () => {
       expect(dones()).toHaveLength(1)
     })
 
-    it('loads the packages that a solution imports too', async () => {
+    it('loads the packages that a solution or a check imports too', async () => {
       const loaded = []
       const pyodide = { loadPackagesFromImports: async (code) => { loaded.push(code) } }
       const kwargs = []
-      const runtime = { run: { callKwargs: async (code, options) => { kwargs.push(options.solution) } } }
+      const runtime = { run: { callKwargs: async (code, options) => { kwargs.push([options.solution, options.checks]) } } }
       runner = ctx.qpyodideWorker.createRunner({ pyodide, runtime, post: (message) => posts.push(message), buffer: buf })
       await runner.run({ runId: 3, code: 'total', solution: 'import numpy' })
+      await runner.run({ runId: 5, code: 'total', checks: 'import scipy' })
       await runner.run({ runId: 4, code: 'total', solution: null })
-      expect(loaded).toEqual(['total', 'import numpy', 'total'])
-      expect(kwargs).toEqual(['import numpy', undefined])
+      expect(loaded).toEqual(['total', 'import numpy', 'total', 'import scipy', 'total'])
+      expect(kwargs).toEqual([['import numpy', undefined], [undefined, 'import scipy'], [undefined, undefined]])
     })
 
     // Interrupted, it leaves packages on disk that are only half there and
@@ -305,7 +306,7 @@ describe('worker source', () => {
     const kwargs = ctx.qpyodideWorker.runKwargs({
       label: 'cell-1', warning: true, figWidth: null, figHeight: 4, dpi: null, pixelRatio: 2,
     })
-    expect(Object.keys(kwargs)).toEqual(['label', 'warning', 'fig_width', 'fig_height', 'dpi', 'pixel_ratio', 'allow_input', 'envir', 'exercise', 'solution'])
+    expect(Object.keys(kwargs)).toEqual(['label', 'warning', 'fig_width', 'fig_height', 'dpi', 'pixel_ratio', 'allow_input', 'envir', 'exercise', 'solution', 'checks'])
     expect(kwargs.envir).toBeUndefined()
     expect([kwargs.exercise, kwargs.solution]).toEqual([false, undefined])
     expect(kwargs.fig_width).toBeUndefined()

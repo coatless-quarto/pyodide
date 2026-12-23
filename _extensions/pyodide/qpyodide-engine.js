@@ -298,7 +298,7 @@
       record.handlers.onStart?.()
       const {
         label = '', warning = true, figWidth = null, figHeight = null, dpi = null,
-        input = false, envir = null, exercise = false, solution = null,
+        input = false, envir = null, exercise = false, solution = null, checks = null,
       } = record.options
       this.worker.postMessage({
         type: 'run',
@@ -314,6 +314,7 @@
         envir,
         exercise,
         solution,
+        checks,
       })
     }
 

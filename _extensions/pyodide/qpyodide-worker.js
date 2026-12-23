@@ -5,7 +5,7 @@
 // responsive. It speaks a small message protocol with qpyodide-engine.js:
 //
 //   page -> worker  {type: "init", indexURL, homeDir, packages, runtimeSource, exercisesSource, interruptBuffer}
-//                   {type: "run", runId, code, label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir, exercise, solution}
+//                   {type: "run", runId, code, label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir, exercise, solution, checks}
 //                   {type: "cancel", runId}
 //                   {type: "input", runId, text}
 //                   {type: "variables"}
@@ -80,7 +80,7 @@ class StreamBuffer {
  * Pyodide converts undefined to None but null to `jsnull`, which Python code
  * comparing against None does not expect.
  */
-function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir, exercise, solution }) {
+function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir, exercise, solution, checks }) {
   const value = (option) => (option === null ? undefined : option)
   return {
     label,
@@ -93,6 +93,7 @@ function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input
     envir: value(envir),
     exercise: exercise === true,
     solution: value(solution),
+    checks: value(checks),
   }
 }
 
@@ -136,7 +137,7 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
 
   return {
     async run(message) {
-      const { runId, code, solution } = message
+      const { runId, code, solution, checks } = message
       const state = { runId, loading: true, running: false, cancelled: false, answer: null }
       current = state
       // Post anything a cancelled run left behind under its own id, which the
@@ -147,7 +148,7 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
       try {
         let announced = false
         // Apart, as a mistake in one would hide what the other imports.
-        for (const source of solution ? [code, solution] : [code]) {
+        for (const source of [code, solution, checks].filter(Boolean)) {
           await uninterrupted(() => pyodide.loadPackagesFromImports(source, {
             messageCallback: (text) => {
               const match = /^Loading (.+)$/.exec(text)

@@ -79,3 +79,22 @@ random.random()
 #| label: ex03-solution
 random.random()
 ```
+
+```{pyodide-python}
+#| label: ex04
+#| exercise: true
+def double(x):
+    return x
+```
+
+```{pyodide-python}
+#| label: ex04-check
+assert double(2) == 4, "Try `double(2)`."
+```
+
+::: {#ex04-solution}
+```python
+def double(x):
+    return 2 * x
+```
+:::

@@ -1,5 +1,5 @@
-"""The Python side of exercises: a fresh start for each run, and comparing
-answers with their solution.
+"""The Python side of exercises: a fresh start for each run, and checking
+answers against their solution or with the author's own code.
 
 Only pages with exercises carry this file. The page's worker puts it next to
 the runtime as the module `_qpyodide_exercises`, and the runtime imports it when
@@ -14,6 +14,7 @@ import functools
 import io
 import numbers
 import sys
+import traceback
 import types
 import warnings
 
@@ -268,20 +269,24 @@ class Attempt:
     Create it before the reader's code runs. The code starts from what other
     cells have defined, without what earlier runs of the exercise left. It gets
     copies, so it can't change them for the rest of the page, unless the
-    exercise shares the page's environment. With a solution, the attempt goes on
-    to compare what the two do.
+    exercise shares the page's environment.
+
+    With a solution, the attempt goes on to compare what the two do. With
+    `checks`, code by the author, that decides instead.
     """
 
-    def __init__(self, code, label, envir, solution=None):
+    def __init__(self, code, label, envir, solution=None, checks=None):
         self.code = code
         self.label = label
         self.envir = envir
         self.solution = solution
+        self.checks = checks
         self.space = runtime.namespace(envir)
-        self.printed = None
+        self.checked = solution is not None or checks is not None
+        self.printed = _Tee(sys.stdout) if self.checked else None
         self.copies = {}
         own = self.space is not runtime.GLOBALS
-        if own or solution is not None:
+        if own or self.checked:
             _start_over(envir, label)
         if solution is not None:
             self.prepare()
@@ -303,7 +308,6 @@ class Attempt:
 
     def prepare(self):
         """Give the solution copies of its own."""
-        self.printed = _Tee(sys.stdout)
         self.start = {"__name__": "__main__"}
         try:
             self.tree = ast.parse(self.solution, f"<{self.label}-solution>")
@@ -313,8 +317,8 @@ class Attempt:
         self.start.update(_copies(self.tree, self.space))
 
     def listen(self):
-        """Keep what the reader's code prints, if there is a solution to compare it with."""
-        return contextlib.redirect_stdout(self.printed) if self.printed else contextlib.nullcontext()
+        """Keep what the reader's code prints, if it is to be checked."""
+        return contextlib.redirect_stdout(self.printed) if self.checked else contextlib.nullcontext()
 
     def finish(self):
         """Drop the copies that the code only read, and note the rest for the next run to undo."""
@@ -326,9 +330,9 @@ class Attempt:
                     del self.space[name]
         _remember(self.envir, self.label, self.before)
 
-    async def solve(self, evaluate):
-        """Run the solution out of sight. Return its last value and what it printed."""
-        label = f"{self.label}-solution"
+    async def out_of_sight(self, kind, code, space, evaluate):
+        """Run code that belongs to the exercise. Return its last value and what it printed."""
+        label = f"{self.label}-{kind}"
         answers = list(runtime._answers)
 
         def replay():
@@ -339,12 +343,12 @@ class Attempt:
         emit, runtime._emit = runtime._emit, None
         runtime._replay = replay
         printed = io.StringIO()
-        runtime.register_source(self.solution, label)
+        runtime.register_source(code, label)
         try:
             with contextlib.redirect_stdout(printed), contextlib.redirect_stderr(io.StringIO()):
                 with warnings.catch_warnings():
                     warnings.simplefilter("ignore")
-                    value = await evaluate(self.solution, self.start, label)
+                    value = await evaluate(code, space, label)
         finally:
             runtime._emit, runtime._replay = emit, None
             pyplot = sys.modules.get("matplotlib.pyplot")
@@ -390,13 +394,44 @@ class Attempt:
             return ALMOST
         return "What your code prints doesn't match the solution."
 
+    async def examine(self, mine, evaluate):
+        """Let the author's code decide. It sees what the reader's code has left."""
+        given = {"output": self.printed.getvalue(), "user_code": self.code}
+        # Without a last value, `result` may be a variable of the reader's.
+        if mine is not None or "result" not in self.space:
+            given["result"] = mine
+        space = runtime.Environment({**self.space, **given})
+        try:
+            value, _ = await self.out_of_sight("check", self.checks, space, evaluate)
+        except AssertionError as exc:
+            return {"correct": False, "message": str(exc)}
+        except CannotCompare:
+            return {"correct": None, "message": "The check can't answer `input()`."}
+        except Exception as exc:  # noqa: BLE001 - whose mistake is it?
+            error = "".join(traceback.format_exception_only(exc)).strip().replace("`", "'")
+            files = {frame.filename for frame in traceback.extract_tb(exc.__traceback__)}
+            if f"<{self.label}>" in files:
+                message = f"Your code stops with an error when it is checked: `{error}`."
+                return {"correct": False, "message": message}
+            detail = runtime.clean_traceback(exc, f"{self.label}-check")
+            if isinstance(exc, NameError):
+                return {"correct": False, "message": f"Your code doesn't define `{exc.name}`.", "detail": detail}
+            return {"correct": None, "message": f"The check stopped with an error: `{error}`.", "detail": detail}
+        value = _plain(value)
+        if isinstance(value, dict) and "correct" in value:
+            return {"correct": bool(value["correct"]), "message": str(value.get("message") or "")}
+        return {"correct": value is not False, "message": ""}
+
     async def verdict(self, mine, evaluate):
         """Whether the answer is correct, or None if that can't be told."""
         try:
+            if self.checks is not None:
+                return await self.examine(mine, evaluate)
             code = ast.parse(self.code)
             if self.tree and ast.dump(code) == ast.dump(self.tree):
                 return {"correct": True, "message": ""}
-            mistake = self.mistake(code, mine, *await self.solve(evaluate))
+            theirs = await self.out_of_sight("solution", self.solution, self.start, evaluate)
+            mistake = self.mistake(code, mine, *theirs)
             return {"correct": mistake is None, "message": mistake or ""}
         except CannotCompare:
             return {"correct": None, "message": UNCHECKED_MESSAGE}

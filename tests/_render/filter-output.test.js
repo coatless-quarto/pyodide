@@ -155,13 +155,18 @@ describe('exercises', () => {
 
   it('exercise: hints and solutions are no cells of their own', () => {
     expect(config(html).cells.map(({ id, options }) => [id, options.label, options.envir]))
-      .toEqual([[1, 'ex01', 'ex01'], [2, 'shared', 'global'], [3, 'other-hint', ''], [4, 'ex02', 'ex02'], [5, 'ex03', 'ex03']])
+      .toEqual([[1, 'ex01', 'ex01'], [2, 'shared', 'global'], [3, 'other-hint', ''], [4, 'ex02', 'ex02'], [5, 'ex03', 'ex03'], [6, 'ex04', 'ex04']])
   })
 
   it('exercise: a check gets the code of the solution', () => {
     expect(config(html).cells.map(({ solution }) => solution)).toEqual([
-      'total = sum([1, 2, 3])\ntotal', undefined, undefined, 'def one():\n    return 1\n\none()', undefined,
+      'total = sum([1, 2, 3])\ntotal', undefined, undefined, 'def one():\n    return 1\n\none()', undefined, undefined,
     ])
+  })
+
+  it("exercise: the author's own check goes with the cell, not on the page", () => {
+    expect(config(html).cells.map(({ checks }) => checks).filter(Boolean)).toEqual(['assert double(2) == 4, "Try `double(2)`."'])
+    expect($('main').text()).not.toContain('assert')
   })
 
   it('exercise: only pages with exercises carry what they need', () => {
@@ -185,6 +190,7 @@ describe('exercises', () => {
       ['ex01', 'solution', '', 'Solution', undefined],
       ['ex02', 'solution', '', 'Solution', undefined],
       ['ex03', 'solution', '', 'Solution', undefined],
+      ['ex04', 'solution', '', 'Solution', undefined],
     ])
     expect(sources.eq(0).find('code.sourceCode.python').text().trim()).toBe('total = sum(...)')
     expect(sources.eq(1).find('strong').text()).toBe('function')

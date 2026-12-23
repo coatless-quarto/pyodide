@@ -248,12 +248,12 @@ function M.resolveCellDefaults(options, counter)
   return resolved
 end
 
---- What a label such as `ex01-hint`, `ex01-hint-2` or `ex01-solution` helps with.
+--- What a label such as `ex01-hint`, `ex01-hint-2`, `ex01-solution` or `ex01-check` belongs to.
 ---@param label string
 ---@param exercises table<string, boolean> The labels of the page's exercises
 ---@return { exercise: string, kind: string, number: string }? help Nil unless it names an exercise
 function M.helpFor(label, exercises)
-  for _, pattern in ipairs({ "^(.+)%-(hint)$", "^(.+)%-(hint)%-(%d+)$", "^(.+)%-(solution)$" }) do
+  for _, pattern in ipairs({ "^(.+)%-(hint)$", "^(.+)%-(hint)%-(%d+)$", "^(.+)%-(solution)$", "^(.+)%-(check)$" }) do
     local exercise, kind, number = label:match(pattern)
     if exercise and exercises[exercise] then
       return { exercise = exercise, kind = kind, number = number or "" }

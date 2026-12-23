@@ -124,7 +124,8 @@ do
   tap.eq(utils.helpFor("ex01-hint-12", exercises), { exercise = "ex01", kind = "hint", number = "12" }, "help: a numbered hint")
   tap.eq(utils.helpFor("ex01-solution", exercises), { exercise = "ex01", kind = "solution", number = "" }, "help: a solution")
   tap.eq(utils.helpFor("ex-hint-hint", exercises), { exercise = "ex-hint", kind = "hint", number = "" }, "help: the exercise may be called hint")
-  for _, label in ipairs({ "ex01", "ex02-hint", "ex01-hints", "ex01-solution-2", "hint", "" }) do
+  tap.eq(utils.helpFor("ex01-check", exercises), { exercise = "ex01", kind = "check", number = "" }, "help: a check")
+  for _, label in ipairs({ "ex01", "ex02-hint", "ex01-hints", "ex01-solution-2", "ex02-check", "hint", "" }) do
     tap.eq(utils.helpFor(label, exercises), nil, "help: not " .. label)
   end
 end

@@ -62,6 +62,7 @@ local packages = {}
 ---@field code string Cell code without the `#|` option lines
 ---@field options QpyodideCellOptions
 ---@field solution string? What to check the reader's answer against, for exercises
+---@field checks string? The author's own code for that, which goes first
 
 --- Define a counter variable
 ---@type integer
@@ -386,6 +387,10 @@ end
 ---@type table<string, string>
 local solutions = {}
 
+--- The author's own check of each exercise, by the label of the exercise.
+---@type table<string, string>
+local checks = {}
+
 ---@param el pandoc.CodeBlock
 local function collectExercise(el)
   if not isPyodideCell(el) then return end
@@ -411,7 +416,7 @@ end
 ---@return pandoc.Block[]?
 local function enableHelpDiv(el)
   local help = utils.helpFor(el.identifier, exercises)
-  if not help then return nil end
+  if not help or help.kind == "check" then return nil end
   if help.kind == "solution" then
     -- The Python in it, which can come in pieces with text in between.
     local pieces = {}
@@ -435,6 +440,10 @@ local function enablePyodideCodeCell(el)
   local help = utils.helpFor(cellOptions["label"], exercises)
   if help then
     local text = table.concat(cellCode, "\n")
+    if help.kind == "check" then
+      checks[help.exercise] = text
+      return {}
+    end
     if help.kind == "solution" then solutions[help.exercise] = text end
     return helpBlocks(help, pandoc.CodeBlock(text, { class = "python" }))
   end
@@ -466,7 +475,8 @@ local function stitchDocument(doc)
   for _, cell in ipairs(qpyodideCapturedCodeBlocks) do
     local options = cell.options
     if options["exercise"] == "true" and options["check"] ~= "false" then
-      cell.solution = solutions[options["label"]]
+      cell.checks = checks[options["label"]]
+      if not cell.checks then cell.solution = solutions[options["label"]] end
     end
   end
   ensurePyodideSetup()
