@@ -84,7 +84,7 @@ class StreamBuffer {
  * Pyodide converts undefined to None but null to `jsnull`, which Python code
  * comparing against None does not expect.
  */
-function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir, exercise, solution, checks, mistakes }) {
+function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir, exercise, solution, checks, mistakes, setup }) {
   const value = (option) => (option === null ? undefined : option)
   return {
     label,
@@ -99,6 +99,7 @@ function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input
     solution: value(solution),
     checks: value(checks),
     mistakes: value(mistakes),
+    setup: value(setup),
   }
 }
 
@@ -267,7 +268,7 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
 
   return {
     async run(message) {
-      const { runId, code, solution, checks, mistakes } = message
+      const { runId, code, solution, checks, mistakes, setup } = message
       const state = { runId, loading: true, running: false, cancelled: false, answer: null }
       current = state
       // Post anything a cancelled run left behind under its own id, which the
@@ -278,7 +279,8 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
       try {
         let announced = false
         // Apart, as a mistake in one would hide what the other imports.
-        for (const source of [code, solution, ...(mistakes ?? []), checks].filter(Boolean)) {
+        const prepares = (setup ?? []).map(([, source]) => source)
+        for (const source of [...prepares, code, solution, ...(mistakes ?? []), checks].filter(Boolean)) {
           await uninterrupted(() => pyodide.loadPackagesFromImports(source, {
             messageCallback: (text) => {
               const match = /^Loading (.+)$/.exec(text)

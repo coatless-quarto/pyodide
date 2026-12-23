@@ -296,8 +296,16 @@ describe('cells', () => {
   it('passes run options parsed from the cell options', () => {
     const cell = interactive({ label: 'fig', warning: 'false', 'fig-width': '4', 'fig-height': '3', dpi: '' })
     cell.run()
-    expect(engine.calls[0].options).toEqual({ label: 'fig', warning: false, figWidth: 4, figHeight: 3, dpi: null, envir: null, exercise: false, solution: null, checks: null, mistakes: null, input: true })
+    expect(engine.calls[0].options).toEqual({ label: 'fig', warning: false, figWidth: 4, figHeight: 3, dpi: null, envir: null, exercise: false, solution: null, checks: null, mistakes: null, setup: null, input: true })
     expect(engine.calls[0].code).toBe('1 + 1')
+  })
+
+  it('sends what prepares an exercise along with every run', () => {
+    const setup = [{ label: 'ex01-setup', code: 'x = 1' }]
+    const cell = q.createCell({ id: 3, code: 'x', options: { ...OPTIONS, exercise: 'true', envir: 'ex01' }, setup }, engine)
+    cell.run()
+    expect(engine.calls[0].options.setup).toEqual([['ex01-setup', 'x = 1']])
+    expect([cell, interactive()].map(({ variables }) => variables?.prepared), 'what its empty list says').toEqual([true, undefined])
   })
 
   it('sends what checks an answer along only for a check', () => {

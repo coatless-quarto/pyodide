@@ -206,7 +206,7 @@
 
   /** What every kind of cell shares: options, an output area and a run helper. */
   class Cell {
-    constructor({ id, code, options, solution = null, checks = null, mistakes = null }, engine) {
+    constructor({ id, code, options, solution = null, checks = null, mistakes = null, setup = null }, engine) {
       this.id = id
       this.originalCode = code
       // What a check of an exercise compares with, or the author's code for it.
@@ -214,6 +214,8 @@
       this.checks = checks
       // Wrong answers that have a message of their own.
       this.mistakes = mistakes
+      // What an exercise starts from, which runs out of sight.
+      this.setup = setup
       // What the last run found out about the answer, if it was a check.
       this.verdict = null
       this.options = options
@@ -285,6 +287,7 @@
         solution: check ? this.solution : null,
         checks: check ? this.checks : null,
         mistakes: (check && this.mistakes?.map(({ code }) => code)) || null,
+        setup: this.setup?.map(({ label, code }) => [label, code]) ?? null,
         input: Boolean(hooks.onInput),
       }
       state.handle = this.engine.run(code, options, handlers, front ? { front: true } : {})
@@ -419,7 +422,7 @@
       const tag = iconButton(`qpyodide-button-envir-${this.id}`, 'qpyodide-button-envir', 'fa-solid fa-table', `Environment ${envir}`)
       tag.append(element('span', { text: envir }))
       tag.title = `This cell keeps its variables in the environment “${envir}”. Click to view them.`
-      this.variables = new qpyodide.CellVariables(this.engine, { id: `qpyodide-variables-${this.id}`, envir, tag })
+      this.variables = new qpyodide.CellVariables(this.engine, { id: `qpyodide-variables-${this.id}`, envir, tag, prepared: Boolean(this.setup) })
       return [tag]
     }
 

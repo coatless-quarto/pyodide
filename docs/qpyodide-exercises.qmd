@@ -18,10 +18,11 @@ An exercise is a code cell with help attached: hints that show one at a time, an
 | `ex01-solution` | The solution. |
 | `ex01-mistake` | A common wrong answer, and what to tell readers who give it. For several, number them like hints. |
 | `ex01-check` | Your own code to check the answer. It never shows on the page. |
+| `ex01-setup` | [Code to run first](#a-setup), such as loading a table. It never shows on the page either. |
 
 They can stand anywhere in the document. The page shows them only when a reader asks.
 
-For an exercise without any of these, set `exercise: true` on the cell. If a cell shouldn't be an exercise although another one is named like its help, such as `plot` and `plot-check`, set `exercise: false` on it.
+For an exercise without a hint, a solution, a mistake or a check, set `exercise: true` on the cell. If a cell shouldn't be an exercise although another one is named like its help, such as `plot` and `plot-check`, set `exercise: false` on it.
 
 # An example
 
@@ -246,7 +247,55 @@ Every run and every check starts over. What the reader's earlier tries have left
 | `envir: shop` on several exercises | Yes | No, but these exercises share their own variables, so one can build on another. |
 | `envir: global` | Yes | Yes |
 
-To prepare variables for one exercise, use a cell with `context: setup` and the exercise's label as its `envir`. It runs when the page opens, and again if Python restarts.
+## A setup
+
+An exercise doesn't have to begin with lines that aren't its point. Put them in a cell with the ending `-setup`, and the exercise starts from what that cell defines. The one below knows `prices` and `total()` although no cell on this page shows them.
+
+```{pyodide-python}
+#| label: ex04-setup
+prices = {"tea": 3, "cake": 5, "soup": 8}
+
+def total():
+    return sum(prices.values())
+```
+
+Raise the price of the soup to 9, then call `total()`.
+
+```{pyodide-python}
+#| label: ex04
+prices
+```
+
+```{pyodide-python}
+#| label: ex04-hint
+prices["soup"] = ...
+total()
+```
+
+```{pyodide-python}
+#| label: ex04-solution
+prices["soup"] = 9
+total()
+```
+
+````markdown
+```{{pyodide-python}}
+#| label: ex04-setup
+prices = {"tea": 3, "cake": 5, "soup": 8}
+
+def total():
+    return sum(prices.values())
+```
+
+```{{pyodide-python}}
+#| label: ex04
+prices
+```
+````
+
+The setup runs out of sight when readers first run the exercise. Every run, the solution and your checks start from a fresh copy of what it made. It runs again only if the result could be different, for example because it uses a variable from another cell. If it stops with an error, readers see it, with the advice to run the cells above first.
+
+For random numbers, put a generator with a seed in the setup, such as `rng = numpy.random.default_rng(1)`. The reader's code and the solution then draw the same ones.
 
 ::: {.callout-note}
 Hints, solutions, mistakes and checks are part of the page, so a curious reader can find them in its source. In formats without interactive cells, such as PDF, they show as ordinary code and text.

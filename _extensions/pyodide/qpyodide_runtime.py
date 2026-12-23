@@ -945,10 +945,12 @@ async def _run_cell(
     solution=None,
     checks=None,
     mistakes=None,
+    setup=None,
 ):
     """Run one cell. Return None on success, or the error as a JSON string.
 
-    With the `solution` of an exercise, or the author's `checks` for it, also
+    An exercise starts from what the pieces of `setup` define: pairs of a label
+    and code. With the `solution` of an exercise, or the author's `checks` for it, also
     send the page a verdict on the reader's answer.
     """
     from pyodide.code import eval_code_async
@@ -984,10 +986,11 @@ async def _run_cell(
                 warnings.simplefilter("ignore")
             if exercise:
                 # Only pages with exercises have this file.
-                import _qpyodide_exercises
+                import _qpyodide_exercises as exercises
 
-                attempt = _qpyodide_exercises.Attempt(
-                    code, label, envir, solution, checks, mistakes
+                prepared = await exercises.prepare(label, setup, evaluate) if setup else None
+                attempt = exercises.Attempt(
+                    code, label, envir, solution, checks, mistakes, prepared
                 )
             with attempt.listen() if attempt else contextlib.nullcontext():
                 result = await evaluate(code, space, label)
@@ -1000,7 +1003,7 @@ async def _run_cell(
     except BaseException as exc:  # noqa: BLE001 - every failure goes to the page
         if _stopping and isinstance(exc, asyncio.CancelledError):
             exc = KeyboardInterrupt()
-        return json.dumps(error_payload(exc, label))
+        return json.dumps(error_payload(exc, getattr(exc, "_qpyodide_label", label)))
     finally:
         _cell = None
         if attempt:
