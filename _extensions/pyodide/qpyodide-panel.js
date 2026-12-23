@@ -11,13 +11,13 @@
   // Don't show the page as busy for cells that finish at once.
   const BUSY_DELAY_MS = 400
 
-  // Marks in the table of contents, most urgent first.
+  // What one cell is enough for to mark its section in the table of contents,
+  // most urgent first.
   const MARKS = {
     waiting: 'Waiting for your answer',
     running: 'Running',
     queued: 'Queued',
     error: 'Error',
-    done: 'Done',
   }
 
   const nameOf = (cell) => qpyodide.cellName(cell.label)
@@ -451,13 +451,11 @@
         this.marks.delete(entry)
       }
       for (const [entry, list] of phases) {
-        const phase = Object.keys(MARKS).find((name) => (name === 'done' ? list.every((each) => each === 'done') : list.includes(name)))
+        const active = Object.keys(MARKS).find((name) => list.includes(name))
+        const finished = list.every((each) => each === 'done')
+        const phase = active ?? (finished ? 'done' : 'idle')
+        const title = MARKS[active] ?? (finished ? 'Done' : list.every((each) => each === 'idle') ? 'Not run yet' : 'Not finished')
         let mark = this.marks.get(entry)
-        if (!phase) {
-          mark?.remove()
-          this.marks.delete(entry)
-          continue
-        }
         if (!mark) {
           mark = element('span', 'qpyodide-toc-mark')
           mark.setAttribute('role', 'img')
@@ -465,8 +463,8 @@
           this.marks.set(entry, mark)
         }
         mark.dataset.phase = phase
-        mark.title = MARKS[phase]
-        mark.setAttribute('aria-label', MARKS[phase])
+        mark.title = title
+        mark.setAttribute('aria-label', title)
       }
     }
   }
