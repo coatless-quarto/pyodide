@@ -69,6 +69,27 @@ test.describe('plain page', () => {
     await expect(cellStatus(page, FLOOD)).toHaveText(/^Done/)
   })
 
+  test('the variables window follows the cells', { tag: '@firefox' }, async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await page.getByRole('button', { name: 'View variables' }).click()
+    const variables = page.getByRole('region', { name: 'Python variables' })
+    const row = (name) => variables.getByRole('row').filter({ has: page.getByRole('rowheader', { name, exact: true }) })
+    // From the setup cell.
+    await expect(row('s')).toHaveText('sint1')
+    await runCell(page, SET_X)
+    await expect(row('x')).toHaveText('xint41')
+    await expect(row('x')).toHaveClass('qpyodide-changed')
+    await expect(row('s')).not.toHaveClass('qpyodide-changed')
+
+    // Stop restarts Python here.
+    await page.locator(`#qpyodide-button-run-${LOOP}`).click()
+    await page.locator(`#qpyodide-button-stop-${LOOP}`).click()
+    await expect(variables).toContainText('Python is starting.')
+    await expect(row('s')).toHaveText('sint1')
+    await expect(row('x')).toHaveCount(0)
+  })
+
   test('Stop restarts Python on a plain page', { tag: '@firefox' }, async ({ page }) => {
     await page.goto(fixture.url)
     await waitReady(page)
@@ -163,7 +184,7 @@ test.describe('plain page', () => {
       await page.setViewportSize({ width, height: 700 })
       const links = await page.locator('#quarto-margin-sidebar .qpyodide-panel li > a:not([hidden])').evaluateAll((all) =>
         all.map((link) => ({ lines: link.getClientRects().length, right: link.getBoundingClientRect().right })))
-      expect(links.map(({ lines }) => lines), `lines per link at ${width}px`).toEqual([1, 1, 1])
+      expect(links.map(({ lines }) => lines), `lines per link at ${width}px`).toEqual([1, 1, 1, 1])
       expect(Math.max(...links.map(({ right }) => right))).toBeLessThanOrEqual(width)
     }
   })

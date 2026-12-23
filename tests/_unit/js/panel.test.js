@@ -20,7 +20,7 @@ describe('the Python panel', () => {
   let engine
 
   const load = (bodyHtml = PAGE, globals = {}, options = {}) => {
-    ctx = loadBrowserScripts(['qpyodide-history.js', 'qpyodide-panel.js'], { bodyHtml, globals })
+    ctx = loadBrowserScripts(['qpyodide-history.js', 'qpyodide-variables.js', 'qpyodide-panel.js'], { bodyHtml, globals })
     engine = { restarts: 0, restart() { this.restarts += 1 } }
     const panel = new ctx.qpyodide.PagePanel({ engine, delay: 0, ...options })
     panel.mount()
@@ -80,7 +80,7 @@ describe('the Python panel', () => {
     expect(text('.qpyodide-panel > h2')).toBe('Python')
     // Always there, so that news never moves the links below it.
     expect(text('.qpyodide-panel > h2 + .qpyodide-page-status + ul')).not.toBe('')
-    expect(actions('.qpyodide-panel > ul')).toEqual(['Run all cells', 'View history', 'Restart'])
+    expect(actions('.qpyodide-panel > ul')).toEqual(['Run all cells', 'View variables', 'View history', 'Restart'])
     expect($('#qpyodide-restart').title).toBe('Restart Python (clears variables)')
   })
 
@@ -104,7 +104,7 @@ describe('the Python panel', () => {
   })
 
   it('sits in the corner of a dashboard, which has no margin', () => {
-    ctx = loadBrowserScripts(['qpyodide-history.js', 'qpyodide-panel.js'], { bodyHtml: PAGE })
+    ctx = loadBrowserScripts(['qpyodide-history.js', 'qpyodide-variables.js', 'qpyodide-panel.js'], { bodyHtml: PAGE })
     ctx.document.body.className = 'quarto-dashboard'
     new ctx.qpyodide.PagePanel({ engine: {}, delay: 0 }).mount()
     expect($('#quarto-margin-sidebar')).toBe(null)
@@ -174,7 +174,7 @@ describe('the Python panel', () => {
   it('has the same controls in a floating button for narrow screens', () => {
     load()
     expect($('details#qpyodide-float').classList.contains('qpyodide-float-always')).toBe(false)
-    expect(actions('#qpyodide-float')).toEqual(['Run all cells', 'View history', 'Restart'])
+    expect(actions('#qpyodide-float')).toEqual(['Run all cells', 'View variables', 'View history', 'Restart'])
     const ids = [...ctx.document.querySelectorAll('[id]')].map((node) => node.id)
     expect(new Set(ids).size).toBe(ids.length)
   })
@@ -366,9 +366,9 @@ describe('the Python panel', () => {
     ready[0][1]()
     const items = [...ctx.document.querySelectorAll('.slide-tool-item')]
     // The menu's arrow keys follow these numbers.
-    expect(items.map((li) => li.dataset.item)).toEqual(['0', '1', '2', '3'])
-    expect(items.slice(1).map((li) => li.textContent.trim())).toEqual(['Run all cells', 'View history', 'Restart'])
-    expect(items.slice(1).map((li) => li.querySelector('kbd > i').className)).toEqual(['fa-solid fa-play', 'fa-solid fa-clock-rotate-left', 'fa-solid fa-rotate-right'])
+    expect(items.map((li) => li.dataset.item)).toEqual(['0', '1', '2', '3', '4'])
+    expect(items.slice(1).map((li) => li.textContent.trim())).toEqual(['Run all cells', 'View variables', 'View history', 'Restart'])
+    expect(items.slice(1).map((li) => li.querySelector('kbd > i').className)).toEqual(['fa-solid fa-play', 'fa-solid fa-table', 'fa-solid fa-clock-rotate-left', 'fa-solid fa-rotate-right'])
     expect($('#quarto-margin-sidebar')).toBe(null)
     expect($('#qpyodide-float')).toBe(null)
   })

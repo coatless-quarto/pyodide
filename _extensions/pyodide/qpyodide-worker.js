@@ -8,6 +8,7 @@
 //                   {type: "run", runId, code, label, warning, figWidth, figHeight, dpi, pixelRatio}
 //                   {type: "cancel", runId}
 //                   {type: "input", runId, text}
+//                   {type: "variables"}
 //   worker -> page  {type: "status", message}
 //                   {type: "ready", pyodideVersion, pythonVersion, failedPackages}
 //                   {type: "fatal", message}
@@ -17,6 +18,7 @@
 //                   {type: "loaded", runId}
 //                   {type: "input", runId, prompt}
 //                   {type: "done", runId, error}
+//                   {type: "variables", variables}
 //
 // The file is also evaluated as a classic script by the unit tests, so it
 // uses no import or export statements.
@@ -216,6 +218,7 @@ let runtime = null
 let runner = null
 let ready = null
 let queue = Promise.resolve()
+let interruptView = null
 
 function streamWriter(name) {
   const decoder = new TextDecoder()
@@ -250,7 +253,6 @@ async function installPackages(packages) {
 }
 
 async function init({ indexURL, homeDir, packages = [], runtimeSource, interruptBuffer }) {
-  let interruptView = null
   try {
     const { loadPyodide } = await import(indexURL + 'pyodide.mjs')
     pyodide = await loadPyodide({ indexURL, env: { HOME: homeDir } })
@@ -298,6 +300,16 @@ async function init({ indexURL, homeDir, packages = [], runtimeSource, interrupt
   }
 }
 
+/** List the variables. A Stop meant for the next run must not end this instead. */
+function listVariables() {
+  if (interruptView) pyodide.setInterruptBuffer(undefined)
+  try {
+    post({ type: 'variables', variables: JSON.parse(runtime.variables()) })
+  } finally {
+    if (interruptView) pyodide.setInterruptBuffer(interruptView)
+  }
+}
+
 // Registered before anything is awaited: a module worker drops messages that
 // arrive while its top level is still waiting.
 self.onmessage = (event) => {
@@ -310,6 +322,9 @@ self.onmessage = (event) => {
   } else if (message.type === 'input') {
     // Also at once: the run is paused until this arrives.
     runner?.answer(message.runId, message.text)
+  } else if (message.type === 'variables') {
+    // Between runs: code that is still running may be changing them.
+    queue = queue.then(listVariables).catch(() => {})
   } else if (message.type === 'run') {
     // Runs wait for startup and then go one at a time, in the order sent.
     const startup = ready ?? Promise.reject(new Error('Python has not been started.'))

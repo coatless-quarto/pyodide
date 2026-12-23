@@ -58,7 +58,7 @@
       this.nextId = 1
       // How many times readers have run a cell since Python started.
       this.runCount = 0
-      this.listeners = { status: [], ready: [], fatal: [], restarting: [] }
+      this.listeners = { status: [], ready: [], fatal: [], restarting: [], ran: [], variables: [] }
     }
 
     on(event, handler) {
@@ -123,6 +123,11 @@
       this.pump()
       this.announceQueue()
       return handle
+    }
+
+    /** Ask for a list of the variables. It arrives as a `variables` event, after what is running. */
+    requestVariables() {
+      if (this.state === 'ready') this.worker.postMessage({ type: 'variables' })
     }
 
     // ---------------------------------------------------------------------
@@ -210,6 +215,9 @@
         case 'fatal':
           this.failStartup(message.message)
           break
+        case 'variables':
+          this.emit('variables', message.variables)
+          break
         default:
           this.route(message)
       }
@@ -250,6 +258,8 @@
             stopped: Boolean(error && error.interrupted),
             restarted: false,
           })
+          // Before the next run starts.
+          this.emit('ran')
           this.pump()
           this.announceQueue()
           break

@@ -633,7 +633,8 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 @media (prefers-reduced-motion: reduce) {
   .qpyodide-mark,
-  .qpyodide-toc-mark {
+  .qpyodide-toc-mark,
+  .qpyodide-changed {
     animation: none !important;
   }
 
@@ -831,13 +832,13 @@ body:is(.quarto-dark, .qpyodide-dark),
   color: var(--qpyodide-code-tag);
 }
 
-/* On slides the window sits outside `.reveal`, which is what sets the fonts
+/* On slides the windows sit outside `.reveal`, which is what sets the fonts
    and styles the buttons there. */
-.reveal-viewport .qpyodide-dialog {
+.reveal-viewport :is(.qpyodide-dialog, .qpyodide-variables) {
   font-family: var(--r-main-font, sans-serif);
 }
 
-.reveal-viewport .qpyodide-dialog h2 {
+.reveal-viewport :is(.qpyodide-dialog, .qpyodide-variables) h2 {
   font-family: var(--r-heading-font, inherit);
 }
 
@@ -858,6 +859,131 @@ body:is(.quarto-dark, .qpyodide-dark),
 .reveal-viewport .qpyodide-dialog .btn:disabled {
   opacity: 0.65;
   cursor: default;
+}
+
+/* -------------------------------------------------------------- variables */
+
+/* A corner of the page that quarto-webr's window shares. */
+.quarto-variables {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(27rem, calc(100vw - 2rem));
+}
+
+/* Above the button in that corner. */
+.qpyodide-float-always ~ .quarto-variables {
+  bottom: 4.75rem;
+}
+
+@media (max-width: 767.98px) {
+  .qpyodide-float ~ .quarto-variables {
+    bottom: 4.75rem;
+  }
+}
+
+.qpyodide-variables {
+  display: flex;
+  flex-direction: column;
+  max-height: min(20rem, 45vh);
+  color: var(--qpyodide-text);
+  font-size: 0.85rem;
+  background-color: var(--bs-body-bg, #ffffff);
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+
+.qpyodide-variables header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 0.25rem 0.25rem 0.85rem;
+  background-color: var(--qpyodide-toolbar-bg);
+  border-bottom: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-variables h2 {
+  margin: 0;
+  padding: 0;
+  font-size: 0.95rem;
+  border: none;
+}
+
+.qpyodide-variables-list {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.qpyodide-variables-list:focus-visible {
+  outline: 2px solid var(--qpyodide-focus);
+  outline-offset: -2px;
+}
+
+.qpyodide-variables-list p {
+  min-height: 1.5em;
+  margin: 0;
+  padding: 0.6rem 0.85rem;
+  color: var(--qpyodide-muted);
+}
+
+.qpyodide-variables table {
+  width: 100%;
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.qpyodide-variables :is(th, td) {
+  padding: 0.3rem 0.4rem;
+  overflow: hidden;
+  font-weight: 400;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: none;
+  border-bottom: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-variables :is(th, td):first-child {
+  width: 32%;
+  padding-left: 0.85rem;
+}
+
+.qpyodide-variables :is(th, td):nth-child(2) {
+  width: 23%;
+}
+
+.qpyodide-variables tr:last-child > :is(td, th[scope="row"]) {
+  border-bottom: none;
+}
+
+.qpyodide-variables thead th,
+.qpyodide-variables td:nth-child(2) {
+  color: var(--qpyodide-muted);
+}
+
+.qpyodide-variables :is(th[scope="row"], td:last-child) {
+  font-family: var(--bs-font-monospace, var(--r-code-font, monospace));
+}
+
+/* What the last run created or changed. */
+.qpyodide-changed {
+  animation: qpyodide-changed 2s ease-out;
+}
+
+@keyframes qpyodide-changed {
+  from {
+    background-color: var(--qpyodide-highlight-line);
+  }
 }
 
 /* ------------------------------------------------------ the Python panel */
@@ -1082,6 +1208,7 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 @media print {
   .qpyodide-float,
+  .quarto-variables,
   .qpyodide-panel,
   .qpyodide-activity,
   .qpyodide-editor-toolbar {

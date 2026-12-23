@@ -110,6 +110,7 @@
       list.append(
         this.status,
         run,
+        tool('qpyodide-view-variables', 'fa-solid fa-table', 'View variables', actions.viewVariables),
         tool('qpyodide-view-history', 'fa-solid fa-clock-rotate-left', 'View history', actions.viewHistory),
         tool('qpyodide-restart', 'fa-solid fa-rotate-right', 'Restart', actions.restart),
       )
@@ -145,6 +146,8 @@
       this.stop = link(`qpyodide-stop-all${suffix}`, 'bi bi-stop-fill', 'Stop all cells', actions.stopAll)
       this.stop.title = 'Stop the running cell and empty the queue'
       this.stop.hidden = true
+      const variables = link(`qpyodide-view-variables${suffix}`, 'bi bi-table', 'View variables', actions.viewVariables)
+      variables.title = 'View Python variables'
       const history = link(`qpyodide-view-history${suffix}`, 'bi bi-clock-history', 'View history', actions.viewHistory)
       history.title = 'View Python history'
       const restart = link(`qpyodide-restart${suffix}`, 'bi bi-arrow-clockwise', 'Restart', actions.restart)
@@ -159,7 +162,7 @@
       this.status.append(this.headline, this.gap, this.detail)
 
       const list = element('ul')
-      for (const nodes of [[this.run, this.stop], [history], [restart]]) {
+      for (const nodes of [[this.run, this.stop], [variables], [history], [restart]]) {
         const item = element('li')
         item.append(...nodes)
         list.append(item)
@@ -205,6 +208,7 @@
       this.failed = false
       this.version = ''
       this.failedPackages = []
+      this.variables = new qpyodide.VariablesView(engine)
       // The cell whose error ended the last Run all.
       this.stoppedAt = null
     }
@@ -219,6 +223,7 @@
         // A second click of a double click lands here before Stop takes over.
         runAll: () => { if (!this.cells.some((cell) => cell.pending)) this.runAll() },
         stopAll: () => this.stopAll(),
+        viewVariables: () => this.variables.toggle(),
         viewHistory: () => qpyodide.history.openDialog(),
         restart: () => this.engine.restart(),
       }

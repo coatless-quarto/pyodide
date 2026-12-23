@@ -1,0 +1,104 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import { loadBrowserScripts } from '../../_harness/load-globals.js'
+
+const int = (name, value) => ({ name, type: 'int', value: String(value) })
+
+describe('the Python variables window', () => {
+  let ctx
+  let engine
+  let view
+
+  beforeEach(() => {
+    ctx = loadBrowserScripts(['qpyodide-variables.js'], { bodyHtml: '<a id="opener" href="#">View variables</a>' })
+    const listeners = {}
+    engine = {
+      state: 'ready',
+      requests: 0,
+      on(event, handler) { (listeners[event] ??= []).push(handler); return this },
+      emit(event, ...args) { for (const handler of listeners[event] ?? []) handler(...args) },
+      requestVariables() { this.requests += 1 },
+    }
+    view = new ctx.qpyodide.VariablesView(engine)
+  })
+
+  const $ = (selector) => ctx.document.querySelector(selector)
+  const rows = () => [...ctx.document.querySelectorAll('#qpyodide-variables tbody tr')]
+  const table = () => rows().map((row) => [...row.children].map((cell) => cell.textContent))
+  const note = () => $('#qpyodide-variables p')?.textContent
+
+  it('asks Python only while it is open', () => {
+    expect($('#qpyodide-variables')).toBe(null)
+    engine.emit('ran')
+    expect(engine.requests).toBe(0)
+    view.toggle()
+    expect(engine.requests).toBe(1)
+    engine.emit('ran')
+    expect(engine.requests).toBe(2)
+    view.toggle()
+    expect($('#qpyodide-variables')).toBe(null)
+    engine.emit('ran')
+    expect(engine.requests).toBe(2)
+    view.toggle()
+    engine.emit('ran')
+    expect(engine.requests, 'opened twice, asked once each').toBe(4)
+  })
+
+  it('shows name, type and value', () => {
+    view.toggle()
+    engine.emit('variables', [int('a', 1), { name: 'df', type: 'DataFrame', value: '344 rows × 8 columns' }])
+    expect($('#qpyodide-variables h2').textContent).toBe('Python variables')
+    expect(table()).toEqual([['a', 'int', '1'], ['df', 'DataFrame', '344 rows × 8 columns']])
+    expect(rows()[1].lastChild.title, 'long values are cut off').toBe('344 rows × 8 columns')
+  })
+
+  it('marks what the last run changed', () => {
+    view.toggle()
+    const changed = () => rows().filter((row) => row.classList.contains('qpyodide-changed')).map((row) => row.firstChild.textContent)
+    engine.emit('variables', [int('a', 1), int('b', 1)])
+    expect(changed(), 'nothing is news when it opens').toEqual([])
+    engine.emit('variables', [int('a', 2), int('b', 1), int('c', 1)])
+    expect(changed()).toEqual(['a', 'c'])
+  })
+
+  it('says why it is empty', () => {
+    engine.state = 'starting'
+    view.toggle()
+    expect(note()).toBe('Python is starting.')
+    engine.state = 'ready'
+    engine.emit('ready')
+    expect(engine.requests).toBe(2)
+    engine.emit('variables', [])
+    expect(note()).toBe('No variables yet. Run a cell that creates some.')
+    engine.emit('variables', [int('a', 1)])
+    expect(note()).toBe(undefined)
+    // The engine says so while it still counts as ready.
+    engine.emit('restarting')
+    expect(table()).toEqual([])
+    expect(note()).toBe('Python is starting.')
+    engine.emit('fatal')
+    expect(note()).toBe("Python couldn't start.")
+    view.toggle()
+    engine.state = 'failed'
+    view.toggle()
+    expect(note()).toBe("Python couldn't start.")
+  })
+
+  it('takes the focus and gives it back', () => {
+    $('#opener').focus()
+    view.toggle()
+    expect(ctx.document.activeElement.getAttribute('aria-label')).toBe('Close Python variables')
+    const escape = new ctx.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    ctx.document.activeElement.dispatchEvent(escape)
+    expect($('#qpyodide-variables')).toBe(null)
+    expect(ctx.document.activeElement.id).toBe('opener')
+  })
+
+  it('shares its corner with the same window of quarto-webr', () => {
+    const dock = ctx.document.createElement('div')
+    dock.className = 'quarto-variables'
+    ctx.document.body.append(dock)
+    view.toggle()
+    expect(ctx.document.querySelectorAll('.quarto-variables')).toHaveLength(1)
+    expect(dock.querySelector('#qpyodide-variables')).not.toBe(null)
+  })
+})
