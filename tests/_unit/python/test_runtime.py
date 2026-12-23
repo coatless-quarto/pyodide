@@ -8,7 +8,6 @@ import ast
 import asyncio
 import builtins
 import contextlib
-import importlib
 import io
 import json
 import os
@@ -240,6 +239,27 @@ class InterruptTests(StandInPyodide, unittest.TestCase):
         self.stand_in(eval_code_async)
         self.assertTrue(json.loads(asyncio.run(stop_soon()))["interrupted"])
 
+    def test_a_stop_before_the_first_line_is_not_lost(self):
+        ran = []
+
+        async def eval_code_async(source, globals, filename, **kwargs):
+            ran.append(source)
+
+        async def stop_at_once(code):
+            cell = asyncio.ensure_future(rt.run(code, "c"))
+            rt.interrupt()
+            return await cell
+
+        async def three_cells():
+            return await stop_at_once("first"), await rt.run("second", "c"), await stop_at_once("third")
+
+        self.stand_in(eval_code_async)
+        first, second, third = asyncio.run(three_cells())
+        self.assertTrue(json.loads(first)["interrupted"])
+        self.assertIsNone(second)
+        self.assertTrue(json.loads(third)["interrupted"])
+        self.assertEqual(ran, ["second"])
+
     def test_a_cancelled_task_is_an_ordinary_error_without_stop(self):
         async def eval_code_async(source, globals, filename, **kwargs):
             raise asyncio.CancelledError
@@ -306,9 +326,9 @@ class StopDuringImportTests(StandInPyodide, unittest.TestCase):
         self.assertTrue(sys.modules["stopped_here"].whole)
 
     def test_the_flag_goes_up_again_so_that_later_code_stops(self):
-        rt.install_interrupts(self.flag)
-        importlib.import_module("stopped_here")
-        self.assertEqual(self.flag.raised, 1)
+        self.addCleanup(rt.GLOBALS.pop, "flag")
+        rt.GLOBALS["flag"] = self.flag
+        self.assertTrue(self.interrupted("import stopped_here\nassert flag.raised == 1"))
 
     def test_an_import_inside_an_import_counts_too(self):
         self.module("outer_one", "import stopped_here\nwhole = True")
@@ -323,6 +343,27 @@ class StopDuringImportTests(StandInPyodide, unittest.TestCase):
     def test_an_import_that_fails_still_counts_as_stopped(self):
         self.module("broken_one", "import stopped_here\n1 / 0")
         self.assertTrue(self.interrupted("import broken_one"))
+
+    def test_a_stop_outside_the_cell_waits_for_it_instead_of_getting_lost(self):
+        ran = []
+
+        async def eval_code_async(source, globals, filename, **kwargs):
+            ran.append(source)
+
+        async def stop_in_the_event_loop():
+            cell = rt.run("", "c")
+            signal.raise_signal(signal.SIGINT)
+            return await cell
+
+        self.stand_in(eval_code_async)
+        self.assertTrue(json.loads(asyncio.run(stop_in_the_event_loop()))["interrupted"])
+        self.assertEqual(ran, [])
+
+    def test_a_stop_after_the_end_changes_nothing(self):
+        self.assertIsNone(self.run_raw("first = 1", "c"))
+        signal.raise_signal(signal.SIGINT)
+        rt.interrupt()
+        self.assertIsNone(self.run_raw("second = 2", "c"))
 
     def test_the_next_cell_runs(self):
         self.assertTrue(self.interrupted("import stopped_here"))
