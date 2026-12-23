@@ -409,6 +409,7 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <li>New <code>cell-options</code> document option to set defaults for every cell in a document.</li>
 <li>New <code>show-header-message</code> document option. It adds a line under the page title saying whether Stop can interrupt Python.</li>
 <li>Stop keeps variables on hosts such as GitHub Pages too, without any setup. The first page with Python cells that a reader opens reloads once for this. The new <code>cross-origin-isolation</code> document option turns it off, or on for pages with embedded videos or comments.</li>
+<li>New <code>envir</code> cell option to give cells an environment of their own, so that exercises on one page don’t overwrite each other’s variables.</li>
 <li>New <code>fig-alt</code> cell option for the alt text of figures.</li>
 <li>New editor cell options: <code>editor-font-scale</code>, <code>editor-max-height</code>, <code>editor-quick-suggestions</code>, <code>editor-word-wrap</code> and <code>editor-code-line-numbers</code>.</li>
 <li>Cells without a <code>label</code> are named <code>unnamed-chunk-1</code>, <code>unnamed-chunk-2</code> and so on, as in quarto-webr.</li>
