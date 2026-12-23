@@ -98,4 +98,59 @@ describe('exercises', () => {
     expect(cell.element.querySelector('.qpyodide-help')).toBe(null)
     expect(cell.element.querySelectorAll('button')).toHaveLength(2)
   })
+
+  describe('checking the answer', () => {
+    let runs
+    const check = () => cell.element.querySelector('.qpyodide-button-check')
+    const verdict = () => cell.element.querySelector('.qpyodide-verdict')
+
+    const loadCheck = (solution) => {
+      ctx = loadBrowserScripts(['qpyodide-exercises.js'])
+      const element = ctx.document.createElement('div')
+      element.innerHTML = '<div><button id="run"></button><span id="number"></span></div><div class="qpyodide-output"></div>'
+      runs = []
+      cell = {
+        id: 3, solution, element, code: 'total',
+        runButton: element.querySelector('#run'),
+        output: element.querySelector('.qpyodide-output'),
+        run: (...args) => runs.push(args),
+      }
+      ctx.qpyodide.addCheck(cell)
+    }
+
+    it('has a button next to Run that runs the code against the solution', () => {
+      loadCheck('6')
+      expect(cell.runButton.nextElementSibling).toBe(check())
+      expect(check()).toBe(cell.checkButton)
+      expect(check().textContent).toBe('Check')
+      check().click()
+      expect(runs).toEqual([['total', { check: true }]])
+    })
+
+    it('says how it went under the output', () => {
+      loadCheck('6')
+      expect(cell.output.nextElementSibling).toBe(verdict())
+      expect(verdict().hidden).toBe(true)
+      const say = (result) => { cell.showVerdict(result); return [verdict().hidden, verdict().dataset.verdict, verdict().textContent] }
+      expect(say({ correct: true, message: '' })).toEqual([false, 'correct', 'Correct!'])
+      expect(say({ correct: false, message: "Your code doesn't define `a<b>`." })).toEqual([false, 'wrong', "Not yet. Your code doesn't define a<b>."])
+      expect(verdict().querySelector('code').textContent, 'code looks like code').toBe('a<b>')
+      expect(say({ correct: null, message: 'No idea.' })).toEqual([false, 'unknown', 'No idea.'])
+      expect(say(null)[0]).toBe(true)
+    })
+
+    it('tells the author, not the reader, when the solution fails', () => {
+      loadCheck('1 / 0')
+      const warnings = []
+      ctx.window.console.warn = (...args) => warnings.push(args.join(' '))
+      cell.showVerdict({ correct: null, message: 'No idea.', detail: 'ZeroDivisionError' })
+      expect(verdict().textContent).toBe('No idea.')
+      expect(warnings).toEqual([expect.stringContaining('ZeroDivisionError')])
+    })
+
+    it('is not there without a solution to compare with', () => {
+      loadCheck(undefined)
+      expect([check(), verdict()]).toEqual([null, null])
+    })
+  })
 })

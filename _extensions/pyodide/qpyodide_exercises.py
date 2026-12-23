@@ -1,0 +1,360 @@
+"""The Python side of exercises: comparing answers with their solution.
+
+Only pages with exercises carry this file. The page's worker puts it next to
+the runtime as the module `_qpyodide_exercises`, and the runtime imports it when
+an exercise first runs.
+"""
+
+import ast
+import cmath
+import contextlib
+import copy
+import functools
+import io
+import numbers
+import sys
+import types
+import warnings
+
+import _qpyodide as runtime
+
+UNCHECKED_MESSAGE = "This answer can't be checked automatically. Compare it with the solution."
+ALMOST = "Almost. Check the spaces and capital letters."
+NO_VALUE = (
+    "The last line gives `None`. If it calls a function, make sure that the function returns something."
+)
+
+#: How far apart two numbers may be and still count as the same.
+TOLERANCE = {"rtol": 1e-8, "atol": 1e-12}
+
+_MISSING = object()
+
+#: What the runs of each exercise have put into its namespace: for each name,
+#: what was there before and what the exercise left.
+_REPLACED = {}
+
+
+class CannotCompare(Exception):
+    """Python can't tell whether the answer is the same as the solution's."""
+
+
+def _remember(envir, label, before):
+    """Note what a run of the exercise `label` changed in its namespace."""
+    replaced = _REPLACED.setdefault((envir or "global", label), {})
+    for name, value in runtime.namespace(envir).items():
+        old = before.get(name, _MISSING)
+        if value is old:
+            continue
+        if name in replaced and replaced[name][1] is old:
+            old = replaced[name][0]
+        replaced[name] = old, value
+
+
+def _start_over(envir, label):
+    """Undo what earlier runs of the exercise defined, such as `sum = 0`."""
+    space = runtime.namespace(envir)
+    for name, (old, value) in _REPLACED.pop((envir or "global", label), {}).items():
+        # Unless another cell has changed it since.
+        if space.get(name, _MISSING) is not value:
+            continue
+        if old is _MISSING:
+            del space[name]
+        else:
+            space[name] = old
+
+
+def _plain(obj):
+    """Python's own number for one of numpy's."""
+    numpy = sys.modules.get("numpy")
+    return obj.item() if numpy is not None and isinstance(obj, numpy.generic) else obj
+
+
+def _is_number(obj):
+    return isinstance(obj, numbers.Number) and not isinstance(obj, bool)
+
+
+def _kind(obj):
+    # By name, as the reader's code and the solution each define their own.
+    return type(obj).__module__, type(obj).__qualname__
+
+
+def _same_number(mine, right):
+    if mine == right or (mine != mine and right != right):
+        return True
+    if isinstance(mine, numbers.Integral) and isinstance(right, numbers.Integral):
+        return False
+    try:
+        return cmath.isclose(mine, right, rel_tol=TOLERANCE["rtol"], abs_tol=TOLERANCE["atol"])
+    except OverflowError:
+        return False
+
+
+def _same_table(mine, right):
+    """Whether two pandas objects are equal, or None for anything else."""
+    pandas = sys.modules.get("pandas")
+    if pandas is None:
+        return None
+    options = {"check_names": False, "rtol": TOLERANCE["rtol"], "atol": TOLERANCE["atol"]}
+    if isinstance(mine, pandas.DataFrame):
+        compare = functools.partial(pandas.testing.assert_frame_equal, check_dtype=False)
+    elif isinstance(mine, pandas.Series):
+        compare = functools.partial(pandas.testing.assert_series_equal, check_dtype=False)
+    elif isinstance(mine, pandas.Index):
+        compare = functools.partial(pandas.testing.assert_index_equal, exact=False)
+    else:
+        return None
+    try:
+        compare(mine, right, **options)
+    except AssertionError:
+        return False
+    return True
+
+
+def _same(mine, right):
+    """Whether two values are equal, give or take rounding."""
+    mine, right = _plain(mine), _plain(right)
+    if mine is right:
+        return True
+    if _is_number(mine) and _is_number(right):
+        return _same_number(mine, right)
+    if isinstance(mine, dict) and isinstance(right, dict):
+        return mine.keys() == right.keys() and all(_same(mine[key], right[key]) for key in right)
+    if _kind(mine) != _kind(right):
+        return False
+    if isinstance(right, (list, tuple)):
+        return len(mine) == len(right) and all(map(_same, mine, right))
+    numpy = sys.modules.get("numpy")
+    if numpy is not None and isinstance(right, numpy.ndarray):
+        if mine.shape != right.shape:
+            return False
+        try:
+            return bool(numpy.allclose(mine, right, equal_nan=True, **TOLERANCE))
+        except TypeError:
+            return bool(numpy.array_equal(mine, right))
+    tables = _same_table(mine, right)
+    if tables is not None:
+        return tables
+    _require_comparable(right)
+    if type(right).__module__ == "__main__":
+        return _same(vars(mine), vars(right))
+    equals = getattr(mine, "equals", None)
+    return bool(equals(right) if callable(equals) else mine == right)
+
+
+def _require_comparable(obj):
+    """Raise CannotCompare for what is only equal to itself, such as a plot."""
+    if isinstance(obj, (list, tuple)):
+        for item in obj:
+            _require_comparable(item)
+        return
+    # An object of the reader's own class is compared by its attributes.
+    if type(obj).__module__ == "__main__":
+        comparable = hasattr(obj, "__dict__")
+    elif isinstance(obj, type):
+        comparable = obj.__module__ != "__main__"
+    else:
+        comparable = obj is None or type(obj).__eq__ is not object.__eq__
+    if not comparable:
+        raise CannotCompare
+
+
+def _squash(text):
+    return "".join(text.split()).casefold()
+
+
+def _lines(text):
+    """Printed text without what nobody sees: spaces at the ends of lines and empty lines around it."""
+    return "\n".join(line.rstrip() for line in text.split("\n")).strip("\n")
+
+
+def _difference(mine, right, subject):
+    """How a wrong value differs from the right one, without giving it away."""
+    mine, right = _plain(mine), _plain(right)
+    if _kind(mine) != _kind(right) and not (_is_number(mine) and _is_number(right)):
+        return f"{subject} is of type `{type(mine).__name__}`, but it should be `{type(right).__name__}`."
+    if isinstance(right, str) and _squash(mine) == _squash(right):
+        return ALMOST
+    if runtime._size(mine) != runtime._size(right):
+        size, expected = (
+            text if text[-1].isalpha() else f"{text} values"
+            for text in (runtime._size(mine) or "1 value", runtime._size(right) or "1 value")
+        )
+        return f"{subject} has {size}, but it should have {expected}."
+    if hasattr(right, "columns") and list(mine.columns) != list(right.columns):
+        return f"{subject} doesn't have the right columns."
+    if isinstance(right, (list, tuple, set, frozenset, dict)) and len(mine) != len(right):
+        return f"{subject} has {len(mine)} item{'' if len(mine) == 1 else 's'}, but it should have {len(right)}."
+    return f"{subject} doesn't match the solution."
+
+
+def _assigned(target):
+    """The variables that an assignment to `target` changes."""
+    if isinstance(target, ast.Name):
+        return [target.id]
+    if isinstance(target, (ast.Tuple, ast.List)):
+        return [name for item in target.elts for name in _assigned(item)]
+    if isinstance(target, (ast.Attribute, ast.Subscript, ast.Starred)):
+        return _assigned(target.value)
+    return []
+
+
+def _answer_names(tree):
+    """The variables that the solution sets last. They hold its answer if it shows nothing."""
+    for statement in reversed(tree.body):
+        targets = []
+        if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            break
+        if isinstance(statement, ast.Assign):
+            targets = statement.targets
+        elif isinstance(statement, (ast.AugAssign, ast.AnnAssign)):
+            targets = [statement.target]
+        elif isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call):
+            # A method such as `prices.sort()`. Its object changes.
+            if isinstance(statement.value.func, ast.Attribute):
+                targets = [statement.value.func.value]
+        names = [name for target in targets for name in _assigned(target)]
+        if names:
+            return names
+    raise CannotCompare
+
+
+class _Tee(io.StringIO):
+    """Keeps a copy of what goes to a stream."""
+
+    def __init__(self, stream):
+        super().__init__()
+        self._stream = stream
+
+    def write(self, text):
+        self._stream.write(text)
+        return super().write(text)
+
+    def flush(self):
+        self._stream.flush()
+
+
+class Attempt:
+    """One run of an exercise.
+
+    Create it before the reader's code runs. With a solution, it goes on to
+    compare what the two do.
+    """
+
+    def __init__(self, code, label, envir, solution=None):
+        self.code = code
+        self.label = label
+        self.envir = envir
+        self.solution = solution
+        self.space = runtime.namespace(envir)
+        self.printed = None
+        if solution is not None:
+            _start_over(envir, label)
+            self.prepare()
+        self.before = dict(self.space)
+
+    def prepare(self):
+        """Give the solution copies of the variables it names, as they are now."""
+        self.printed = _Tee(sys.stdout)
+        self.start = {"__name__": "__main__"}
+        try:
+            self.tree = ast.parse(self.solution, f"<{self.label}-solution>")
+        except SyntaxError:
+            self.tree = None
+            return
+        copies = {}
+        for name in {node.id for node in ast.walk(self.tree) if isinstance(node, ast.Name)}:
+            try:
+                value = self.space[name]
+            except KeyError:
+                continue
+            try:
+                value = copy.deepcopy(value, copies)
+            except Exception:  # noqa: BLE001 - modules, for one, can't be copied
+                pass
+            self.start[name] = value
+
+    def listen(self):
+        """Keep what the reader's code prints, if there is a solution to compare it with."""
+        return contextlib.redirect_stdout(self.printed) if self.printed else contextlib.nullcontext()
+
+    def finish(self):
+        """Note what the code changed, for the next check to start over."""
+        _remember(self.envir, self.label, self.before)
+
+    async def solve(self, evaluate):
+        """Run the solution out of sight. Return its last value and what it printed."""
+        label = f"{self.label}-solution"
+        answers = list(runtime._answers)
+
+        def replay():
+            if not answers:
+                raise CannotCompare
+            return answers.pop(0)
+
+        emit, runtime._emit = runtime._emit, None
+        runtime._replay = replay
+        printed = io.StringIO()
+        runtime.register_source(self.solution, label)
+        try:
+            with contextlib.redirect_stdout(printed), contextlib.redirect_stderr(io.StringIO()):
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    value = await evaluate(self.solution, self.start, label)
+        finally:
+            runtime._emit, runtime._replay = emit, None
+            pyplot = sys.modules.get("matplotlib.pyplot")
+            if pyplot is not None:
+                pyplot.close("all")
+        return value, printed.getvalue()
+
+    def mistake(self, code, mine, right, right_printed):
+        """What is wrong with the answer, or None if it is correct."""
+        printed = self.printed.getvalue()
+        if right is not None:
+            _require_comparable(right)
+            if mine is not None:
+                return None if _same(mine, right) else _difference(mine, right, "Your answer")
+            if not printed.strip():
+                if code.body and isinstance(code.body[-1], ast.Expr):
+                    return NO_VALUE
+                return "Your code doesn't show an answer. Put it on the last line."
+            return self.misprint([printed], [str(right), runtime._plain_repr(right)])
+        if right_printed.strip():
+            texts = [printed] if mine is None else [printed + str(mine), printed + runtime._plain_repr(mine)]
+            if not any(text.strip() for text in texts):
+                return "Your code doesn't print anything."
+            return self.misprint(texts, [right_printed])
+        for name in _answer_names(self.tree):
+            right = self.start.get(name)
+            if right is None or isinstance(right, types.ModuleType):
+                raise CannotCompare
+            _require_comparable(right)
+            try:
+                mine = self.space[name]
+            except KeyError:
+                return f"Your code doesn't define `{name}`."
+            if not _same(mine, right):
+                return _difference(mine, right, f"`{name}`")
+        return None
+
+    @staticmethod
+    def misprint(texts, expected):
+        if {_lines(text) for text in texts} & {_lines(text) for text in expected}:
+            return None
+        if {_squash(text) for text in texts} & {_squash(text) for text in expected}:
+            return ALMOST
+        return "What your code prints doesn't match the solution."
+
+    async def verdict(self, mine, evaluate):
+        """Whether the answer is correct, or None if that can't be told."""
+        try:
+            code = ast.parse(self.code)
+            if self.tree and ast.dump(code) == ast.dump(self.tree):
+                return {"correct": True, "message": ""}
+            mistake = self.mistake(code, mine, *await self.solve(evaluate))
+            return {"correct": mistake is None, "message": mistake or ""}
+        except CannotCompare:
+            return {"correct": None, "message": UNCHECKED_MESSAGE}
+        except Exception as exc:  # noqa: BLE001 - not the reader's mistake
+            detail = runtime.clean_traceback(exc, f"{self.label}-solution")
+            return {"correct": None, "message": UNCHECKED_MESSAGE, "detail": detail}

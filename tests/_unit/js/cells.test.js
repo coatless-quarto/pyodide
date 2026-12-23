@@ -68,7 +68,7 @@ describe('cells', () => {
     observers = []
     editors = []
     clipboard = []
-    ctx = loadBrowserScripts(['qpyodide-output.js', 'qpyodide-history.js', 'qpyodide-cells.js'], {
+    ctx = loadBrowserScripts(['qpyodide-output.js', 'qpyodide-history.js', 'qpyodide-exercises.js', 'qpyodide-cells.js'], {
       globals: {
         // Resolve the host's timers at call time so vi.useFakeTimers() applies.
         setInterval: (...args) => setInterval(...args),
@@ -267,8 +267,25 @@ describe('cells', () => {
   it('passes run options parsed from the cell options', () => {
     const cell = interactive({ label: 'fig', warning: 'false', 'fig-width': '4', 'fig-height': '3', dpi: '' })
     cell.run()
-    expect(engine.calls[0].options).toEqual({ label: 'fig', warning: false, figWidth: 4, figHeight: 3, dpi: null, envir: null, input: true })
+    expect(engine.calls[0].options).toEqual({ label: 'fig', warning: false, figWidth: 4, figHeight: 3, dpi: null, envir: null, exercise: false, solution: null, input: true })
     expect(engine.calls[0].code).toBe('1 + 1')
+  })
+
+  it('sends the solution along only to check an answer', () => {
+    const cell = q.createCell({ id: 3, code: '1', options: { ...OPTIONS, exercise: 'true' }, solution: '2' }, engine)
+    const verdicts = []
+    cell.showVerdict = (verdict) => verdicts.push(verdict)
+    cell.checkButton = ctx.document.createElement('button')
+    cell.run()
+    expect(engine.calls[0].options).toMatchObject({ exercise: true, solution: null })
+    expect(cell.checkButton.disabled).toBe(true)
+    finish(engine.calls[0])
+    expect(cell.checkButton.disabled).toBe(false)
+    cell.run(undefined, { check: true })
+    expect(engine.calls[1].options.solution).toBe('2')
+    engine.calls[1].handlers.onStart()
+    engine.calls[1].handlers.onVerdict({ correct: true, message: '' })
+    expect(verdicts, 'the last one goes as a run starts').toEqual([null, { correct: true, message: '' }])
   })
 
   const activity = (cell) => $(cell, '.qpyodide-activity-message').textContent.trim()
@@ -566,9 +583,9 @@ describe('cells', () => {
 
   it('runOptionsFor parses numbers and turns blanks into null', () => {
     expect(q.runOptionsFor({ label: 'a', warning: 'true', 'fig-width': '6.5', 'fig-height': '', dpi: '144', envir: 'exercise-1' }))
-      .toEqual({ label: 'a', warning: true, figWidth: 6.5, figHeight: null, dpi: 144, envir: 'exercise-1' })
+      .toEqual({ label: 'a', warning: true, figWidth: 6.5, figHeight: null, dpi: 144, envir: 'exercise-1', exercise: false })
     expect(q.runOptionsFor({ label: 'b', warning: 'false', 'fig-width': 'wide', 'fig-height': undefined, dpi: '' }))
-      .toEqual({ label: 'b', warning: false, figWidth: null, figHeight: null, dpi: null, envir: null })
+      .toEqual({ label: 'b', warning: false, figWidth: null, figHeight: null, dpi: null, envir: null, exercise: false })
   })
 
   it('says which environment it belongs to, if it is not the shared one', () => {

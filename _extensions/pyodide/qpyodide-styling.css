@@ -13,6 +13,7 @@ body {
   --qpyodide-error-border: #f1aeb5;
   --qpyodide-muted: #6c757d;
   --qpyodide-ready: #0d7a20;
+  --qpyodide-caution: #9a5b00;
   --qpyodide-button-bg: #ffffff;
   --qpyodide-button-border: #c9ced4;
   --qpyodide-stop: #b3261e;
@@ -42,6 +43,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   --qpyodide-error-border: #7a2e2e;
   --qpyodide-muted: #adb5bd;
   --qpyodide-ready: #5cd17a;
+  --qpyodide-caution: #f0b429;
   --qpyodide-button-bg: #363b40;
   --qpyodide-button-border: #545b62;
   --qpyodide-stop: #ff8a80;

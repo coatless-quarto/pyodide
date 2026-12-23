@@ -35,6 +35,55 @@ test.describe('exercises', () => {
   })
 })
 
+test.describe('checking answers', () => {
+  const fixture = useFixture('e2e-exercise')
+
+  const write = (page, id, code) => page.evaluate(async ([number, text]) => {
+    const cell = globalThis.qpyodide.page.cells.find((each) => each.id === number)
+    const editor = await cell.ensureEditor()
+    editor.setValue(text)
+  }, [id, code])
+
+  test('says whether the answer matches the solution', { tag: '@firefox' }, async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    const cell = page.locator('#qpyodide-interactive-area-1')
+    const check = cell.getByRole('button', { name: 'Check' })
+    const verdict = cell.getByRole('status')
+    await check.click()
+    await expect(verdict).toHaveText("Not yet. Your code doesn't show an answer. Put it on the last line.")
+
+    // A leftover of the solution's own names must not trip it up.
+    await write(page, 1, 'sum = 0\nsum')
+    await check.click()
+    await expect(verdict).toHaveText("Not yet. Your answer doesn't match the solution.")
+    await write(page, 1, 'print("adding")\n1 + sum([5])')
+    await check.click()
+    await expect(verdict).toHaveText('Correct!')
+    await expect(cellOutput(page, 1)).toHaveText(/^adding\s*6$/)
+
+    await write(page, 1, 'oops')
+    await check.click()
+    await expect(cellOutput(page, 1)).toContainText("name 'oops' is not defined")
+    await expect(verdict).toBeHidden()
+
+    // The solution of this one is text with code in two pieces.
+    const other = page.locator('#qpyodide-interactive-area-4')
+    await other.getByRole('button', { name: 'Check' }).click()
+    await expect(other.getByRole('status')).toHaveText("Not yet. Your answer doesn't match the solution.")
+    await write(page, 4, 'def one(): return 3 - 2\none()')
+    await runCell(page, 4)
+    await expect(other.getByRole('status'), 'Run alone says nothing').toBeHidden()
+    await other.getByRole('button', { name: 'Check' }).click()
+    await expect(other.getByRole('status')).toHaveText('Correct!')
+
+    // One has no solution, the other turned checks off.
+    for (const id of [2, 5]) {
+      await expect(page.locator(`#qpyodide-interactive-area-${id}`).getByRole('button', { name: 'Check' })).toHaveCount(0)
+    }
+  })
+})
+
 test.describe('exercises on slides', () => {
   const fixture = useFixture('e2e-exercise-revealjs')
 

@@ -61,6 +61,7 @@ local packages = {}
 ---@field id integer Position of the cell in the document, starting at 1
 ---@field code string Cell code without the `#|` option lines
 ---@field options QpyodideCellOptions
+---@field solution string? What to check the reader's answer against, for exercises
 
 --- Define a counter variable
 ---@type integer
@@ -335,6 +336,7 @@ local function ensurePyodideSetup()
   if next(exercises) then
     quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-exercises.css"), "css"))
     quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-exercises.js"), "module"))
+    quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide_exercises.py"), "json", "qpyodide-python-exercises"))
   end
 
   -- Quarto leaves almost no right margin on a page with nothing to put there,
@@ -380,6 +382,10 @@ local function isPyodideCell(el)
   return utils.isPyodideFormat(quarto.doc.is_format) and el.classes:includes("{pyodide-python}")
 end
 
+--- The code of each exercise's solution, by the label of the exercise.
+---@type table<string, string>
+local solutions = {}
+
 ---@param el pandoc.CodeBlock
 local function collectExercise(el)
   if not isPyodideCell(el) then return end
@@ -405,7 +411,16 @@ end
 ---@return pandoc.Block[]?
 local function enableHelpDiv(el)
   local help = utils.helpFor(el.identifier, exercises)
-  return help and helpBlocks(help, el)
+  if not help then return nil end
+  if help.kind == "solution" then
+    -- The Python in it, which can come in pieces with text in between.
+    local pieces = {}
+    el:walk({ CodeBlock = function(block)
+      if block.classes:includes("python") then pieces[#pieces + 1] = block.text end
+    end })
+    if #pieces > 0 then solutions[help.exercise] = table.concat(pieces, "\n\n") end
+  end
+  return helpBlocks(help, el)
 end
 
 --- Replace a `{pyodide-python}` code cell with an insertion point.
@@ -419,7 +434,9 @@ local function enablePyodideCodeCell(el)
   local cellCode, cellOptions = utils.extractCodeBlockOptions(el, qpyodideDefaultCellOptions)
   local help = utils.helpFor(cellOptions["label"], exercises)
   if help then
-    return helpBlocks(help, pandoc.CodeBlock(table.concat(cellCode, "\n"), { class = "python" }))
+    local text = table.concat(cellCode, "\n")
+    if help.kind == "solution" then solutions[help.exercise] = text end
+    return helpBlocks(help, pandoc.CodeBlock(text, { class = "python" }))
   end
 
   missingPyodideCell = false
@@ -445,6 +462,12 @@ end
 local function stitchDocument(doc)
   if missingPyodideCell then
     return doc
+  end
+  for _, cell in ipairs(qpyodideCapturedCodeBlocks) do
+    local options = cell.options
+    if options["exercise"] == "true" and options["check"] ~= "false" then
+      cell.solution = solutions[options["label"]]
+    end
   end
   ensurePyodideSetup()
   return doc

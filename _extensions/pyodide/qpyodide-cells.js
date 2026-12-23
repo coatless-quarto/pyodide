@@ -67,6 +67,7 @@
       figHeight: number(options['fig-height']),
       dpi: number(options.dpi),
       envir: options.envir || null,
+      exercise: options.exercise === 'true',
     }
   }
 
@@ -196,9 +197,11 @@
 
   /** What every kind of cell shares: options, an output area and a run helper. */
   class Cell {
-    constructor({ id, code, options }, engine) {
+    constructor({ id, code, options, solution = null }, engine) {
       this.id = id
       this.originalCode = code
+      // What a check compares with, for exercises.
+      this.solution = solution
       this.options = options
       this.engine = engine
       this.pending = null
@@ -211,7 +214,7 @@
     }
 
     /** Ask the engine to run `code`; null if this cell already has a run waiting or going. */
-    execute(code, hooks, { front = false, onStart } = {}) {
+    execute(code, hooks, { front = false, onStart, solution = null } = {}) {
       if (this.pending) return null
       const state = { done: false, handle: null }
       this.pending = state
@@ -245,6 +248,7 @@
         onInput: (prompt, reply) => hooks.onInput?.(prompt, reply),
         onStream: (name, text) => this.renderer.stream(name, text),
         onDisplay: (data, metadata) => this.renderer.display(data, metadata),
+        onVerdict: (verdict) => hooks.onVerdict?.(verdict),
         onDone: (result) => {
           state.done = true
           if (this.pending === state) this.pending = null
@@ -260,7 +264,7 @@
       }
 
       // Only cells that show their output from the start can ask for input.
-      const options = { ...qpyodide.runOptionsFor(this.options), input: Boolean(hooks.onInput) }
+      const options = { ...qpyodide.runOptionsFor(this.options), solution, input: Boolean(hooks.onInput) }
       state.handle = this.engine.run(code, options, handlers, front ? { front: true } : {})
       return state.handle
     }
@@ -371,7 +375,19 @@
 
       root.append(toolbar, this.editorArea, this.activity, this.output)
       this.element = root
-      if (this.options.exercise === 'true') qpyodide.addHelp(this)
+      // Exercises with a solution have these. See qpyodide-exercises.js.
+      this.checkButton = null
+      this.showVerdict = null
+      if (this.options.exercise === 'true') {
+        qpyodide.addHelp(this)
+        qpyodide.addCheck(this)
+      }
+    }
+
+    /** Whether the reader can start a run. */
+    setRunnable(runnable) {
+      this.runButton.disabled = !runnable
+      if (this.checkButton) this.checkButton.disabled = !runnable
     }
 
     /** The name of the environment that keeps the cell's variables, if they aren't shared by all. */
@@ -489,11 +505,11 @@
       this.ticker = null
     }
 
-    run(code = this.code, { front = false, onStart, onDone, startup = false } = {}) {
+    run(code = this.code, { front = false, onStart, onDone, startup = false, check = false } = {}) {
       let showActivity = null
       return this.execute(code, {
         onPending: () => {
-          this.runButton.disabled = true
+          this.setRunnable(false)
           this.setStatus('')
           this.setPhase('queued')
           showActivity = setTimeout(() => { this.activity.hidden = false }, ACTIVITY_DELAY_MS)
@@ -504,6 +520,7 @@
           this.setPhase('queued')
         },
         onStart: () => {
+          this.showVerdict?.(null)
           this.showNumber(++this.engine.runCount)
           this.ranMs = 0
           this.showRunning()
@@ -519,6 +536,7 @@
         onLoaded: () => {
           this.showRunning()
         },
+        onVerdict: (verdict) => this.showVerdict?.(verdict),
         onInput: (prompt, reply) => {
           this.pauseClock()
           this.setActivity('Waiting for your answer')
@@ -541,12 +559,12 @@
           clearTimeout(showActivity)
           const stopHadFocus = document.activeElement === this.stopButton
           this.activity.hidden = true
-          this.runButton.disabled = false
+          this.setRunnable(true)
           if (stopHadFocus) this.runButton.focus({ preventScroll: true })
           this.showResult(result)
           onDone?.(result)
         },
-      }, { front, onStart })
+      }, { front, onStart, solution: check ? this.solution : null })
     }
 
     showResult(result) {

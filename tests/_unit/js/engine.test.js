@@ -47,6 +47,7 @@ describe('PyodideEngine', () => {
       packages: ['attrs'],
       workerSource: 'worker source',
       runtimeSource: 'runtime source',
+      exercisesSource: 'exercises source',
       createWorker: (source) => {
         const worker = new FakeWorker(source)
         workers.push(worker)
@@ -70,7 +71,7 @@ describe('PyodideEngine', () => {
     ctx = loadBrowserScripts(['qpyodide-engine.js'])
   })
 
-  it('start posts init with indexURL, homeDir, packages, runtimeSource and a null interruptBuffer when not isolated', () => {
+  it('start posts init with indexURL, homeDir, packages, both Python sources and a null interruptBuffer when not isolated', () => {
     const engine = makeEngine()
     engine.start()
     expect(workers).toHaveLength(1)
@@ -81,6 +82,7 @@ describe('PyodideEngine', () => {
       homeDir: '/home/pyodide',
       packages: ['attrs'],
       runtimeSource: 'runtime source',
+      exercisesSource: 'exercises source',
       interruptBuffer: null,
     }])
     expect(engine.state).toBe('starting')
@@ -198,6 +200,15 @@ describe('PyodideEngine', () => {
       ['display', { 'text/plain': '2' }, {}],
     ])
     expect(await handle.done).toMatchObject({ ok: true, error: null, stopped: false, restarted: false })
+  })
+
+  it('sends the solution of an exercise and routes the verdict back', () => {
+    const engine = readyEngine()
+    const verdicts = []
+    const handle = engine.run('x', { ...OPTIONS, exercise: true, solution: '2' }, { onVerdict: (verdict) => verdicts.push(verdict) })
+    expect(workers[0].runs()[0]).toMatchObject({ exercise: true, solution: '2' })
+    workers[0].emit({ type: 'verdict', runId: handle.id, correct: false, message: 'No.' })
+    expect(verdicts).toEqual([{ correct: false, message: 'No.', detail: undefined }])
   })
 
   it('routes loaded to the run with the matching runId', () => {

@@ -1,6 +1,16 @@
 /* quarto-pyodide exercises: styles for pages that have some. They follow
    qpyodide-styling.css, which defines the colours. */
 
+/* Pressable, like Run. */
+.qpyodide-button-check {
+  background-color: var(--qpyodide-button-bg);
+  border-color: var(--qpyodide-button-border);
+}
+
+.qpyodide-button-check:not(:disabled):hover {
+  border-color: var(--qpyodide-muted);
+}
+
 .qpyodide-button-help {
   color: var(--qpyodide-muted);
   white-space: nowrap;
@@ -86,6 +96,35 @@
   margin-top: 0.75rem;
 }
 
+/* How the answer to an exercise compares with its solution. */
+.qpyodide-verdict {
+  --qpyodide-verdict: var(--qpyodide-muted);
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.55rem 0.85rem;
+  color: var(--qpyodide-text);
+  font-size: 0.9rem;
+  background-color: color-mix(in srgb, var(--qpyodide-verdict) 9%, transparent);
+  border-top: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-verdict[hidden] {
+  display: none;
+}
+
+.qpyodide-verdict[data-verdict="correct"] {
+  --qpyodide-verdict: var(--qpyodide-ready);
+}
+
+.qpyodide-verdict[data-verdict="wrong"] {
+  --qpyodide-verdict: var(--qpyodide-caution);
+}
+
+.qpyodide-verdict :is(i, strong) {
+  color: var(--qpyodide-verdict);
+}
+
 /* They wait in the page until the exercise is there. */
 @media (scripting: enabled) {
   .qpyodide-help-source {
@@ -93,7 +132,8 @@
   }
 }
 
-.reveal .qpyodide-help-part {
+.reveal .qpyodide-help-part,
+.reveal .qpyodide-verdict {
   font-size: 0.5em;
 }
 

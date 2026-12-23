@@ -9,7 +9,7 @@ format:
     toc: true
 ---
 
-An exercise is a code cell with help attached: hints that show one at a time, and a solution. Mark the cell with `exercise: true` and give it a `label`. Everything that belongs to it carries that label plus an ending, as in the R package [learnr](https://rstudio.github.io/learnr/).
+An exercise is a code cell with help attached: hints that show one at a time, and a solution to check the answer against. Mark the cell with `exercise: true` and give it a `label`. Everything that belongs to it carries that label plus an ending, as in the R package [learnr](https://rstudio.github.io/learnr/).
 
 | Label | What it is |
 |---|---|
@@ -131,9 +131,29 @@ Two functions do most of the work:
 :::
 ````
 
+# Checking answers
+
+An exercise with a solution has a "Check" button. It runs the reader's code, then runs the solution out of sight, and compares what comes out. How readers get there doesn't matter: in the first exercise above, a loop is as correct as `sum()`.
+
+What counts is what the solution ends with.
+
+| The solution | What is compared |
+|---|---|
+| ends with a value, such as `total` | The value on the last line. |
+| prints something | The printed text. |
+| ends with an assignment, such as `total = 16` | The variable of that name. |
+
+Numbers may differ by rounding errors, and tables and arrays are compared value by value. If the answer is wrong, the page says how it differs where it can, such as a list that is too short, without giving the answer away.
+
+A few answers can't be compared, such as plots, or functions that are never called. The page then asks readers to compare with the solution themselves. To check a function, call it on the last line of the solution, as the second exercise above does. If the answer is random, set a seed in the exercise and in the solution.
+
+To leave the button out, give the exercise the option `check: false`.
+
 # Variables
 
 Each exercise has an [environment](qpyodide-cell-options.qmd#envir) of its own, named after its label. Two exercises can both use `total` without getting in each other's way, and both can read what ordinary cells define. To let an exercise share its variables with the rest of the page, give it `envir: global`.
+
+A check starts over: what the reader's earlier tries have defined doesn't count, for them or for the solution. What other cells have defined does.
 
 ::: {.callout-note}
 Hints and solutions are part of the page, so a curious reader can find them in its source. In formats without interactive cells, such as PDF, they show as ordinary code and text.
