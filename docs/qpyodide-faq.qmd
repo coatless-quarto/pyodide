@@ -75,7 +75,11 @@ import seaborn as sns
 
 To install packages before any cell runs, list them under [`packages`](qpyodide-document-options.qmd#packages) in the document options instead.
 
-More details can be found on Pyodide's [Loading package](https://pyodide.org/en/stable/usage/loading-packages.html#installing-wheels-from-arbitrary-urls) documentation.
+The page on [using Python packages](qpyodide-using-packages.qmd) has more, such as how to choose versions and what the error messages mean.
+
+### Can my cells read a file from my computer?
+
+No, but they can read files from the web and files that you publish with your document. See [Loading Data](qpyodide-loading-data.qmd).
 
 ### Which Pyodide versions work?
 
@@ -89,7 +93,7 @@ quarto-pyodide runs Pyodide in a Web Worker, a background thread of the browser 
 
 ### What happens when a download is slow?
 
-After ten seconds the page or the cell says "The connection seems slow" and asks for the missing files again over a new connection, which often helps when only the first one is slow. That works in Chrome and Edge. Other browsers wait for the first download to finish.
+After ten seconds the page or the cell says "The connection seems slow" and asks for the missing files again over a new connection, which often helps when only the first one is slow. That works in Chrome and Edge, though not for the largest packages in a private window. Other browsers wait for the first download to finish.
 
 ### Can Python code change the page?
 

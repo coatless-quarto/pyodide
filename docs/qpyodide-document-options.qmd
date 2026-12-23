@@ -103,7 +103,7 @@ pyodide:
 
 While they install, the Python panel shows "Installing scikit-learn, cowsay". If a package can't be installed, the others still are, and the panel names the one that failed.
 
-You don't need to list packages that cells import. Pyodide loads the packages it ships the first time a cell imports them.
+You don't need to list packages that cells import. Pyodide loads the packages it ships the first time a cell imports them. [Using Python Packages](qpyodide-using-packages.qmd) covers versions, wheels of your own and packages that don't install.
 
 ## `panel`
 

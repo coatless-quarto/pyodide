@@ -1,0 +1,123 @@
+---
+title: "Loading Data"
+subtitle: "Read files from the web, from your site and from the page itself"
+date: "12-23-2026"
+date-modified: last-modified
+engine: markdown
+format:
+  html:
+    toc: true
+---
+
+Python runs in the reader's browser, not on your computer. It can't see your files, so a path such as `data/penguins.csv` that works in a Jupyter notebook fails here. Give your data an address on the web instead, or put it in the page.
+
+# From the web
+
+Pass the address to the function that reads the file:
+
+```{pyodide-python}
+import pandas as pd
+
+penguins = pd.read_csv("https://coatless.github.io/raw-data/penguins.csv")
+penguins.head()
+```
+
+`polars.read_csv()`, `requests` and `urllib` work too. To talk to a web API, ask it for JSON:
+
+```{pyodide-python}
+import requests
+
+repo = requests.get("https://api.github.com/repos/coatless-quarto/pyodide").json()
+repo["description"]
+```
+
+## Sites that say no
+
+Browsers only let a page read from another site if that site agrees, through a rule called [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS). A file can open fine in a browser tab and still fail here with an error like this:
+
+```default
+NetworkError: Failed to execute 'send' on 'XMLHttpRequest'
+```
+
+Nothing in your code can change that. Put a copy of the file somewhere that allows it. GitHub does, both for files on GitHub Pages and for the "Raw" address of a file in a public repository. The address also has to start with `https://`.
+
+# Files next to your document
+
+Your own site is always allowed. Tell Quarto to publish the file along with the document:
+
+```yaml
+---
+title: My document
+format:
+  html:
+    resources:
+      - penguins.csv
+---
+```
+
+For a website or a book, list it in `_quarto.yml` instead:
+
+```yaml
+project:
+  type: website
+  resources:
+    - data/*
+```
+
+Then read it by its full address. For a document at `https://example.org/course/lesson.html`, that is:
+
+```python
+pd.read_csv("https://example.org/course/penguins.csv")
+```
+
+Publish the file before you use it. A preview on your computer also reads the published copy, so it won't show changes you haven't published yet.
+
+# Small tables in the page
+
+A few rows fit right in the code, which also works without a connection to your site:
+
+```{pyodide-python}
+import io
+import pandas as pd
+
+people = pd.read_csv(io.StringIO("""
+name,born
+Ada,1815
+Grace,1906
+Katherine,1918
+"""))
+people
+```
+
+In a [setup cell](qpyodide-cell-options.qmd#context), readers get the table without seeing where it came from.
+
+# Data that comes with a package
+
+Some packages bring data along. scikit-learn is one that Pyodide ships:
+
+```{pyodide-python}
+from sklearn.datasets import load_iris
+
+load_iris(as_frame=True).frame.head()
+```
+
+# Files that Python writes
+
+Python has a small disk of its own inside the page. Cells can write files there and read them again, which saves downloading the same data twice:
+
+```{pyodide-python}
+from urllib.request import urlretrieve
+
+urlretrieve("https://coatless.github.io/raw-data/penguins.csv", "penguins.csv")
+print("Saved")
+```
+
+```{pyodide-python}
+import os
+import pandas as pd
+
+print(os.getcwd(), os.listdir())
+pd.read_csv("penguins.csv").shape
+```
+
+The files start in `/home/pyodide`, or in the folder you set with [`home-dir`](qpyodide-document-options.qmd#home-dir). They are gone when the reader leaves the page or Python restarts, so load anything that other cells need in a setup cell. Setup cells run again after a restart.

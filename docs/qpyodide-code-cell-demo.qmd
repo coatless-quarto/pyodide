@@ -196,6 +196,8 @@ penguins = load_penguins()
 penguins.head()
 ```
 
+[Using Python Packages](qpyodide-using-packages.qmd) has more on versions, your own packages and error messages.
+
 ## Graphing
 
 matplotlib figures appear under the cell when it finishes running, so `plt.show()` is optional. Each figure has a button that downloads it as a PNG file. Set the size with the `fig-width`, `fig-height` and `dpi` [cell options](qpyodide-cell-options.qmd#figures).
@@ -286,3 +288,5 @@ import pandas as pd
 df = pd.read_csv("https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv")
 df.head()
 ```
+
+[Loading Data](qpyodide-loading-data.qmd) shows other ways to get data into a page.

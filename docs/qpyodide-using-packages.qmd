@@ -1,0 +1,99 @@
+---
+title: "Using Python Packages"
+subtitle: "Import what Pyodide ships and install the rest"
+date: "12-23-2026"
+date-modified: last-modified
+engine: markdown
+format:
+  html:
+    toc: true
+---
+
+Python in the browser has most of the packages people use for data work. Many come with [Pyodide](https://pyodide.org/en/stable/) and only need an `import`. Others have to be installed first, either when the page opens or from a cell.
+
+# Packages that come with Pyodide
+
+Pyodide ships close to 300 packages, among them NumPy, pandas, polars, SciPy, scikit-learn, statsmodels, matplotlib and altair. Its documentation has [the full list](https://pyodide.org/en/stable/usage/packages-in-pyodide.html).
+
+Import them as you would anywhere else. The first cell that imports a package downloads it, along with everything it needs, and says so under the code. Later imports are instant.
+
+```{pyodide-python}
+from scipy import stats
+
+stats.norm.cdf(1.96)
+```
+
+# Packages from PyPI
+
+Pyodide can install a package from [PyPI](https://pypi.org/) if it is written in Python only. On the package's "Download files" page, look for a file that ends in `py3-none-any.whl`.
+
+## When the page opens
+
+List the package under `packages` and it is there before any cell runs. This suits packages that several cells need.
+
+```yaml
+pyodide:
+  packages:
+    - cowsay
+    - seaborn
+```
+
+Readers wait for these packages before they can run anything, so leave out the ones that Pyodide ships. Cells load those by themselves.
+
+## From a cell
+
+Call `micropip.install()` to install a package when the cell runs. Pages load faster this way if only one cell needs it. `micropip` is already imported, and the call needs an `await` in front.
+
+```{pyodide-python}
+await micropip.install("cowsay")
+
+import cowsay
+cowsay.cow("Moo from the browser")
+```
+
+If the reader shouldn't see the line, put it in a [setup cell](qpyodide-cell-options.qmd#context).
+
+# Choosing a version
+
+Packages from PyPI take the usual version rules, in both places:
+
+```yaml
+pyodide:
+  packages:
+    - cowsay==6.0
+    - "seaborn<0.13"
+```
+
+Pyodide ships one version of each of its own packages. To get another one, choose another Pyodide release with the [`version`](qpyodide-document-options.qmd#version) document option. That changes the version of Python too. This cell shows what the page has right now:
+
+```{pyodide-python}
+import sys
+import pandas
+
+print("Python", sys.version.split()[0])
+print("pandas", pandas.__version__)
+```
+
+# Your own package
+
+A package doesn't have to be on PyPI. Build a wheel with `python -m build --wheel`, publish the `.whl` file on the web and use its full address in place of the name:
+
+```yaml
+pyodide:
+  packages:
+    - https://example.org/wheels/mypackage-1.0-py3-none-any.whl
+```
+
+The file can sit [next to your document](qpyodide-loading-data.qmd#files-next-to-your-document). On another site, that site has to [allow it](qpyodide-loading-data.qmd#sites-that-say-no).
+
+# When a package doesn't work
+
+The Python panel names every package from the `packages` option that couldn't be installed. The others still are. In a cell, the error says why:
+
+| Message | What it means |
+|---|---|
+| `No module named 'seaborn'` | Pyodide doesn't ship the package. Install it first. |
+| `Can't fetch metadata for 'seabron'` | PyPI has no package with that name. Check the spelling. |
+| `Can't find a pure Python 3 wheel for 'tensorflow'` | The package has compiled parts that nobody has built for the browser. |
+
+PyTorch and TensorFlow are the best-known packages that don't run in the browser. A few parts of Python don't either: a page can't start other programs with `subprocess`, start threads or open `tkinter` windows. Packages that rely on them may import and then fail when you call them.

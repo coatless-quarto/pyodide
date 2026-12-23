@@ -79,4 +79,4 @@ print('Blastoff!')
 
 In summary, this guide has provided an overview of how to incorporate the `quarto-pyodide` extension into your Quarto HTML documents using VS Code. We explored key workflow changes necessary for incorporating interactive Python code into your Quarto HTML documents, from installation to document rendering.
 
-For your next steps consider looking at different use cases for [interactive options](qpyodide-code-cell-demo.qmd), how to write [exercises](qpyodide-exercises.qmd), the [cell options](qpyodide-cell-options.qmd) and the [document options](qpyodide-document-options.qmd).
+For your next steps consider looking at different use cases for [interactive options](qpyodide-code-cell-demo.qmd), how to write [exercises](qpyodide-exercises.qmd), how to [use packages](qpyodide-using-packages.qmd) and [load data](qpyodide-loading-data.qmd), the [cell options](qpyodide-cell-options.qmd) and the [document options](qpyodide-document-options.qmd).
