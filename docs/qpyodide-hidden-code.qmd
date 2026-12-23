@@ -1,0 +1,131 @@
+---
+title: "Hiding and Running Code"
+subtitle: "Prepare a page out of sight and show results without a click"
+date: "12-23-2026"
+date-modified: last-modified
+engine: markdown
+format:
+  html:
+    toc: true
+---
+
+A cell normally shows its code and waits for the reader to press Run. Some code is better out of the way, such as loading a table that every example uses. The `context` option of a cell decides what readers see of it:
+
+| `context` | Code | Output | Runs |
+|---|---|---|---|
+| `interactive` (default) | shown | shown | when the reader presses Run |
+| `output` | hidden | shown | when the page opens |
+| `setup` | hidden | hidden | when the page opens |
+
+Quarto's own `echo` and `include` options have no effect on `{pyodide-python}` cells.
+
+:::{.callout-caution}
+Hidden code is still part of the page. Anyone who looks at the page's source can read it, so don't put passwords or exam answers in it.
+:::
+
+# Preparing in the background
+
+A setup cell runs on its own when the page opens and leaves its variables to the other cells. This page loads a table that way:
+
+````md
+```{pyodide-python}
+#| context: setup
+import pandas as pd
+
+penguins = pd.read_csv("https://coatless.github.io/raw-data/penguins.csv")
+```
+````
+
+```{pyodide-python}
+#| context: setup
+import pandas as pd
+
+penguins = pd.read_csv("https://coatless.github.io/raw-data/penguins.csv")
+```
+
+Readers can start working with `penguins` right away:
+
+```{pyodide-python}
+penguins.groupby("species")["body_mass_g"].mean()
+```
+
+While Python loads, a short note stands where the setup cell is, and then it goes away. If a setup cell fails, its error shows on the page, so you notice before your readers do. When Python restarts, setup cells run again and the variables they made come back.
+
+# Showing only the result
+
+An output cell shows what its code gives and leaves the code out. It can print text, show a table or draw a figure:
+
+````md
+```{pyodide-python}
+#| context: output
+#| fig-alt: Scatter plot. Longer flippers go with heavier penguins.
+import matplotlib.pyplot as plt
+
+plt.scatter(penguins["flipper_length_mm"], penguins["body_mass_g"], s=12)
+plt.xlabel("Flipper length (mm)")
+plt.ylabel("Body mass (g)")
+```
+````
+
+```{pyodide-python}
+#| context: output
+#| fig-alt: Scatter plot. Longer flippers go with heavier penguins.
+import matplotlib.pyplot as plt
+
+plt.scatter(penguins["flipper_length_mm"], penguins["body_mass_g"], s=12)
+plt.xlabel("Flipper length (mm)")
+plt.ylabel("Body mass (g)")
+```
+
+If the result never changes and readers don't need Python to get it, an ordinary `{python}` cell with `engine: jupyter` does the job better. Quarto runs it when you render, and the page shows it at once.
+
+# Running a visible cell by itself
+
+With `autorun: true`, a cell shows its code and has already run when the reader gets there. They can change it and run it again.
+
+````md
+```{pyodide-python}
+#| autorun: true
+penguins["species"].value_counts()
+```
+````
+
+```{pyodide-python}
+#| autorun: true
+penguins["species"].value_counts()
+```
+
+To do that for a whole document, make it the default:
+
+```yaml
+pyodide:
+  cell-options:
+    autorun: true
+```
+
+# What runs when
+
+Python first installs what the [`packages`](qpyodide-document-options.qmd#packages) option lists. Then it runs the setup cells, the output cells and the ones with `autorun: true`, from the top of the page to the bottom. A cell can use what an earlier one made, so put a setup cell above the cells that need it.
+
+Readers can press Run in the meantime. Their cell waits its turn and runs once the others are done. Every cell that runs by itself makes the page start more slowly, so keep long calculations for cells that readers run when they want to.
+
+# Preparing a single exercise
+
+An [exercise](qpyodide-exercises.qmd#a-setup) can have a setup of its own. It only runs when a reader runs that exercise, and other cells don't see its variables:
+
+````md
+```{pyodide-python}
+#| label: heavy
+penguins
+```
+
+```{pyodide-python}
+#| label: heavy-setup
+penguins = penguins.dropna()
+```
+
+```{pyodide-python}
+#| label: heavy-solution
+penguins[penguins["body_mass_g"] > 5000]
+```
+````
