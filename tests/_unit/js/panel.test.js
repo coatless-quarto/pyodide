@@ -411,8 +411,8 @@ describe('the Python panel', () => {
 
   // A deck with the menu Quarto builds: a list of slides, a list of tools and
   // the button that opens them. The second slide is part of a stack.
-  const deck = () => {
-    const menu = { closeMenu: vi.fn() }
+  const deck = (options) => {
+    const menu = { closeMenu: vi.fn(), openPanel: vi.fn() }
     const indices = { first: { h: 0 }, second: { h: 1, v: 1 } }
     const panel = load(
       `<div class="reveal"><div class="slides"><section id="first"></section><section class="stack"><section id="second"></section></section></div>
@@ -425,6 +425,7 @@ describe('the Python panel', () => {
         <div data-panel="Custom0"><ul class="slide-menu-items"></ul></div>
       </nav></div>`,
       { Reveal: { isReady: () => true, on: () => {}, getIndices: (slide) => indices[slide.id], getPlugin: () => menu } },
+      options,
     )
     return { panel, menu }
   }
@@ -468,9 +469,18 @@ describe('the Python panel', () => {
     expect(panel.visible).toBe(false)
   })
 
+  it('in revealjs, lets the startup message open the tools', () => {
+    const onTools = vi.fn()
+    const { menu } = deck({ onTools })
+    onTools.mock.calls[0][0]()
+    expect(menu.openPanel).toHaveBeenCalledWith(null, 'Custom0')
+  })
+
   it('in revealjs without a tools menu, skips silently', () => {
-    const panel = load('<div class="reveal"><div class="slides"></div></div>', { Reveal: { isReady: () => true, on: () => {} } })
+    const onTools = vi.fn()
+    const panel = load('<div class="reveal"><div class="slides"></div></div>', { Reveal: { isReady: () => true, on: () => {} } }, { onTools })
     expect(panel.visible).toBe(false)
+    expect(onTools).not.toHaveBeenCalled()
     expect($('#qpyodide-view-history')).toBe(null)
     const [a] = cells(panel, makeCell(1, { into: '.slides' }))
     expect(() => a.run()).not.toThrow()

@@ -44,7 +44,7 @@ pyodide:
 | `home-dir` | `/home/pyodide` | Python's home directory and starting working directory. |
 | `packages` | none | Packages to install when Python starts. |
 | `panel` | `margin` | Where to show what Python is doing, with its controls: `margin`, `corner` or `none`. |
-| `show-startup-message` | only without a panel | Show Python's status under the page title. |
+| `show-startup-message` | only without a panel | Show Python's status under the page title, or in the corner of slides. |
 | `show-header-message` | `false` | Also show whether Stop can interrupt Python. Turns on `show-startup-message`. |
 | `cross-origin-isolation` | `auto` | Let Stop interrupt a cell and keep your variables: `auto`, `true` or `false`. |
 | `cell-options` | none | Defaults for every cell in the document. |
@@ -121,14 +121,16 @@ With `margin` or `corner`, the table of contents also marks each section that ha
 
 ## `show-startup-message`
 
-A line under the page title that says whether Python is loading, ready or failed. The panel says the same, so the line only shows on pages without one, such as slides. Set it to `true` or `false` to decide for yourself.
+A line under the page title that says whether Python is loading, ready or failed. The panel says the same, so the line only shows on pages without one. Set it to `true` or `false` to decide for yourself.
+
+On slides it is a small message in the bottom right corner instead, which shows on every slide and goes away once Python is ready. It also leads readers to the Python tools in the slide menu. Set it to `false` to leave it out.
 
 ```yaml
 pyodide:
   show-startup-message: true
 ```
 
-The line still appears if Python can't start, so readers learn why nothing runs.
+It still appears if Python can't start, so readers learn why nothing runs.
 
 ## `show-header-message`
 

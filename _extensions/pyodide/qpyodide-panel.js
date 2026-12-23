@@ -96,6 +96,7 @@
     constructor(list, actions) {
       this.actions = actions
       this.busy = false
+      this.panel = list.parentElement
       this.button = document.querySelector('.slide-menu-button')
       this.button?.append(element('span', 'qpyodide-mark'))
 
@@ -130,6 +131,12 @@
         tool('qpyodide-view-history', 'fa-solid fa-clock-rotate-left', 'View history', actions.viewHistory),
         tool('qpyodide-restart', 'fa-solid fa-rotate-right', 'Restart', actions.restart),
       )
+    }
+
+    /** Open the menu at Python's tools, which come after those of the deck. */
+    open() {
+      globalThis.Reveal?.getPlugin?.('menu')?.openPanel?.(null, this.panel.dataset.panel)
+      this.panel.scrollTop += this.status.getBoundingClientRect().top - this.panel.getBoundingClientRect().top
     }
 
     render({ phase, headline, cell, detail = '', busy }) {
@@ -208,10 +215,12 @@
   }
 
   class PagePanel {
-    constructor({ engine, placement = 'margin', delay = BUSY_DELAY_MS }) {
+    constructor({ engine, placement = 'margin', delay = BUSY_DELAY_MS, onTools = () => {} }) {
       this.engine = engine
       this.placement = placement
       this.delay = delay
+      // Hears how to open the tools in the menu, on slides that have one.
+      this.onTools = onTools
       this.busyTimer = null
       this.showBusy = false
       this.cells = []
@@ -255,7 +264,9 @@
       const tools = document.querySelector('div[data-panel="Custom0"] > ul.slide-menu-items')
       if (!tools) return
       this.slides = document.querySelector('div[data-panel="Slides"]')
-      this.views.push(new SlideMenu(tools, this.actions))
+      const menu = new SlideMenu(tools, this.actions)
+      this.views.push(menu)
+      this.onTools(() => menu.open())
       this.update()
     }
 

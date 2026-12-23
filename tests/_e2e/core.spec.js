@@ -217,6 +217,45 @@ test.describe('revealjs', () => {
   })
 })
 
+test.describe('startup on slides', () => {
+  const fixture = useFixture('e2e-revealjs')
+
+  test('every slide says what Python is doing until it is ready', { tag: '@firefox' }, async ({ page }) => {
+    let download
+    const held = new Promise((resolve) => { download = resolve })
+    await page.route('**/pyodide.mjs', async (route) => {
+      await held
+      await route.continue()
+    })
+    // Firefox only calls a page loaded once its worker has its imports.
+    await page.goto(fixture.url, { waitUntil: 'commit' })
+    await page.waitForFunction(() => globalThis.Reveal?.isReady?.())
+    const message = page.locator('.qpyodide-toast')
+    for (const slide of [0, 1, 2]) {
+      await page.evaluate((index) => globalThis.Reveal.slide(index), slide)
+      await expect(message).toBeVisible()
+      await expect(message).toContainText('Downloading Python…')
+      await expect(message).toBeInViewport({ ratio: 1 })
+    }
+    download()
+    await expect(message).toContainText('Python is ready')
+
+    // It leads to the menu, whose tools say the same from then on.
+    await message.getByRole('button', { name: 'menu under Tools' }).click()
+    await expect(page.locator('#qpyodide-restart')).toBeInViewport({ ratio: 1 })
+    await expect(message).toBeHidden()
+    await page.evaluate(() => globalThis.Reveal.getPlugin('menu').closeMenu())
+
+    // The space bar presses its button and leaves the slide alone.
+    await page.evaluate(() => qpyodide.page.engine.restart())
+    await expect(message).toBeVisible()
+    await message.getByRole('button', { name: 'Close' }).focus()
+    await page.keyboard.press(' ')
+    await expect(message).toBeHidden()
+    expect(await page.evaluate(() => globalThis.Reveal.getIndices().h)).toBe(2)
+  })
+})
+
 test.describe('oldest supported Pyodide', () => {
   const fixture = useFixture('e2e-floor')
 
