@@ -535,6 +535,21 @@ describe('PyodideEngine', () => {
     expect(lists).toEqual([variables])
   })
 
+  it('asks once for all the lists on the page that want to follow a run', () => {
+    const engine = makeEngine()
+    engine.start()
+    workers[0].emit(READY)
+    for (let i = 0; i < 2; i += 1) engine.on('ran', () => engine.requestVariables())
+    const asked = () => workers[0].posted.filter(({ type }) => type === 'variables').length
+    const run = engine.run('x = 1', OPTIONS)
+    workers[0].emit({ type: 'done', runId: run.id, error: null })
+    expect(asked()).toBe(1)
+    return Promise.resolve().then(() => {
+      engine.requestVariables()
+      expect(asked(), 'one that opens later').toBe(2)
+    })
+  })
+
   it('asks for a table in the same way', () => {
     const engine = makeEngine()
     const answers = []
@@ -543,9 +558,9 @@ describe('PyodideEngine', () => {
     engine.requestTable({ envir: 'ex01', name: 'df', start: 100 })
     expect(workers[0].posted).toHaveLength(1)
     workers[0].emit(READY)
-    engine.requestTable({ envir: 'ex01', name: 'df', start: 100 })
-    expect(workers[0].posted[1]).toEqual({ type: 'table', envir: 'ex01', name: 'df', start: 100 })
-    const answer = { type: 'table', envir: 'ex01', name: 'df', table: null }
+    engine.requestTable({ view: 2, envir: 'ex01', name: 'df', start: 100 })
+    expect(workers[0].posted[1]).toEqual({ type: 'table', view: 2, envir: 'ex01', name: 'df', start: 100 })
+    const answer = { type: 'table', view: 2, envir: 'ex01', name: 'df', table: null }
     workers[0].emit(answer)
     expect(answers).toEqual([answer])
   })

@@ -84,12 +84,12 @@ describe('the Python panel', () => {
     expect($('#qpyodide-restart').title).toBe('Restart Python (clears variables)')
   })
 
-  it('shows the variables of the environment a cell asks for, which may have none', () => {
+  it('lists the variables of each environment in the order of the page', () => {
     const panel = load()
     Object.assign(engine, { state: 'ready', on() { return this }, requestVariables() {} })
-    const list = cells(panel, makeCell(1, { envir: 'ex02' }), makeCell(2, { envir: 'ex01', context: 'setup' }), makeCell(3))
-    list[0].onEnvir('ex02')
-    panel.variables.show([{ name: 'x', type: 'int', value: '1', envir: 'ex01' }])
+    cells(panel, makeCell(1, { envir: 'ex02' }), makeCell(2, { envir: 'ex01', context: 'setup' }), makeCell(3))
+    $('#qpyodide-view-variables').click()
+    panel.variables.show(['ex01', 'ex02'].map((envir) => ({ name: 'x', type: 'int', value: '1', envir })))
     expect([...ctx.document.querySelectorAll('#qpyodide-variables th[scope="rowgroup"]')].map((title) => title.textContent)).toEqual(['ex02', 'ex01'])
   })
 

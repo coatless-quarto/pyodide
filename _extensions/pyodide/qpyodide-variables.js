@@ -1,12 +1,14 @@
-// quarto-pyodide variables: a window that lists what the reader's code has
-// defined, or the rows of one table. It follows along if cells are still
-// running.
+// quarto-pyodide variables: lists of what the reader's code has defined, which
+// can show the rows of one table instead. One window has the variables of the
+// whole page, and each cell with an environment of its own has a list of those.
+// Open lists follow along as cells run.
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
   const COLUMNS = ['Name', 'Type', 'Value']
 
   const EMPTY = 'No variables yet. Run a cell that creates some.'
+  const EMPTY_CELL = 'No variables yet. Run code that creates some.'
   const STARTING = 'Python is starting.'
   const FAILED = "Python couldn't start."
   const WAITING = 'Waiting for the running cell.'
@@ -33,7 +35,7 @@
 
   const count = (number) => number.toLocaleString('en')
   const inEnvir = ({ envir }) => (envir ? ` in ${envir}` : '')
-  const viewLabel = (variable) => `View ${variable.name}${inEnvir(variable)}`
+  const keyOf = ({ envir = '', name }) => JSON.stringify([envir, name])
 
   /** The table in the HTML from pandas or polars, without the styles they add. */
   function readTable({ html, types }) {
@@ -48,89 +50,62 @@
     return table
   }
 
+  let lastId = 0
+
+  /**
+   * What the window and the lists in cells have in common. Each of them says
+   * what it lists (`contents`) and where titles go (`title`), and has a `root`
+   * and a button to give the focus to if nothing else is left (`home`).
+   */
   class VariablesView {
-    constructor(engine) {
+    constructor(engine, backLabel) {
       this.engine = engine
+      // Answers with tables come back with this.
+      this.id = ++lastId
       this.following = false
-      // What the window shows, by name. Null until Python has answered.
+      // What the list shows, by name. Null until Python has answered.
       this.shown = null
-      // The environments of the page's cells, in order.
-      this.environments = []
-      // The one a cell asked for, listed even if it is empty, and whether to
-      // bring it into view when the list arrives.
-      this.asked = null
-      this.seek = false
       // The variables as Python last listed them.
       this.latest = []
       // The table that is open instead of the list: {envir, name, start}.
       this.table = null
 
-      this.dialog = new qpyodide.Dialog('qpyodide-variables', TITLE)
-      this.dialog.onClose = () => this.forget()
-      this.dialog.onEscape = () => {
-        if (!this.table) return false
-        this.backToList()
-        return true
-      }
-      this.back = iconButton('fa-chevron-left', 'Back to all variables', () => this.backToList())
+      this.back = iconButton('fa-chevron-left', backLabel, () => this.backToList())
       this.list = element('div', 'qpyodide-variables-list')
       // Lets keyboard users scroll it.
       this.list.tabIndex = 0
       // Which rows of a table these are, and buttons for the others.
       this.pages = element('div', 'qpyodide-table-pages')
-      this.dialog.header.after(this.list)
-      this.dialog.actions.prepend(this.pages)
     }
 
-    get isOpen() {
-      return this.dialog.element.isConnected
-    }
-
-    /** Open the window where it lists this environment. */
-    openAt(envir) {
-      this.asked = envir
-      this.seek = true
-      if (!this.isOpen) {
-        this.open()
-        return
-      }
-      if (this.table) this.backToList()
-      this.refresh()
-    }
-
-    open() {
-      if (this.isOpen) return
+    start() {
       this.follow()
       this.showTitle()
-      this.dialog.open()
       this.refresh()
-    }
-
-    close() {
-      this.dialog.close()
     }
 
     forget() {
       this.shown = null
-      this.asked = null
       this.table = null
     }
 
-    /** Title the window after a table, or say that it lists the variables. */
+    /** What the button that opens a table is called. */
+    viewLabel({ name }) {
+      return `View ${name}`
+    }
+
+    /** Name the open table, or go back to the title of the list. */
     showTitle(name, detail) {
-      const { heading, header } = this.dialog
-      heading.replaceChildren(name ?? TITLE, ...(detail ? [' ', element('small', '', detail)] : []))
-      header.replaceChildren(...(name ? [this.back] : []), heading)
+      this.title(name, name ? [name, ...(detail ? [' ', element('small', '', detail)] : [])] : [])
       this.pages.replaceChildren()
     }
 
     /** Do `work`, which may replace the button that has the focus. */
-    keepFocus(work, otherwise = this.dialog.closer) {
-      const root = this.dialog.element
-      const label = root.contains(document.activeElement) && document.activeElement.getAttribute('aria-label')
+    keepFocus(work, otherwise = this.home) {
+      const label = this.root.contains(document.activeElement) && document.activeElement.getAttribute('aria-label')
       work()
-      if (label === false || root.contains(document.activeElement)) return
-      const same = [...root.querySelectorAll('button:enabled')].find((button) => button.getAttribute('aria-label') === label)
+      if (label === false || this.root.contains(document.activeElement)) return
+      const same = [...this.root.querySelectorAll('button:enabled')].find((button) => button.getAttribute('aria-label') === label)
       const next = same ?? (typeof otherwise === 'function' ? otherwise() : otherwise)
       next.focus({ preventScroll: true })
     }
@@ -149,11 +124,13 @@
       this.engine.on('restarting', lost(STARTING))
       this.engine.on('fatal', lost(FAILED))
       this.engine.on('variables', whenOpen((variables) => {
+        // Another list on the page may have asked. That is no news here.
+        const same = this.shown && JSON.stringify(variables) === JSON.stringify(this.latest)
         this.latest = variables
-        if (!this.table) this.keepFocus(() => this.show(variables))
+        if (!this.table && !same) this.keepFocus(() => this.show(variables))
       }))
-      this.engine.on('table', whenOpen(({ envir, name, table }) => {
-        if (name !== this.table?.name || envir !== this.table.envir) return
+      this.engine.on('table', whenOpen(({ view, envir, name, table }) => {
+        if (view !== this.id || name !== this.table?.name || envir !== this.table.envir) return
         if (table) this.showTable(table)
         else this.backToList()
       }))
@@ -165,7 +142,12 @@
         this.explain({ ready: this.engine.active ? WAITING : '', failed: FAILED }[this.engine.state] ?? STARTING)
       }
       this.engine.requestVariables()
-      if (this.table) this.engine.requestTable(this.table)
+      if (this.table) this.requestTable(this.table.start)
+    }
+
+    requestTable(start) {
+      const { envir, name } = this.table
+      this.engine.requestTable({ view: this.id, envir, name, start })
     }
 
     openTable({ envir, name }) {
@@ -179,32 +161,31 @@
           this.explain(WAITING)
         }, this.back)
       }
-      this.engine.requestTable(this.table)
+      this.requestTable(0)
     }
 
     backToList() {
-      const label = viewLabel(this.table)
+      const label = this.viewLabel(this.table)
       this.table = null
       this.keepFocus(() => {
         this.showTitle()
-        const seeking = this.seek
         this.show(this.latest)
-        if (!seeking) this.list.scrollTop = this.scrolled
-      }, () => [...this.list.querySelectorAll('button')].find((button) => button.getAttribute('aria-label') === label) ?? this.dialog.closer)
+        this.list.scrollTop = this.scrolled
+      }, () => [...this.list.querySelectorAll('button')].find((button) => button.getAttribute('aria-label') === label) ?? this.home)
     }
 
     showTable(table) {
-      const { envir, name } = this.table
+      const { name } = this.table
       this.keepFocus(() => {
         if (table.error) {
           this.showTitle(name)
           this.explain(`Python couldn't show this one. ${table.error}`)
           return
         }
-        const { type, size, rows, start, count: many, columns, width } = table
+        const { size, rows, start, count: many, columns, width } = table
         const turned = start !== this.table.start
         this.table.start = start
-        this.showTitle(name, `${type}${inEnvir(this.table)}, ${size}`)
+        this.showTitle(name, `${this.kindOf(table)}, ${size}`)
         const { scrollTop, scrollLeft } = this.list
         const again = this.list.querySelector('.qpyodide-table')
         const holder = element('div', 'qpyodide-table')
@@ -221,7 +202,7 @@
         this.pages.append(element('span', 'qpyodide-table-position', text[0].toUpperCase() + text.slice(1)))
         if (many === rows) return
         const turn = (icon, label, to) => {
-          const button = iconButton(icon, label, () => this.engine.requestTable({ envir, name, start: to }))
+          const button = iconButton(icon, label, () => this.requestTable(to))
           button.disabled = to < 0 || to >= rows
           return button
         }
@@ -232,32 +213,29 @@
       }, this.back)
     }
 
+    /** What the title of an open table says it is. */
+    kindOf({ type }) {
+      return type
+    }
+
     /** Say why nothing is listed. */
     explain(text) {
       this.shown = null
       this.list.replaceChildren(element('p', '', text))
     }
 
-    /** The variables by environment, the shared ones first and the others in the order of the page. */
-    grouped(variables) {
-      const groups = new Map([['global', []], ...this.environments.map((envir) => [envir, []])])
-      for (const variable of variables) {
-        const { envir = 'global' } = variable
-        if (!groups.has(envir)) groups.set(envir, [])
-        groups.get(envir).push(variable)
-      }
-      return [...groups].filter(([envir, members]) => members.length || envir === this.asked)
-    }
-
     show(variables) {
       const before = this.shown
-      const key = ({ envir = '', name }) => JSON.stringify([envir, name])
-      this.shown = new Map(variables.map((variable) => [key(variable), `${variable.type} ${variable.value}`]))
-      const groups = this.grouped(variables)
-      if (!groups.length) {
-        this.list.replaceChildren(element('p', '', EMPTY))
-        return
-      }
+      this.shown = new Map(variables.map((variable) => [keyOf(variable), `${variable.type} ${variable.value}`]))
+      const changed = (variable) => before !== null && before.get(keyOf(variable)) !== this.shown.get(keyOf(variable))
+      this.list.replaceChildren(...this.contents(variables, changed))
+    }
+
+    /** A table of variables with these rows. */
+    tableOf(rows) {
+      const table = element('table', 'qpyodide-variables-table')
+      const widths = element('colgroup')
+      widths.append(...COLUMNS.map(() => element('col')))
       const head = element('thead')
       const titles = element('tr')
       for (const column of COLUMNS) {
@@ -267,50 +245,182 @@
       }
       head.append(titles)
       const body = element('tbody')
-      const fullRow = (cell) => {
-        cell.colSpan = COLUMNS.length
-        const row = element('tr')
-        row.append(cell)
-        body.append(row)
-        return row
+      body.append(...rows)
+      table.append(widths, head, body)
+      return table
+    }
+
+    row(variable, changed) {
+      const { name, type, value } = variable
+      const row = element('tr', changed(variable) ? 'qpyodide-changed' : '')
+      const title = element('th', '', name)
+      title.scope = 'row'
+      const text = element('td', '', value)
+      // Long values are cut off.
+      for (const [cell, full] of [[title, name], [text, value]]) cell.title = full
+      if (variable.table) {
+        title.replaceChildren(this.tableLink(variable))
+        row.classList.add('qpyodide-variables-link')
+        row.addEventListener('click', () => this.openTable(variable))
       }
-      let found = null
-      for (const [envir, members] of groups) {
-        // Name the environments only on pages that have some.
-        if (groups.length > 1 || envir !== 'global') {
-          const heading = element('th', '', envir)
-          heading.scope = 'rowgroup'
-          const row = fullRow(heading)
-          if (envir === this.asked) found = row
-        }
-        if (!members.length) fullRow(element('td', 'qpyodide-variables-none', EMPTY))
-        for (const variable of members) {
-          const { name, type, value } = variable
-          const row = element('tr', before && before.get(key(variable)) !== this.shown.get(key(variable)) ? 'qpyodide-changed' : '')
-          const title = element('th', '', name)
-          title.scope = 'row'
-          const text = element('td', '', value)
-          // Long values are cut off.
-          for (const [cell, full] of [[title, name], [text, value]]) cell.title = full
-          if (variable.table) {
-            const link = element('button', '', name)
-            link.type = 'button'
-            link.setAttribute('aria-label', viewLabel(variable))
-            title.replaceChildren(link)
-            row.classList.add('qpyodide-variables-link')
-            row.addEventListener('click', () => this.openTable(variable))
-          }
-          row.append(title, element('td', '', type), text)
-          body.append(row)
-        }
-      }
-      const table = element('table', 'qpyodide-variables-table')
-      table.append(head, body)
-      this.list.replaceChildren(table)
-      if (found && this.seek) this.list.scrollTop += found.getBoundingClientRect().top - this.list.getBoundingClientRect().top
-      this.seek = false
+      row.append(title, element('td', '', type), text)
+      return row
+    }
+
+    tableLink(variable) {
+      const link = element('button', '', variable.name)
+      link.type = 'button'
+      link.setAttribute('aria-label', this.viewLabel(variable))
+      return link
     }
   }
 
-  qpyodide.VariablesView = VariablesView
+  /** The variables of the whole page, in a window. */
+  class VariablesWindow extends VariablesView {
+    constructor(engine) {
+      super(engine, 'Back to all variables')
+      // The environments of the page's cells, in order.
+      this.environments = []
+      this.dialog = new qpyodide.Dialog('qpyodide-variables', TITLE)
+      this.dialog.onClose = () => this.forget()
+      this.dialog.onEscape = () => {
+        if (!this.table) return false
+        this.backToList()
+        return true
+      }
+      this.dialog.header.after(this.list)
+      this.dialog.actions.prepend(this.pages)
+      this.root = this.dialog.element
+      this.home = this.dialog.closer
+    }
+
+    get isOpen() {
+      return this.root.isConnected
+    }
+
+    open() {
+      if (this.isOpen) return
+      this.dialog.open()
+      this.start()
+    }
+
+    close() {
+      this.dialog.close()
+    }
+
+    title(table, nodes) {
+      const { heading, header } = this.dialog
+      heading.replaceChildren(...(table ? nodes : [TITLE]))
+      header.replaceChildren(...(table ? [this.back] : []), heading)
+    }
+
+    viewLabel(variable) {
+      return super.viewLabel(variable) + inEnvir(variable)
+    }
+
+    kindOf(table) {
+      return super.kindOf(table) + inEnvir(this.table)
+    }
+
+    /** By environment, the shared one first and the others in the order of the page. */
+    contents(variables, changed) {
+      if (!variables.length) return [element('p', '', EMPTY)]
+      const groups = new Map([['global', []], ...this.environments.map((envir) => [envir, []])])
+      for (const variable of variables) {
+        const { envir = 'global' } = variable
+        if (!groups.has(envir)) groups.set(envir, [])
+        groups.get(envir).push(variable)
+      }
+      const used = [...groups].filter(([, members]) => members.length)
+      // Name the environments only on pages that have some.
+      const named = used.length > 1 || used[0][0] !== 'global'
+      return [this.tableOf(used.flatMap(([envir, members]) => {
+        const rows = members.map((variable) => this.row(variable, changed))
+        if (!named) return rows
+        const heading = element('th', '', envir)
+        heading.scope = 'rowgroup'
+        heading.colSpan = COLUMNS.length
+        const row = element('tr')
+        row.append(heading)
+        return [row, ...rows]
+      }))]
+    }
+  }
+
+  /** The variables of one environment, inside a cell that uses it. The `tag` with its name opens and closes them. */
+  class CellVariables extends VariablesView {
+    constructor(engine, { id, envir, tag }) {
+      super(engine, 'Back to the variables')
+      this.envir = envir
+      this.home = tag
+      this.root = element('div', 'qpyodide-cell-variables')
+      this.root.id = id
+      this.root.hidden = true
+      this.root.setAttribute('role', 'group')
+      this.root.setAttribute('aria-label', `Variables in ${envir}`)
+      this.root.append(this.list, this.pages)
+      this.root.addEventListener('keydown', (event) => {
+        // The arrow keys scroll in here, and must not turn a slide as well.
+        event.stopPropagation()
+        if (event.key !== 'Escape') return
+        if (this.table) this.backToList()
+        else this.toggle()
+      })
+      tag.setAttribute('aria-controls', id)
+      tag.setAttribute('aria-expanded', 'false')
+      tag.addEventListener('click', () => this.toggle())
+    }
+
+    get isOpen() {
+      return !this.root.hidden
+    }
+
+    toggle() {
+      const hadFocus = this.root.contains(document.activeElement)
+      this.root.hidden = this.isOpen
+      this.home.setAttribute('aria-expanded', String(this.isOpen))
+      if (this.isOpen) {
+        this.start()
+        return
+      }
+      this.forget()
+      if (hadFocus) this.home.focus({ preventScroll: true })
+    }
+
+    /** The list needs no title: it opens below the name of the environment. */
+    title(table, nodes) {
+      this.header?.remove()
+      if (!table) return
+      this.header = element('div', 'qpyodide-cell-variables-header')
+      const title = element('div', 'qpyodide-cell-variables-title')
+      title.append(...nodes)
+      this.header.append(this.back, title)
+      this.root.prepend(this.header)
+    }
+
+    /** What the environment has, then the shared variables that the cell can use too. */
+    contents(variables, changed) {
+      const own = variables.filter(({ envir }) => envir === this.envir)
+      const names = new Set(own.map(({ name }) => name))
+      const shared = variables.filter(({ envir, name }) => !envir && !names.has(name))
+      const nodes = [own.length ? this.tableOf(own.map((variable) => this.row(variable, changed))) : element('p', '', EMPTY_CELL)]
+      // What the columns are goes without saying next to so few.
+      if (own.length) nodes[0].tHead.className = 'qpyodide-visually-hidden'
+      if (shared.length) {
+        const line = element('p', 'qpyodide-variables-shared', 'Also available: ')
+        shared.forEach((variable, index) => {
+          if (index) line.append(', ')
+          const name = variable.table ? this.tableLink(variable) : element('span', '', variable.name)
+          name.title = `${variable.type} ${variable.value}`
+          if (variable.table) name.addEventListener('click', () => this.openTable(variable))
+          line.append(name)
+        })
+        nodes.push(line)
+      }
+      return nodes
+    }
+  }
+
+  qpyodide.VariablesWindow = VariablesWindow
+  qpyodide.CellVariables = CellVariables
 })()

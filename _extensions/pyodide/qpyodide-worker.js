@@ -9,7 +9,7 @@
 //                   {type: "cancel", runId}
 //                   {type: "input", runId, text}
 //                   {type: "variables"}
-//                   {type: "table", envir, name, start}
+//                   {type: "table", view, envir, name, start}
 //   worker -> page  {type: "status", message}
 //                   {type: "ready", pyodideVersion, pythonVersion, failedPackages}
 //                   {type: "fatal", message}
@@ -23,7 +23,7 @@
 //                   {type: "verdict", runId, correct, message, detail}
 //                   {type: "done", runId, error}
 //                   {type: "variables", variables}
-//                   {type: "table", envir, name, table}
+//                   {type: "table", view, envir, name, table}
 //
 // The file is also evaluated as a classic script by the unit tests, so it
 // uses no import or export statements.
@@ -502,8 +502,8 @@ function listVariables() {
 }
 
 /** Read some rows of a table. */
-function readTable({ envir, name, start }) {
-  return uninterrupted(() => post({ type: 'table', envir, name, table: JSON.parse(runtime.table(name, envir ?? '', start)) }))
+function readTable({ view, envir, name, start }) {
+  return uninterrupted(() => post({ type: 'table', view, envir, name, table: JSON.parse(runtime.table(name, envir ?? '', start)) }))
 }
 
 // Registered before anything is awaited: a module worker drops messages that

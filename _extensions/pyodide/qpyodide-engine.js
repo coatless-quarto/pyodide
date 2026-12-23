@@ -62,6 +62,7 @@
 
       this.queue = []
       this.active = null
+      this.asking = false
       this.nextId = 1
       // How many times readers have run a cell since Python started.
       this.runCount = 0
@@ -134,12 +135,16 @@
 
     /** Ask for a list of the variables. It arrives as a `variables` event, after what is running. */
     requestVariables() {
-      if (this.state === 'ready') this.worker.postMessage({ type: 'variables' })
+      if (this.state !== 'ready' || this.asking) return
+      this.worker.postMessage({ type: 'variables' })
+      // Every open list on the page asks after a run. One answer is for all.
+      this.asking = true
+      queueMicrotask(() => { this.asking = false })
     }
 
-    /** Ask for the part of a table that has the row `start`. It arrives as a `table` event. */
-    requestTable({ envir, name, start }) {
-      if (this.state === 'ready') this.worker.postMessage({ type: 'table', envir, name, start })
+    /** Ask for the part of a table that has the row `start`. It arrives as a `table` event for that `view`. */
+    requestTable({ view, envir, name, start }) {
+      if (this.state === 'ready') this.worker.postMessage({ type: 'table', view, envir, name, start })
     }
 
     // ---------------------------------------------------------------------

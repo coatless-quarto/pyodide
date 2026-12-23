@@ -3,6 +3,19 @@ import { loadBrowserScripts } from '../../_harness/load-globals.js'
 
 const int = (name, value) => ({ name, type: 'int', value: String(value) })
 
+function makeEngine() {
+  const listeners = {}
+  return {
+    state: 'ready',
+    requests: 0,
+    on(event, handler) { (listeners[event] ??= []).push(handler); return this },
+    emit(event, ...args) { for (const handler of listeners[event] ?? []) handler(...args) },
+    requestVariables() { this.requests += 1 },
+    tables: [],
+    requestTable(table) { this.tables.push(table) },
+  }
+}
+
 describe('the Python variables window', () => {
   let ctx
   let engine
@@ -10,17 +23,8 @@ describe('the Python variables window', () => {
 
   beforeEach(() => {
     ctx = loadBrowserScripts(['qpyodide-dialog.js', 'qpyodide-variables.js'])
-    const listeners = {}
-    engine = {
-      state: 'ready',
-      requests: 0,
-      on(event, handler) { (listeners[event] ??= []).push(handler); return this },
-      emit(event, ...args) { for (const handler of listeners[event] ?? []) handler(...args) },
-      requestVariables() { this.requests += 1 },
-      tables: [],
-      requestTable(table) { this.tables.push(table) },
-    }
-    view = new ctx.qpyodide.VariablesView(engine)
+    engine = makeEngine()
+    view = new ctx.qpyodide.VariablesWindow(engine)
   })
 
   const $ = (selector) => ctx.document.querySelector(selector)
@@ -77,35 +81,19 @@ describe('the Python variables window', () => {
     expect(headings(), 'says where they are').toEqual(['exercise-1'])
   })
 
-  it('opens for a cell too, and stays open', () => {
-    view.openAt('exercise-1')
-    view.openAt('exercise-2')
-    expect(ctx.document.querySelectorAll('#qpyodide-variables')).toHaveLength(1)
-    engine.emit('variables', [{ ...int('y', 6), envir: 'exercise-2' }])
-    expect(table()).toEqual([['exercise-2'], ['y', 'int', '6']])
+  it('lists the environments in the order of the page', () => {
+    view.environments = ['ex01', 'ex02', 'ex03']
+    view.open()
+    engine.emit('variables', [int('x', 1), { ...int('b', 3), envir: 'ex03' }, { ...int('a', 2), envir: 'ex01' }])
+    expect(table(), 'without the empty one').toEqual([['global'], ['x', 'int', '1'], ['ex01'], ['a', 'int', '2'], ['ex03'], ['b', 'int', '3']])
   })
 
-  it('says so when the environment of a cell is empty', () => {
-    const EMPTY = 'No variables yet. Run a cell that creates some.'
-    view.environments = ['ex01', 'ex02', 'ex03']
-    view.openAt('ex02')
-    const others = [int('x', 1), { ...int('b', 3), envir: 'ex03' }, { ...int('a', 2), envir: 'ex01' }]
-    engine.emit('variables', others)
-    expect(table(), 'in the order of the page').toEqual([
-      ['global'], ['x', 'int', '1'], ['ex01'], ['a', 'int', '2'], ['ex02'], [EMPTY], ['ex03'], ['b', 'int', '3'],
-    ])
-    engine.emit('variables', others)
-    expect(table(), 'still after another cell has run').toContainEqual(['ex02'])
-    engine.emit('variables', [...others, { ...int('c', 4), envir: 'ex02' }])
-    expect(table()).not.toContainEqual([EMPTY])
-    expect(table()).toContainEqual(['c', 'int', '4'])
-    view.close()
+  it('keeps its marks when another list on the page asks as well', () => {
     view.open()
-    engine.emit('variables', others)
-    expect(table(), 'only when asked').not.toContainEqual(['ex02'])
-    view.openAt('ex02')
-    engine.emit('variables', [])
-    expect(table()).toEqual([['ex02'], [EMPTY]])
+    engine.emit('variables', [int('a', 1)])
+    engine.emit('variables', [int('a', 2)])
+    engine.emit('variables', [int('a', 2)])
+    expect(rows()[0].className).toBe('qpyodide-changed')
   })
 
   it('says why it is empty', () => {
@@ -140,7 +128,7 @@ describe('the Python variables window', () => {
         <tbody><tr><th>${start}</th><td>1</td><td>a</td></tr></tbody></table></div>`,
       ...more,
     })
-    const answer = (table, { envir = 'ex01', name = 'df' } = {}) => engine.emit('table', { envir, name, table })
+    const answer = (table, { envir = 'ex01', name = 'df' } = {}) => engine.emit('table', { view: engine.tables.at(-1).view, envir, name, table })
     const heading = () => $('#qpyodide-variables h2').textContent
     const button = (label) => $(`#qpyodide-variables button[aria-label="${label}"]`)
     const open = (table = part(0, 100)) => {
@@ -158,7 +146,7 @@ describe('the Python variables window', () => {
       rows()[1].click()
       expect(engine.tables).toEqual([])
       rows()[3].lastChild.click()
-      expect(engine.tables).toEqual([{ envir: 'ex01', name: 'df', start: 0 }])
+      expect(engine.tables).toEqual([{ view: view.id, envir: 'ex01', name: 'df', start: 0 }])
       expect(heading(), 'the list stays until the table is there').toBe('Python variables')
     })
 
@@ -183,7 +171,7 @@ describe('the Python variables window', () => {
       expect(position()).toBe('Rows 1 to 100 of 250')
       expect(button('Previous rows').disabled).toBe(true)
       button('Next rows').click()
-      expect(engine.tables.at(-1)).toEqual({ envir: 'ex01', name: 'df', start: 100 })
+      expect(engine.tables.at(-1)).toMatchObject({ envir: 'ex01', name: 'df', start: 100 })
       answer(part(100, 100))
       expect(position()).toBe('Rows 101 to 200 of 250')
       button('Next rows').click()
@@ -208,25 +196,20 @@ describe('the Python variables window', () => {
       expect(heading(), 'the list waits').toMatch(/^df/)
       answer(part(0, 7, { size: '7 rows × 2 columns' }))
       expect(heading()).toContain('7 rows')
-      engine.emit('table', { envir: undefined, name: 'df', table: part(0, 9) })
+      engine.emit('table', { view: engine.tables.at(-1).view, envir: undefined, name: 'df', table: part(0, 9) })
       expect(heading(), 'another variable of that name').toContain('7 rows')
       answer(null)
       expect(heading()).toBe('Python variables')
       expect(rows()[1].classList.contains('qpyodide-changed'), 'x has changed since the list was open').toBe(true)
     })
 
-    it('ends when Python restarts or a cell asks for its variables', () => {
+    it('ends when Python restarts', () => {
       open()
       engine.emit('restarting')
       expect(heading()).toBe('Python variables')
       expect(note()).toBe('Python is starting.')
       engine.emit('ran')
       expect(engine.tables).toHaveLength(1)
-      view.close()
-      open()
-      view.openAt('ex01')
-      expect(heading()).toBe('Python variables')
-      expect(table()).toHaveLength(4)
     })
 
     it('says when it has to wait, or cannot show it', () => {
@@ -257,13 +240,6 @@ describe('the Python variables window', () => {
       expect(list().scrollTop).toBe(80)
     })
 
-    it('a cell that asks for its variables still gets to them', () => {
-      open()
-      ctx.Element.prototype.getBoundingClientRect = function () { return { top: this.tagName === 'TR' ? 40 : 0 } }
-      view.openAt('ex01')
-      expect($('.qpyodide-variables-list').scrollTop).toBe(40)
-    })
-
     it('Escape goes back first', () => {
       open()
       const escape = () => ctx.document.activeElement.dispatchEvent(new ctx.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
@@ -272,5 +248,101 @@ describe('the Python variables window', () => {
       escape()
       expect($('#qpyodide-variables')).toBe(null)
     })
+  })
+})
+
+describe('the variables inside a cell', () => {
+  const EMPTY = 'No variables yet. Run code that creates some.'
+  const table = (name, envir) => ({ name, type: 'DataFrame', value: '3 rows × 2 columns', table: true, ...(envir ? { envir } : {}) })
+  const part = {
+    type: 'DataFrame', size: '3 rows × 2 columns', rows: 3, columns: 2, width: 2, start: 0, count: 3, types: null,
+    html: '<table><thead><tr><th></th><th>n</th></tr></thead><tbody><tr><th>0</th><td>1</td></tr></tbody></table>',
+  }
+  let ctx
+  let engine
+  let tag
+  let view
+
+  beforeEach(() => {
+    ctx = loadBrowserScripts(['qpyodide-dialog.js', 'qpyodide-variables.js'], { bodyHtml: '<button id="tag">ex01</button>' })
+    engine = makeEngine()
+    tag = ctx.document.getElementById('tag')
+    view = new ctx.qpyodide.CellVariables(engine, { id: 'v1', envir: 'ex01', tag })
+    tag.after(view.root)
+    tag.focus()
+    tag.click()
+  })
+
+  const rows = () => [...view.root.querySelectorAll('tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent))
+  const lines = () => [...view.root.querySelectorAll('p')].map((line) => line.textContent)
+  const button = (label) => view.root.querySelector(`button[aria-label="${label}"]`)
+  const press = (key, target = ctx.document.activeElement) => target.dispatchEvent(new ctx.KeyboardEvent('keydown', { key, bubbles: true }))
+
+  it('open and close with the name of the environment', () => {
+    expect(view.root.hidden).toBe(false)
+    expect(view.root.getAttribute('aria-label')).toBe('Variables in ex01')
+    expect(tag.getAttribute('aria-expanded')).toBe('true')
+    expect(tag.getAttribute('aria-controls')).toBe('v1')
+    expect(ctx.document.activeElement, 'the reader stays where they are').toBe(tag)
+    expect(engine.requests).toBe(1)
+    tag.click()
+    expect(view.root.hidden).toBe(true)
+    expect(tag.getAttribute('aria-expanded')).toBe('false')
+    engine.emit('ran')
+    expect(engine.requests, 'closed').toBe(1)
+  })
+
+  it('are those of that environment, then the names it can also use', () => {
+    engine.emit('variables', [table('prices'), int('total', 1), int('x', 1), { ...int('x', 5), envir: 'ex01' }, { ...int('y', 6), envir: 'ex02' }])
+    expect(rows()).toEqual([['x', 'int', '5']])
+    expect(lines()).toEqual(['Also available: prices, total'])
+    engine.emit('variables', [{ ...int('x', 5), envir: 'ex01' }])
+    expect(lines()).toEqual([])
+  })
+
+  it('say so when there are none yet', () => {
+    engine.emit('variables', [])
+    expect(lines()).toEqual([EMPTY])
+    engine.emit('variables', [int('total', 1)])
+    expect(lines()).toEqual([EMPTY, 'Also available: total'])
+    expect(rows()).toEqual([])
+    engine.emit('restarting')
+    expect(lines()).toEqual(['Python is starting.'])
+  })
+
+  it('open tables in the same place, their own and the shared ones', () => {
+    engine.emit('variables', [table('prices'), table('fruit', 'ex01')])
+    button('View fruit').focus()
+    button('View fruit').click()
+    expect(engine.tables).toEqual([{ view: view.id, envir: 'ex01', name: 'fruit', start: 0 }])
+    engine.emit('table', { view: view.id, envir: 'ex01', name: 'fruit', table: part })
+    expect(view.root.querySelector('.qpyodide-cell-variables-title').textContent).toBe('fruit DataFrame, 3 rows × 2 columns')
+    expect(ctx.document.activeElement).toBe(button('Back to the variables'))
+    press('Escape')
+    expect(view.root.querySelector('.qpyodide-cell-variables-title')).toBe(null)
+    expect(ctx.document.activeElement).toBe(button('View fruit'))
+    button('View prices').click()
+    expect(engine.tables.at(-1)).toEqual({ view: view.id, envir: undefined, name: 'prices', start: 0 })
+  })
+
+  it('leave the tables of other lists alone', () => {
+    const other = new ctx.qpyodide.VariablesWindow(engine)
+    other.open()
+    engine.emit('variables', [table('fruit', 'ex01')])
+    for (const each of [button('View fruit'), other.list.querySelector('button')]) each.click()
+    engine.emit('table', { view: view.id, envir: 'ex01', name: 'fruit', table: part })
+    expect(view.root.querySelector('.qpyodide-table')).not.toBe(null)
+    expect(other.list.querySelector('.qpyodide-table')).toBe(null)
+  })
+
+  it('keep their keys from the slides, and close on Escape', () => {
+    const keys = []
+    ctx.document.addEventListener('keydown', ({ key }) => keys.push(key))
+    view.list.focus()
+    press('ArrowRight')
+    press('Escape')
+    expect(keys).toEqual([])
+    expect(view.root.hidden).toBe(true)
+    expect(ctx.document.activeElement).toBe(tag)
   })
 })
