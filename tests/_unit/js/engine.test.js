@@ -84,6 +84,7 @@ describe('PyodideEngine', () => {
       runtimeSource: 'runtime source',
       exercisesSource: 'exercises source',
       interruptBuffer: null,
+      mayStartAgain: true,
     }])
     expect(engine.state).toBe('starting')
     expect(engine.canInterrupt).toBe(false)
@@ -200,6 +201,34 @@ describe('PyodideEngine', () => {
       ['display', { 'text/plain': '2' }, {}],
     ])
     expect(await handle.done).toMatchObject({ ok: true, error: null, stopped: false, restarted: false })
+  })
+
+  it('starts a new worker when the download got stuck, without losing the queue', async () => {
+    const engine = makeEngine()
+    const seen = []
+    for (const event of ['restarting', 'fatal']) engine.on(event, () => seen.push(event))
+    engine.start()
+    const handle = engine.run('1', OPTIONS)
+    expect(workers[0].posted[0].mayStartAgain).toBe(true)
+    workers[0].emit({ type: 'stuck' })
+    workers[1].emit({ type: 'stuck' })
+    expect(workers.map(({ terminated }) => terminated)).toEqual([true, true, false])
+    expect(workers[2].posted[0].mayStartAgain, 'not forever').toBe(false)
+    workers[2].emit(READY)
+    expect(workers[2].runs()).toHaveLength(1)
+    workers[2].emit({ type: 'done', runId: handle.id, error: null })
+    expect(await handle.done).toMatchObject({ ok: true })
+    expect(seen).toEqual([])
+    engine.restart()
+    expect(workers[3].posted[0].mayStartAgain).toBe(true)
+  })
+
+  it('tells a cell that its packages take long', () => {
+    const engine = readyEngine()
+    let slow = 0
+    const handle = engine.run('import pandas', OPTIONS, { onSlow: () => { slow += 1 } })
+    workers[0].emit({ type: 'slow', runId: handle.id })
+    expect(slow).toBe(1)
   })
 
   it('sends the solution of an exercise and routes the verdict back', () => {

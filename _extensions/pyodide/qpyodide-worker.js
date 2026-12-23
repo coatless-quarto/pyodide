@@ -4,7 +4,7 @@
 // URL, so Python loads and runs off the main thread and the page stays
 // responsive. It speaks a small message protocol with qpyodide-engine.js:
 //
-//   page -> worker  {type: "init", indexURL, homeDir, packages, runtimeSource, exercisesSource, interruptBuffer}
+//   page -> worker  {type: "init", indexURL, homeDir, packages, runtimeSource, exercisesSource, interruptBuffer, mayStartAgain}
 //                   {type: "run", runId, code, label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir, exercise, solution, checks, mistakes}
 //                   {type: "cancel", runId}
 //                   {type: "input", runId, text}
@@ -12,6 +12,8 @@
 //   worker -> page  {type: "status", message}
 //                   {type: "ready", pyodideVersion, pythonVersion, failedPackages}
 //                   {type: "fatal", message}
+//                   {type: "stuck"}
+//                   {type: "slow", runId}
 //                   {type: "stream", runId, name, text}
 //                   {type: "display", runId, data, metadata}
 //                   {type: "packages", runId, names, wanted}
@@ -119,6 +121,120 @@ function wantedPackages(pyodide, code, names) {
   }
 }
 
+// How long a download may take before the file is requested again, how long that
+// second request may take, and how long if the first one failed altogether.
+const PATIENCE_MS = 10000
+const RETRY_MS = 4000
+const LAST_CHANCE_MS = 60000
+
+/**
+ * Gets past connections that are very slow for no reason the reader can do
+ * anything about: a new one is often many times faster. The file is requested
+ * again while the first request goes on. If the reader's own connection is slow
+ * the second is no faster, so it soon ends, to leave the bandwidth to the first.
+ * Each round takes twice as long as the one before.
+ */
+function createRescuer({ fetch, onSlow = () => {} }) {
+  /** The response once all of it is there: a download can also stop halfway. */
+  async function complete(response) {
+    const { status, statusText, headers } = response
+    return new Response(await response.arrayBuffer(), { status, statusText, headers })
+  }
+
+  /**
+   * The file over another connection, or null. Browsers don't use the same
+   * connection for requests with and without credentials. The page may not read
+   * the answer to this one, but Chrome and Edge keep it in the cache for the
+   * next request. In others it doesn't help, and the first download goes on.
+   */
+  async function freshCopy(url, options, ms) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), ms)
+    try {
+      const { signal } = controller
+      await fetch(url, { mode: 'no-cors', credentials: 'include', cache: 'reload', signal })
+      const response = await fetch(url, { ...options, signal })
+      return response.ok ? await complete(response) : null
+    } catch {
+      return null
+    } finally {
+      clearTimeout(timer)
+      // Nobody reads the first answer. If it is still open when the worker ends,
+      // the browser drops the file from the cache.
+      controller.abort()
+    }
+  }
+
+  /**
+   * What `download` gives, or what `rescue` gives if that is sooner. `rescue`
+   * gets the time it may take, and gives undefined if that was not enough.
+   */
+  function either(download, rescue, stuck = () => true) {
+    return new Promise((resolve, reject) => {
+      let round = 1
+      let timer = null
+      let over = false
+      const finish = (settle, value) => {
+        over = true
+        clearTimeout(timer)
+        settle(value)
+      }
+      const retry = async () => {
+        if (stuck()) {
+          onSlow()
+          const rescued = await rescue(round * RETRY_MS)
+          if (over) return
+          if (rescued !== undefined) {
+            finish(resolve, rescued)
+            return
+          }
+          round *= 2
+        }
+        timer = setTimeout(retry, round * PATIENCE_MS)
+      }
+      timer = setTimeout(retry, round * PATIENCE_MS)
+      download.then(
+        (value) => finish(resolve, value),
+        async (error) => {
+          clearTimeout(timer)
+          const rescued = stuck() ? await rescue(LAST_CHANCE_MS) : undefined
+          if (rescued === undefined) finish(reject, error)
+          else finish(resolve, rescued)
+        },
+      )
+    })
+  }
+
+  return {
+    /** fetch() that looks after the files under `base`. The rest are requests by the reader's code. */
+    fetchFrom: (base) => (input, options) => {
+      const download = fetch(input, options)
+      if (!String(input).startsWith(base)) return download
+      return either(download.then(complete), async (ms) => (await freshCopy(input, options, ms)) ?? undefined)
+    },
+
+    /**
+     * What `download` gives, or null once there are copies of the `files` it
+     * still waits for. Starting again then finds them in the browser's cache.
+     */
+    load(download, files, arrived) {
+      // The browser lists these as arrived, whether or not they did.
+      const copied = new Map()
+      const missing = () => files().filter((url) => !(copied.get(url) ?? arrived(url)))
+      return either(download, async (ms) => {
+        await Promise.all(missing().map(async (url) => copied.set(url, (await freshCopy(url, {}, ms)) !== null)))
+        return missing().length === 0 ? null : undefined
+      }, () => missing().length > 0)
+    },
+  }
+}
+
+/** The files that Pyodide loads to start. Releases before 314 have a script with another name. */
+function coreFiles(indexURL, version) {
+  const script = version.startsWith('0.') ? 'pyodide.asm.js' : 'pyodide.asm.mjs'
+  return ['pyodide.mjs', script, 'pyodide.asm.wasm', 'pyodide-lock.json', 'python_stdlib.zip'].map((file) => new URL(indexURL + file).href)
+}
+
 // The number Pyodide's interrupt flag has to hold for a KeyboardInterrupt.
 const SIGINT = 2
 
@@ -205,6 +321,13 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
       post({ type: 'done', runId, error: INTERRUPTED })
     },
 
+    /** Tell the page if the run is waiting for packages for longer than usual. */
+    slow() {
+      if (!current?.loading || current.cancelled) return false
+      post({ type: 'slow', runId: current.runId })
+      return true
+    },
+
     /** Ask the page for a line of input: a promise of the text, or undefined after Stop. */
     ask(prompt) {
       const state = current
@@ -224,7 +347,7 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
   }
 }
 
-self.qpyodideWorker = { StreamBuffer, runKwargs, wantedPackages, createRunner }
+self.qpyodideWorker = { StreamBuffer, runKwargs, wantedPackages, createRescuer, coreFiles, createRunner }
 
 const post = (message) => postMessage(message)
 const buffer = new StreamBuffer(post)
@@ -233,6 +356,7 @@ let pyodide = null
 let runtime = null
 let runner = null
 let ready = null
+let started = false
 let queue = Promise.resolve()
 let interruptView = null
 
@@ -268,10 +392,39 @@ async function installPackages(packages) {
   }
 }
 
-async function init({ indexURL, homeDir, packages = [], runtimeSource, exercisesSource, interruptBuffer }) {
+/** Download and start Pyodide. Null means that a new worker would be faster. */
+async function loadCore({ indexURL, homeDir, mayStartAgain }) {
+  const rescuer = createRescuer({
+    fetch: self.fetch.bind(self),
+    onSlow: () => {
+      if (runner?.slow() || started) return
+      const doing = pyodide ? 'installing packages' : 'downloading Python'
+      post({ type: 'status', message: `Still ${doing}. The connection seems slow.` })
+    },
+  })
+  let release = ''
+  const start = async () => {
+    const { loadPyodide, version } = await import(indexURL + 'pyodide.mjs')
+    release = version
+    return loadPyodide({ indexURL, env: { HOME: homeDir } })
+  }
+  const files = () => coreFiles(indexURL, release)
+  const arrived = (url) => performance.getEntriesByName(url).length > 0
+  const core = await (mayStartAgain ? rescuer.load(start(), files, arrived) : start())
+  // Only packages from here on. Browsers can't start a script again, and they
+  // keep the compiled WebAssembly only if Pyodide downloads it by itself.
+  self.fetch = rescuer.fetchFrom(indexURL)
+  return core
+}
+
+async function init(message) {
+  const { indexURL, homeDir, packages = [], runtimeSource, exercisesSource, interruptBuffer } = message
   try {
-    const { loadPyodide } = await import(indexURL + 'pyodide.mjs')
-    pyodide = await loadPyodide({ indexURL, env: { HOME: homeDir } })
+    pyodide = await loadCore(message)
+    if (!pyodide) {
+      post({ type: 'stuck' })
+      return
+    }
     pyodide.setStdout(streamWriter('stdout'))
     pyodide.setStderr(streamWriter('stderr'))
     pyodide.setStdin({ error: true })
@@ -306,6 +459,7 @@ async function init({ indexURL, homeDir, packages = [], runtimeSource, exercises
       failedPackages = await installPackages(packages)
     }
 
+    started = true
     post({
       type: 'ready',
       pyodideVersion: pyodide.version,

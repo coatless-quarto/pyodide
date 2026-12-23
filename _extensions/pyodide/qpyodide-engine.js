@@ -21,6 +21,9 @@
     return new Worker(url, { type: 'module', name: 'quarto-pyodide' })
   }
 
+  // How often a stuck download may start Python afresh before it is left to finish.
+  const MAX_STUCK = 2
+
   const reasonOf = (error) => (error && error.message) || String(error)
 
   const startupError = (reason) => ({ name: 'StartupError', message: reason, traceback: '', interrupted: false })
@@ -54,6 +57,8 @@
       this.worker = null
       this.generation = 0
       this.interruptView = null
+      // How many workers in a row gave up on a stuck download.
+      this.stuck = 0
 
       this.queue = []
       this.active = null
@@ -188,6 +193,7 @@
         runtimeSource: this.runtimeSource,
         exercisesSource: this.exercisesSource,
         interruptBuffer,
+        mayStartAgain: this.stuck < MAX_STUCK,
       })
     }
 
@@ -206,6 +212,7 @@
           break
         case 'ready':
           this.state = 'ready'
+          this.stuck = 0
           this.info = {
             pyodideVersion: message.pyodideVersion,
             pythonVersion: message.pythonVersion,
@@ -217,6 +224,11 @@
           break
         case 'fatal':
           this.failStartup(message.message)
+          break
+        case 'stuck':
+          this.stuck += 1
+          this.terminateWorker()
+          this.spawn(restarted)
           break
         case 'variables':
           this.emit('variables', message.variables)
@@ -243,6 +255,9 @@
         case 'packages':
           this.switchTo(record, 'installing')
           handlers.onPackages?.(message.names, message.wanted || [])
+          break
+        case 'slow':
+          handlers.onSlow?.()
           break
         case 'loaded':
           this.switchTo(record, 'running')

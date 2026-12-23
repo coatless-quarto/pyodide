@@ -239,6 +239,7 @@
       const handlers = {
         onQueued: (ahead) => hooks.onQueued?.(ahead),
         onPackages: (names, wanted) => hooks.onPackages?.(names, wanted),
+        onSlow: () => hooks.onSlow?.(),
         onLoaded: () => hooks.onLoaded?.(),
         onStopping: () => hooks.onStopping?.(),
         onStart: () => {
@@ -545,6 +546,11 @@
           const { text, detail } = qpyodide.describePackages(names, wanted)
           this.setActivity(text, detail, names.join(', '))
           this.setPhase('installing')
+          this.installing = text
+        },
+        onSlow: () => {
+          if (this.phase !== 'installing') return
+          this.setActivity(`${this.installing.replace('Installing', 'Still installing')}.`, 'The connection seems slow')
         },
         onLoaded: () => {
           this.showRunning()

@@ -87,6 +87,10 @@ quarto-pyodide loads Pyodide 314.0.8 (Python 3.14) unless you choose another rel
 
 quarto-pyodide runs Pyodide in a Web Worker, a background thread of the browser tab. While Python downloads packages or works through a long loop, you can still scroll, select text and edit other cells. A cell you run while another is busy waits its turn and says how many cells are ahead of it. The Python panel in the page margin shows which cell is running.
 
+### What happens when a download is slow?
+
+After ten seconds the page or the cell says "The connection seems slow" and asks for the missing files again over a new connection, which often helps when only the first one is slow. That works in Chrome and Edge. Other browsers wait for the first download to finish.
+
 ### Can Python code change the page?
 
 No. Python runs inside the worker, which has no access to the page, so `from js import document` and other DOM access from Python fail. To put something on the page, return or display it instead. The last expression of a cell is shown under it. `display()` shows any object with an HTML, Markdown, LaTeX or image representation.
