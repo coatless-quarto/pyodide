@@ -88,11 +88,23 @@ describe('worker source', () => {
     let runner
     let cleared
     let interrupts
+    let shielded
+    let failure
 
     beforeEach(() => {
       ran = []
       cleared = 0
       interrupts = []
+      shielded = false
+      failure = null
+      const uninterrupted = async (work) => {
+        shielded = true
+        try {
+          return await work()
+        } finally {
+          shielded = false
+        }
+      }
       const pyodide = {
         loadPackagesFromImports: (code, options) => {
           packageOptions = options
@@ -103,12 +115,13 @@ describe('worker source', () => {
         run: {
           callKwargs: (code) => {
             ran.push(code)
+            if (failure) throw failure
             return new Promise((resolve) => { finishCode = resolve })
           },
         },
         interrupt: () => interrupts.push(cleared),
       }
-      runner = ctx.qpyodideWorker.createRunner({ pyodide, runtime, post: (message) => posts.push(message), buffer: buf, clearInterrupt: () => { cleared += 1 } })
+      runner = ctx.qpyodideWorker.createRunner({ pyodide, runtime, post: (message) => posts.push(message), buffer: buf, clearInterrupt: () => { cleared += 1 }, uninterrupted })
     })
 
     const dones = () => posts.filter((message) => message.type === 'done')
@@ -136,6 +149,29 @@ describe('worker source', () => {
       await runner.run({ runId: 4, code: 'total', solution: null })
       expect(loaded).toEqual(['total', 'import numpy', 'total'])
       expect(kwargs).toEqual(['import numpy', undefined])
+    })
+
+    // Interrupted, it leaves packages on disk that are only half there and
+    // never get installed again.
+    it('Stop never reaches the package loader, but does reach the code', async () => {
+      const finished = runner.run({ runId: 3, code: 'import pandas' })
+      expect(shielded).toBe(true)
+      runner.cancel(3)
+      expect(cleared, 'nothing is left to interrupt what runs next').toBe(1)
+      releasePackages()
+      await finished
+      runner.run({ runId: 4, code: 'x = 1' })
+      releasePackages()
+      await turn()
+      expect([ran, shielded]).toEqual([['x = 1'], false])
+    })
+
+    it('an interrupt outside the reader\'s code still counts as one', async () => {
+      failure = Object.assign(new Error('Traceback … KeyboardInterrupt'), { type: 'KeyboardInterrupt' })
+      const finished = runner.run({ runId: 3, code: 'x = 1' })
+      releasePackages()
+      await finished
+      expect(dones()).toEqual([{ type: 'done', runId: 3, error: INTERRUPTED }])
     })
 
     // The interrupted loader prints a traceback after the run is over.

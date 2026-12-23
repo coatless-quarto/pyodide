@@ -15,6 +15,7 @@ const IMPORT_PACKAGE = 9
 const INPUT = 10
 const SLEEP = 11
 const AWAIT = 12
+const PANDAS = 13
 
 const editorOf = (page, id) => page.locator(`#qpyodide-editor-${id} .monaco-editor`)
 
@@ -410,6 +411,21 @@ test.describe('cross-origin isolated page', () => {
     await runCell(page, SET_X)
     await stopWhileAsking(page)
     await expect(cellOutput(page, INPUT).locator('.qpyodide-output-error')).toHaveText('Execution interrupted.')
+    await runCell(page, X_PLUS_1)
+    await expect(cellOutput(page, X_PLUS_1)).toHaveText('42')
+  })
+
+  // Interrupted halfway, pandas can't be imported again until Python restarts.
+  test('Stop on an isolated page lets an import finish, so that it works the next time', { tag: '@firefox' }, async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await runCell(page, SET_X)
+    await page.locator(`#qpyodide-button-run-${PANDAS}`).click()
+    await expect(cellActivity(page, PANDAS)).toHaveText('Running')
+    await page.locator(`#qpyodide-button-stop-${PANDAS}`).click()
+    await expect(cellStatus(page, PANDAS)).toHaveText('Stopped')
+    await runCell(page, PANDAS)
+    await expect(cellOutput(page, PANDAS)).toHaveText('(2, 1)')
     await runCell(page, X_PLUS_1)
     await expect(cellOutput(page, X_PLUS_1)).toHaveText('42')
   })

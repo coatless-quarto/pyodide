@@ -26,6 +26,7 @@ import logging
 import os
 import re
 import reprlib
+import signal
 import sys
 import traceback
 import types
@@ -112,6 +113,9 @@ _cell = None
 _pauses = []
 # Whether the reader pressed Stop during the current run.
 _stopping = False
+# The page's interrupt flag, and whether Stop waits for an import to end.
+_flag = None
+_put_off = False
 # What the reader typed during the current run, and who answers input() instead
 # of the reader while the solution of an exercise runs.
 _answers = []
@@ -592,6 +596,46 @@ def install_interruptible_pauses():
         pass
 
 
+def _importing(frame):
+    """Whether `frame` is part of an import."""
+    while frame:
+        code = frame.f_code
+        if code.co_name == "_find_and_load" and code.co_filename == "<frozen importlib._bootstrap>":
+            return True
+        frame = frame.f_back
+    return False
+
+
+def install_interrupts(flag):
+    """Make Stop wait for the end of an import.
+
+    Some packages, pandas for one, can't be imported again after an import that
+    was interrupted halfway. `flag` is the page's interrupt flag, which Pyodide
+    lowers when it calls the handler. Raised again, it calls the handler again
+    a moment later.
+    """
+    global _flag
+
+    def handler(number, frame):
+        global _put_off
+        _put_off = _importing(frame)
+        if not _put_off:
+            raise KeyboardInterrupt
+        flag.set()
+
+    _flag = flag
+    signal.signal(signal.SIGINT, handler)
+
+
+def _stop_if_put_off():
+    """Stop now if the code ended before the flag was seen again."""
+    global _put_off
+    if _put_off:
+        _put_off = False
+        _flag.clear()
+        raise KeyboardInterrupt
+
+
 def interrupt():
     """Interrupt the current cell while Python is paused.
 
@@ -691,7 +735,7 @@ def variables():
 # Startup and evaluation
 
 
-def setup(emit, home_dir, ask=None):
+def setup(emit, home_dir, ask=None, interrupt_flag=None):
     """Prepare the interpreter once, right after Pyodide loads."""
     set_emit(emit)
 
@@ -708,6 +752,8 @@ def setup(emit, home_dir, ask=None):
     unbuffer_stdio()
     install_interruptible_pauses()
     install_input(ask)
+    if interrupt_flag:
+        install_interrupts(interrupt_flag)
     _install_import_hooks()
 
     os.makedirs(home_dir, exist_ok=True)
@@ -747,18 +793,21 @@ async def run(
     from pyodide.code import eval_code_async
 
     async def evaluate(source, space, name):
-        return await eval_code_async(
-            source,
-            space,
-            filename=f"<{name}>",
-            return_mode="last_expr",
-            quiet_trailing_semicolon=True,
-        )
+        try:
+            return await eval_code_async(
+                source,
+                space,
+                filename=f"<{name}>",
+                return_mode="last_expr",
+                quiet_trailing_semicolon=True,
+            )
+        finally:
+            _stop_if_put_off()
 
-    global _run_sync, _allow_input, _cell, _stopping
+    global _run_sync, _allow_input, _cell, _stopping, _put_off
     _run_sync = _find_run_sync()
     _cell = asyncio.current_task()
-    _stopping = False
+    _stopping = _put_off = False
     _RUN.update(pixel_ratio=pixel_ratio or 1.0, dpi=dpi)
     _allow_input = bool(allow_input)
     _answers.clear()

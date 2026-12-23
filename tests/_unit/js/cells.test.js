@@ -167,6 +167,20 @@ describe('cells', () => {
     expect($(interactive(), '#qpyodide-button-stop-3').title).toBe('Stop')
   })
 
+  it('says that it is stopping, and what a second Stop does', () => {
+    engine.canInterrupt = true
+    const cell = interactive()
+    cell.run()
+    const { handlers } = engine.calls[0]
+    handlers.onStart()
+    handlers.onStopping()
+    expect($(cell, '.qpyodide-activity-message').textContent).toBe('Stopping, or press Stop again to restart Python')
+    expect($(cell, '#qpyodide-button-stop-3').title).toBe('Stop (restarts Python and clears variables)')
+    expect(cell.phase).toBe('running')
+    handlers.onStart()
+    expect($(cell, '#qpyodide-button-stop-3').title, 'the next run starts over').toBe('Stop')
+  })
+
   it('run while pending returns null and does not call engine.run twice', () => {
     const cell = interactive()
     expect(cell.run()).not.toBe(null)
