@@ -1,0 +1,12 @@
+---
+title: E2E single file
+format: html
+engine: markdown
+embed-resources: true
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+1 + 1
+```

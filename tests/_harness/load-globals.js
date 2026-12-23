@@ -19,11 +19,11 @@ const readExtensionFile = (file) => readFileSync(path.join(EXTENSION_DIR, file),
  */
 export function loadBrowserScripts(
   files,
-  { bodyHtml = '', globals = {}, runScripts = 'outside-only' } = {},
+  { bodyHtml = '', globals = {}, runScripts = 'outside-only', url = 'https://example.test/docs/page.html' } = {},
 ) {
   const dom = new JSDOM(`<!doctype html><html><body>${bodyHtml}</body></html>`, {
     runScripts,
-    url: 'https://example.test/docs/page.html',
+    url,
     pretendToBeVisual: true,
   })
   const context = dom.getInternalVMContext()

@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { startServer } from '../_harness/serve.js'
 import { useFixture, waitReady, runCell, cellOutput, cellStatus, cellActivity } from './helpers.js'
 
@@ -62,6 +64,13 @@ test.describe('isolation on a plain host, by default', () => {
     expect(await isolated(page)).toBe(false)
     expect(await cameFrom(page)).toBe('navigate')
     await expect(page.frameLocator('#embedded').locator('h1')).toBeVisible()
+  })
+
+  test('a document opened from disk runs Python', { tag: '@firefox' }, async ({ page }) => {
+    await page.goto(pathToFileURL(path.resolve('tests/_fixtures/e2e-one-file.html')).href)
+    await waitReady(page)
+    await runCell(page, 1)
+    await expect(cellOutput(page, 1)).toHaveText('2')
   })
 
   test('the speaker view of an isolated deck shows its slides', async ({ page }) => {
