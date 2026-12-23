@@ -702,18 +702,46 @@ class _Summary(reprlib.Repr):
 
 _summary = _Summary()
 
+_FUNCTIONS = (types.FunctionType, types.BuiltinFunctionType, functools._lru_cache_wrapper)
+
+
+class _Default:
+    """The default of an argument, summed up."""
+
+    def __init__(self, value):
+        self.value = value
+
+    def __repr__(self):
+        return _summary.repr(self.value)
+
+
+def _arguments(obj):
+    """What to call this function, method or class with, or "" if Python can't tell."""
+    try:
+        signature = inspect.signature(obj)
+    except (TypeError, ValueError):
+        return ""
+    parameters = [
+        each if each.default is each.empty else each.replace(default=_Default(each.default))
+        for each in signature.parameters.values()
+    ]
+    if isinstance(obj, type):
+        # Creating an object always returns that object.
+        signature = signature.replace(return_annotation=signature.empty)
+    return str(signature.replace(parameters=parameters))
+
 
 def _describe(name, obj):
     """The type and value to list for one variable, or None to leave it out."""
     if name.startswith("_") or isinstance(obj, types.ModuleType):
         return None
-    if isinstance(obj, (type, types.FunctionType, types.BuiltinFunctionType)):
+    if isinstance(obj, (type, *_FUNCTIONS)):
         # The rest were imported.
         if getattr(obj, "__module__", None) != "__main__":
             return None
-        if isinstance(obj, type):
-            return "class", ""
-        return "function", str(inspect.signature(obj))
+        return "class" if isinstance(obj, type) else "function", _arguments(obj)
+    if isinstance(obj, types.MethodType):
+        return "method", _arguments(obj)
     kind = type(obj).__name__
     size = _size(obj)
     if size:

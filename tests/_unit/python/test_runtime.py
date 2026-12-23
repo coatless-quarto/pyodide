@@ -739,7 +739,35 @@ class VariablesTests(unittest.TestCase):
     def test_functions_show_their_arguments_and_classes_are_listed(self):
         listed = self.listed("def f(a, b=2): pass\nclass K: pass")
         self.assertEqual(listed["f"], ("function", "(a, b=2)"))
-        self.assertEqual(listed["K"], ("class", ""))
+        self.assertEqual(listed["K"], ("class", "()"))
+
+    def test_every_kind_of_function_shows_its_arguments(self):
+        listed = self.listed('''
+import functools
+from functools import reduce
+from inspect import cleandoc
+cached = functools.lru_cache(lambda n: n)
+class Point:
+    def __init__(self, x: int, y=0) -> None: pass
+    def move(self, by): pass
+move = Point(1).move
+async def later(url): pass
+''')
+        self.assertEqual(listed, {
+            "cached": ("function", "(n)"),
+            "later": ("function", "(url)"),
+            "move": ("method", "(by)"),
+            "Point": ("class", "(x: int, y=0)"),
+        })
+
+    def test_long_defaults_of_arguments_are_cut_short(self):
+        listed = self.listed('''
+class DataFrame:
+    shape, columns = (3, 1), ["a"]
+    def __repr__(self): raise AssertionError("slow")
+def f(data=DataFrame(), many=list(range(100)), *, limit=5): pass
+''')
+        self.assertEqual(listed["f"][1], "(data=<DataFrame 3 rows × 1 column>, many=[0, 1, 2, 3, 4, 5, ...], *, limit=5)")
 
     def test_long_values_are_cut_short(self):
         listed = self.listed("many = list(range(1000))\ntext = 'x' * 10**6\nbig = 10**5000\nd = {'b': 1, 'a': 2}\nwide = dict.fromkeys('hgfedcba')")
