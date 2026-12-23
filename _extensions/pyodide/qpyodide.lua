@@ -294,6 +294,11 @@ local PAGE_SCRIPTS = {
   "qpyodide-cells.js",
 }
 
+-- The labels of the cells with `exercise: true`. Hints and solutions can come
+-- before their exercise, so these are collected first.
+---@type table<string, boolean>
+local exercises = {}
+
 --- Add everything the page needs, once, after every cell has been seen.
 local function ensurePyodideSetup()
   local indexURL = utils.buildIndexUrl(customBaseUrl, pyodideVersion, buildVariant)
@@ -325,6 +330,11 @@ local function ensurePyodideSetup()
 
   for _, file in ipairs(PAGE_SCRIPTS) do
     quarto.doc.include_text("in-header", wrap(readTemplateFile(file), "module"))
+  end
+
+  if next(exercises) then
+    quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-exercises.css"), "css"))
+    quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-exercises.js"), "module"))
   end
 
   -- Quarto leaves almost no right margin on a page with nothing to put there,
@@ -360,25 +370,61 @@ local function qpyodideJSCellInsertionCode(counter, code, options)
   return '<div id="qpyodide-insertion-location-' .. counter .. '">' .. plain .. "</div>" .. note
 end
 
+--- Whether the block is a cell that the output format can host.
+---@param el pandoc.CodeBlock
+---@return boolean
+local function isPyodideCell(el)
+  -- Only formats that run JavaScript can host cells; EPUB keeps the code block.
+  -- The engine-style class lets the cell run in VS Code or RStudio editor views, c.f.
+  -- https://github.com/quarto-dev/quarto-cli/discussions/4761#discussioncomment-5338631
+  return utils.isPyodideFormat(quarto.doc.is_format) and el.classes:includes("{pyodide-python}")
+end
+
+---@param el pandoc.CodeBlock
+local function collectExercise(el)
+  if not isPyodideCell(el) then return end
+  local _, options = utils.extractCodeBlockOptions(el, qpyodideDefaultCellOptions)
+  if options["exercise"] == "true" and options["context"] == "interactive" then
+    exercises[options["label"]] = true
+  end
+end
+
+--- Close up a hint or a solution until the page moves it into its exercise.
+---@param help { exercise: string, kind: string, number: string }
+---@param content pandoc.Block
+---@return pandoc.Block[]
+local function helpBlocks(help, content)
+  local open = string.format(
+    '<details class="qpyodide-help-source" data-exercise="%s" data-kind="%s" data-number="%s"><summary>%s</summary>',
+    utils.escapeForAttribute(help.exercise), help.kind, help.number, help.kind == "hint" and "Hint" or "Solution")
+  return { pandoc.RawBlock("html", open), content, pandoc.RawBlock("html", "</details>") }
+end
+
+--- A hint or a solution in prose: `::: {#ex01-hint}`.
+---@param el pandoc.Div
+---@return pandoc.Block[]?
+local function enableHelpDiv(el)
+  local help = utils.helpFor(el.identifier, exercises)
+  return help and helpBlocks(help, el)
+end
+
 --- Replace a `{pyodide-python}` code cell with an insertion point.
 ---@param el pandoc.CodeBlock
----@return pandoc.Block
+---@return pandoc.Block | pandoc.Block[]
 local function enablePyodideCodeCell(el)
-  -- Only formats that run JavaScript can host cells; EPUB keeps the code block.
-  if not (el.attr and utils.isPyodideFormat(quarto.doc.is_format)) then
+  if not isPyodideCell(el) then
     return el
   end
 
-  -- The engine-style class lets the cell run in VS Code or RStudio editor views, c.f.
-  -- https://github.com/quarto-dev/quarto-cli/discussions/4761#discussioncomment-5338631
-  if not el.attr.classes:includes("{pyodide-python}") then
-    return el
+  local cellCode, cellOptions = utils.extractCodeBlockOptions(el, qpyodideDefaultCellOptions)
+  local help = utils.helpFor(cellOptions["label"], exercises)
+  if help then
+    return helpBlocks(help, pandoc.CodeBlock(table.concat(cellCode, "\n"), { class = "python" }))
   end
 
   missingPyodideCell = false
   qpyodideCounter = qpyodideCounter + 1
 
-  local cellCode, cellOptions = utils.extractCodeBlockOptions(el, qpyodideDefaultCellOptions)
   cellOptions = utils.resolveCellDefaults(cellOptions, qpyodideCounter)
 
   local code = table.concat(cellCode, "\n")
@@ -409,7 +455,11 @@ return {
     Meta = setPyodideInitializationOptions
   },
   {
-    CodeBlock = enablePyodideCodeCell
+    CodeBlock = collectExercise
+  },
+  {
+    CodeBlock = enablePyodideCodeCell,
+    Div = enableHelpDiv
   },
   {
     Pandoc = stitchDocument

@@ -1,0 +1,33 @@
+---
+title: Exercise slides
+format: revealjs
+engine: markdown
+filters: [pyodide]
+---
+
+## Add up a list
+
+```{pyodide-python}
+#| label: ex01
+#| exercise: true
+total = 0
+total
+```
+
+::: {#ex01-hint-1}
+Python has a **function** for this.
+:::
+
+```{pyodide-python}
+#| label: ex01-hint-2
+total = sum(...)
+```
+
+```{pyodide-python}
+#| label: ex01-solution
+total = sum([1, 2])
+```
+
+## Next
+
+Text.

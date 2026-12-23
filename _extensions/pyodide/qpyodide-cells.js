@@ -371,6 +371,7 @@
 
       root.append(toolbar, this.editorArea, this.activity, this.output)
       this.element = root
+      if (this.options.exercise === 'true') qpyodide.addHelp(this)
     }
 
     /** The name of the environment that keeps the cell's variables, if they aren't shared by all. */

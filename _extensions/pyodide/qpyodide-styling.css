@@ -97,6 +97,8 @@ body:is(.quarto-dark, .qpyodide-dark),
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  /* Slides have a font of their own, which buttons don't take up by themselves. */
+  font-family: inherit;
   font-weight: 400;
   line-height: 1;
   color: var(--qpyodide-text);

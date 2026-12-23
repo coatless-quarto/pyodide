@@ -74,7 +74,7 @@ tap.eq(utils.removeEmptyLinesUntilContent({ "", "  " }), {}, "removeEmptyLines: 
 -- buildDefaultCellOptions
 local defaults = utils.buildDefaultCellOptions(false)
 tap.eq(defaults, {
-  ["context"] = "interactive", ["autorun"] = "", ["read-only"] = "false", ["save-edits"] = "true", ["label"] = "", ["envir"] = "",
+  ["context"] = "interactive", ["autorun"] = "", ["read-only"] = "false", ["save-edits"] = "true", ["label"] = "", ["envir"] = "", ["exercise"] = "false",
   ["classes"] = "", ["results"] = "markup", ["output"] = "true", ["warning"] = "true",
   ["message"] = "true", ["comment"] = "", ["fig-width"] = "", ["fig-height"] = "", ["dpi"] = "",
   ["fig-cap"] = "", ["out-width"] = "", ["out-height"] = "", ["editor-font-scale"] = "1",
@@ -107,6 +107,27 @@ tap.eq(utils.resolveCellDefaults({ context = "setup", label = "x", autorun = "" 
        "defaults: setup autoruns")
 tap.eq(utils.resolveCellDefaults({ context = "interactive", label = "x", autorun = "true" }, 1).autorun, "true",
        "defaults: explicit autorun kept")
+
+tap.eq(utils.resolveCellDefaults({ context = "interactive", label = "ex01", autorun = "", envir = "", exercise = "true" }, 1).envir,
+       "ex01", "defaults: an exercise has an environment of its own")
+tap.eq(utils.resolveCellDefaults({ context = "interactive", label = "ex01", autorun = "", envir = "global", exercise = "true" }, 1).envir,
+       "global", "defaults: unless it names one")
+tap.eq(utils.resolveCellDefaults({ context = "interactive", label = "x", autorun = "", envir = "", exercise = "false" }, 1).envir,
+       "", "defaults: other cells share theirs")
+
+tap.eq(utils.escapeForAttribute('say "<hi>"'), "say &quot;&lt;hi&gt;&quot;", "escape: safe inside an attribute")
+
+-- helpFor
+do
+  local exercises = { ex01 = true, ["ex-hint"] = true }
+  tap.eq(utils.helpFor("ex01-hint", exercises), { exercise = "ex01", kind = "hint", number = "" }, "help: a hint")
+  tap.eq(utils.helpFor("ex01-hint-12", exercises), { exercise = "ex01", kind = "hint", number = "12" }, "help: a numbered hint")
+  tap.eq(utils.helpFor("ex01-solution", exercises), { exercise = "ex01", kind = "solution", number = "" }, "help: a solution")
+  tap.eq(utils.helpFor("ex-hint-hint", exercises), { exercise = "ex-hint", kind = "hint", number = "" }, "help: the exercise may be called hint")
+  for _, label in ipairs({ "ex01", "ex02-hint", "ex01-hints", "ex01-solution-2", "hint", "" }) do
+    tap.eq(utils.helpFor(label, exercises), nil, "help: not " .. label)
+  end
+end
 
 -- isPyodideFormat
 tap.eq(utils.isPyodideFormat(function(f) return f == "html" end), false, "format: epub-like html without js")

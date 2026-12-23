@@ -135,6 +135,13 @@ function M.escapeForHtml(text)
   return (text:gsub("[&<>]", { ["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;" }))
 end
 
+--- Escape text for an HTML attribute in double quotes.
+---@param text string
+---@return string
+function M.escapeForAttribute(text)
+  return (M.escapeForHtml(text):gsub('"', "&quot;"))
+end
+
 --- Remove lines with only whitespace until the first non-whitespace character.
 ---@param codeLines string[] Modified in place
 ---@return string[]
@@ -157,6 +164,7 @@ function M.buildDefaultCellOptions(isRevealJS)
     ["save-edits"] = "true",
     ["label"] = "",
     ["envir"] = "",
+    ["exercise"] = "false",
     ["classes"] = "",
     ["results"] = "markup",
     ["output"] = "true",
@@ -220,8 +228,8 @@ function M.extractCodeBlockOptions(block, defaults)
   return M.removeEmptyLinesUntilContent(codeLines), M.mergeCellOptions(defaults, cellOptions)
 end
 
---- Fill in the defaults that depend on the cell: its label and whether it
---- runs on its own.
+--- Fill in the defaults that depend on the cell: its label, whether it runs on
+--- its own, and an environment of its own if it is an exercise.
 ---@param options QpyodideCellOptions
 ---@param counter integer
 ---@return QpyodideCellOptions
@@ -233,7 +241,24 @@ function M.resolveCellDefaults(options, counter)
   if M.isVariableEmpty(resolved["autorun"]) then
     resolved["autorun"] = resolved["context"] == "interactive" and "false" or "true"
   end
+  if resolved["exercise"] == "true" and M.isVariableEmpty(resolved["envir"]) then
+    resolved["envir"] = resolved["label"]
+  end
   return resolved
+end
+
+--- What a label such as `ex01-hint`, `ex01-hint-2` or `ex01-solution` helps with.
+---@param label string
+---@param exercises table<string, boolean> The labels of the page's exercises
+---@return { exercise: string, kind: string, number: string }? help Nil unless it names an exercise
+function M.helpFor(label, exercises)
+  for _, pattern in ipairs({ "^(.+)%-(hint)$", "^(.+)%-(hint)%-(%d+)$", "^(.+)%-(solution)$" }) do
+    local exercise, kind, number = label:match(pattern)
+    if exercise and exercises[exercise] then
+      return { exercise = exercise, kind = kind, number = number or "" }
+    end
+  end
+  return nil
 end
 
 --- Check whether the output format can host Pyodide cells: HTML that runs
