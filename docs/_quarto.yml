@@ -28,6 +28,10 @@ website:
             text: "Your first Pyodide-powered Quarto document"
           - href: qpyodide-exercises.qmd
             text: "Exercises"
+          - href: qpyodide-using-packages.qmd
+            text: "Using Python Packages"
+          - href: qpyodide-loading-data.qmd
+            text: "Loading Data"
       - section: "Reference"
         contents:
           - href: qpyodide-cell-options.qmd
