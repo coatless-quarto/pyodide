@@ -450,6 +450,46 @@ test.describe('cross-origin isolated page', () => {
   })
 })
 
+test.describe('slow downloads', () => {
+  const fixture = useFixture('e2e-interaction')
+
+  /** Never answer the first request for a file, and take a moment over the second. */
+  const holdFirst = async (page, file) => {
+    let requests = 0
+    await page.route(file, async (route) => {
+      requests += 1
+      if (requests === 1) return
+      // Long enough to see what the page says in the meantime.
+      if (requests === 2) await new Promise((resolve) => setTimeout(resolve, 1200))
+      await route.continue().catch(() => {})
+    })
+    return () => requests
+  }
+
+  test('Python starts anyway', { tag: '@firefox' }, async ({ page }) => {
+    const requests = await holdFirst(page, /pyodide\.asm\.wasm/)
+    await page.goto(fixture.url)
+    await expect(statusText(page)).toHaveText('Still downloading Python. The connection seems slow.')
+    await waitReady(page)
+    expect(requests()).toBeGreaterThan(1)
+    await runCell(page, SET_X)
+    await runCell(page, X_PLUS_1)
+    await expect(cellOutput(page, X_PLUS_1)).toHaveText('42')
+  })
+
+  test('a cell gets its packages anyway', { tag: '@firefox' }, async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    const requests = await holdFirst(page, /sympy.*\.whl/)
+    await page.locator(`#qpyodide-button-run-${IMPORT_PACKAGE}`).click()
+    await expect(cellActivity(page, IMPORT_PACKAGE)).toHaveText('Still installing sympy. The connection seems slow')
+    await expect(cellStatus(page, IMPORT_PACKAGE)).toHaveText(/^Done/)
+    await expect(cellOutput(page, IMPORT_PACKAGE)).toContainText('sympy loaded')
+    await expect(statusText(page)).toHaveText(/Ready/)
+    expect(requests()).toBeGreaterThan(1)
+  })
+})
+
 test.describe('environments', () => {
   const fixture = useFixture('e2e-environments')
 

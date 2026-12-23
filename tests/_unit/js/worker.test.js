@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { loadWorkerScript } from '../../_harness/load-globals.js'
 
 describe('worker source', () => {
@@ -13,6 +13,11 @@ describe('worker source', () => {
     ctx = loadWorkerScript('qpyodide-worker.js', {
       postMessage: (message) => posts.push(message),
       performance: { now: () => t },
+      setTimeout: (...args) => setTimeout(...args),
+      clearTimeout: (...args) => clearTimeout(...args),
+      AbortController,
+      URL,
+      Response,
     })
     buf = new ctx.qpyodideWorker.StreamBuffer((message) => posts.push(message), () => t)
     buf.runId = 7
@@ -77,6 +82,164 @@ describe('worker source', () => {
   it('flush with nothing buffered posts nothing', () => {
     buf.flush()
     expect(posts).toEqual([])
+  })
+
+  it('knows the files of older releases, which name one of them differently', () => {
+    const { coreFiles } = ctx.qpyodideWorker
+    expect(coreFiles('https://cdn.example/full/', '314.0.8')).toEqual(
+      ['pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'pyodide-lock.json', 'python_stdlib.zip'].map((file) => `https://cdn.example/full/${file}`),
+    )
+    expect(coreFiles('https://cdn.example/full/', '0.27.2')).toContain('https://cdn.example/full/pyodide.asm.js')
+    expect(coreFiles('https://cdn.example/full/', '0.27.2')).toHaveLength(5)
+  })
+
+  describe('slow downloads', () => {
+    const BASE = 'https://cdn.example/full/'
+    let requests
+    let slow
+    let rescuer
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      requests = []
+      slow = 0
+      const fetch = (url, options = {}) => new Promise((resolve, reject) => {
+        options.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+        requests.push({ url, options, resolve, reject })
+      })
+      rescuer = ctx.qpyodideWorker.createRescuer({ fetch, onSlow: () => { slow += 1 } })
+    })
+
+    afterEach(() => vi.useRealTimers())
+
+    const wheel = `${BASE}six.whl`
+    const later = (ms) => vi.advanceTimersByTimeAsync(ms)
+    const outcome = (promise) => {
+      const seen = { how: 'waiting' }
+      promise.then((value) => Object.assign(seen, { how: 'done', value }), (error) => Object.assign(seen, { how: 'failed', error }))
+      return seen
+    }
+
+    it('a download that arrives in time is left alone', async () => {
+      const seen = outcome(rescuer.fetchFrom(BASE)(wheel, { integrity: 'sha256-x' }))
+      await later(9000)
+      requests[0].resolve(new Response('six', { status: 404, headers: { 'x-kept': 'yes' } }))
+      await later(60000)
+      expect([seen.value.status, seen.value.headers.get('x-kept'), await seen.value.text()]).toEqual([404, 'yes', 'six'])
+      expect([requests.length, requests[0].options, slow]).toEqual([1, { integrity: 'sha256-x' }, 0])
+    })
+
+    // Another plain request would share the slow connection, and make it slower.
+    const ANOTHER_CONNECTION = { mode: 'no-cors', credentials: 'include', cache: 'reload' }
+
+    it('a stuck one is fetched over another connection, and then read and checked as usual', async () => {
+      const seen = outcome(rescuer.fetchFrom(BASE)(new URL(wheel), { integrity: 'sha256-x' }))
+      await later(10000)
+      expect(requests.map(({ url }) => String(url))).toEqual([wheel, wheel])
+      expect(requests[1].options).toEqual({ ...ANOTHER_CONNECTION, signal: expect.any(AbortSignal) })
+      requests[1].resolve(new Response())
+      await later(0)
+      expect(requests[2]).toMatchObject({ url: new URL(wheel), options: { integrity: 'sha256-x' } })
+      expect(requests[2].options.mode).toBeUndefined()
+      requests[2].resolve(new Response('six'))
+      await later(0)
+      expect(seen.how).toBe('done')
+      expect(await seen.value.text()).toBe('six')
+      expect(requests[1].options.signal.aborted, 'left open, the file is lost from the cache with the worker').toBe(true)
+      await later(60000)
+      expect([requests.length, slow]).toEqual([3, 1])
+    })
+
+    it('one that stops halfway is stuck too', async () => {
+      const seen = outcome(rescuer.fetchFrom(BASE)(wheel))
+      requests[0].resolve(new Response(new ReadableStream({ start: (body) => body.enqueue(new Uint8Array(1)) })))
+      await later(9000)
+      expect(seen.how).toBe('waiting')
+      await later(1000)
+      requests[1].resolve(new Response())
+      await later(0)
+      requests[2].resolve(new Response('six'))
+      await later(0)
+      expect(await seen.value?.text()).toBe('six')
+    })
+
+    it('a slow connection is not kept busy with copies', async () => {
+      const seen = outcome(rescuer.fetchFrom(BASE)(wheel))
+      await later(14000)
+      expect(requests[1].options.signal.aborted, 'the copy gives up after 4 seconds').toBe(true)
+      await later(19000)
+      expect(requests).toHaveLength(2)
+      await later(1000)
+      expect(requests).toHaveLength(3)
+      await later(7000)
+      expect(requests[2].options.signal.aborted, 'each copy gets twice as long').toBe(false)
+      await later(1000)
+      expect(requests[2].options.signal.aborted).toBe(true)
+      requests[0].resolve(new Response('six'))
+      await later(0)
+      expect(await seen.value.text()).toBe('six')
+      await later(200000)
+      expect(requests).toHaveLength(3)
+    })
+
+    it('a failed download gets a second chance, and then fails as before', async () => {
+      const lucky = outcome(rescuer.fetchFrom(BASE)(wheel))
+      requests[0].reject(new Error('connection reset'))
+      await later(0)
+      requests[1].resolve(new Response())
+      await later(0)
+      requests[2].resolve(new Response('six'))
+      await later(0)
+      expect(lucky.how).toBe('done')
+      const unlucky = outcome(rescuer.fetchFrom(BASE)(wheel))
+      const error = new Error('offline')
+      requests[3].reject(error)
+      await later(0)
+      requests[4].resolve(new Response())
+      await later(0)
+      requests[5].resolve(new Response('', { status: 404 }))
+      await later(0)
+      expect([unlucky.how, unlucky.error, slow]).toEqual(['failed', error, 0])
+    })
+
+    // Some of them must not be sent twice.
+    it('requests by the reader\'s own code are none of its business', async () => {
+      const fetch = rescuer.fetchFrom(BASE)
+      fetch('https://api.example/orders', { method: 'POST' })
+      fetch(new Request('https://api.example/orders'))
+      await later(60000)
+      expect(requests).toHaveLength(2)
+    })
+
+    it('Python itself starts again once fresh copies of the files that are missing are there', async () => {
+      // The browser lists the copies too, even one that was given up.
+      const listed = (url) => url === 'there.json' || requests.some((request) => request.url === url)
+      const seen = outcome(rescuer.load(new Promise(() => {}), () => ['a.mjs', 'b.wasm', 'there.json'], listed))
+      await later(10000)
+      expect(requests.map(({ url }) => url)).toEqual(['a.mjs', 'b.wasm'])
+      requests[0].resolve(new Response())
+      await later(0)
+      requests[2].resolve(new Response('a'))
+      await later(4000)
+      expect(seen.how, 'one of them is still missing').toBe('waiting')
+      await later(20000)
+      expect(requests.map(({ url }) => url)).toEqual(['a.mjs', 'b.wasm', 'a.mjs', 'b.wasm'])
+      requests[3].resolve(new Response())
+      await later(0)
+      requests[4].resolve(new Response('b'))
+      await later(0)
+      expect(seen).toEqual({ how: 'done', value: null })
+    })
+
+    it('a slow computer is no reason to start again', async () => {
+      const seen = outcome(rescuer.load(new Promise((resolve) => setTimeout(resolve, 50000, 'pyodide')), () => ['a.mjs'], () => true))
+      await later(50000)
+      expect([seen.value, requests.length, slow]).toEqual(['pyodide', 0, 0])
+      const error = new Error('no WebAssembly')
+      const broken = outcome(rescuer.load(Promise.reject(error), () => ['a.mjs'], () => true))
+      await later(0)
+      expect([broken.how, broken.error]).toEqual(['failed', error])
+    })
   })
 
   describe('runner', () => {

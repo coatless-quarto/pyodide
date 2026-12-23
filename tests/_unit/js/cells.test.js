@@ -167,6 +167,21 @@ describe('cells', () => {
     expect($(interactive(), '#qpyodide-button-stop-3').title).toBe('Stop')
   })
 
+  it('says when packages take longer than usual', () => {
+    const cell = interactive()
+    cell.run()
+    const { handlers } = engine.calls[0]
+    const says = () => $(cell, '.qpyodide-activity-message').textContent
+    handlers.onStart()
+    handlers.onPackages(['pandas', 'numpy'], ['pandas'])
+    expect(says()).toBe('Installing pandas and 1 package it needs')
+    handlers.onSlow()
+    handlers.onSlow()
+    expect(says()).toBe('Still installing pandas. The connection seems slow')
+    handlers.onLoaded()
+    expect(says()).toBe('Running')
+  })
+
   it('says that it is stopping, and what a second Stop does', () => {
     engine.canInterrupt = true
     const cell = interactive()
