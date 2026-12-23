@@ -144,6 +144,49 @@ describe('cell options', () => {
   })
 })
 
+describe('exercises', () => {
+  let html
+  let $
+
+  beforeAll(() => {
+    html = renderFixture('e2e-exercise')
+    $ = cheerio.load(html)
+  })
+
+  it('exercise: hints and solutions are no cells of their own', () => {
+    expect(config(html).cells.map(({ id, options }) => [id, options.label, options.envir]))
+      .toEqual([[1, 'ex01', 'ex01'], [2, 'shared', 'global'], [3, 'other-hint', '']])
+  })
+
+  it('exercise: only pages with exercises carry what they need', () => {
+    const plain = cheerio.load(renderFixture('basic-cell'))
+    for (const file of ['qpyodide-exercises.js', 'qpyodide-exercises.css']) {
+      const carries = (page) => page('head').html().includes(source(file).trim().slice(0, 200))
+      expect([file, carries($), carries(plain)]).toEqual([file, true, false])
+    }
+  })
+
+  it('exercise: they wait in the page, closed, for the exercise', () => {
+    const sources = $('details.qpyodide-help-source')
+    expect(sources.toArray().map((source) => {
+      const { exercise, kind, number } = $(source).data()
+      return [exercise, kind, String(number), $(source).find('summary').text(), $(source).attr('open')]
+    })).toEqual([
+      ['ex01', 'hint', '2', 'Hint', undefined],
+      ['ex01', 'hint', '1', 'Hint', undefined],
+      ['ex01', 'solution', '', 'Solution', undefined],
+    ])
+    expect(sources.eq(0).find('code.sourceCode.python').text().trim()).toBe('total = sum(...)')
+    expect(sources.eq(1).find('strong').text()).toBe('function')
+    expect(sources.text()).not.toContain('#|')
+  })
+
+  it('exercise: names that belong to no exercise stay as they are', () => {
+    expect($('#other-solution').text().trim()).toBe('Just a div.')
+    expect($('#other-solution').closest('details')).toHaveLength(0)
+  })
+})
+
 describe('document options', () => {
   it('applies document options', () => {
     const html = renderFixture('meta-options')

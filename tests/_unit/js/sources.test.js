@@ -16,10 +16,12 @@ const INLINED = [
   'qpyodide-history.js',
   'qpyodide-variables.js',
   'qpyodide-panel.js',
+  'qpyodide-exercises.js',
   'qpyodide-cells.js',
   'qpyodide-startup.js',
   'qpyodide-document-settings.js',
   'qpyodide-styling.css',
+  'qpyodide-exercises.css',
 ]
 
 describe('inlined sources', () => {

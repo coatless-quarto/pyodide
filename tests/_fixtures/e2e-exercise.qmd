@@ -1,0 +1,44 @@
+---
+title: Exercise
+format: html
+engine: markdown
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+#| label: ex01
+#| exercise: true
+total = 0
+```
+
+```{pyodide-python}
+#| label: ex01-hint-2
+total = sum(...)
+```
+
+::: {#ex01-hint-1}
+Which **function** adds up a list?
+:::
+
+```{pyodide-python}
+#| label: ex01-solution
+total = sum([1, 2, 3])
+total
+```
+
+```{pyodide-python}
+#| label: shared
+#| exercise: true
+#| envir: global
+1 + 1
+```
+
+```{pyodide-python}
+#| label: other-hint
+"just a cell"
+```
+
+::: {#other-solution}
+Just a div.
+:::

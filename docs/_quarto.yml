@@ -26,6 +26,8 @@ website:
         contents:
           - href: qpyodide-first-steps.qmd
             text: "Your first Pyodide-powered Quarto document"
+          - href: qpyodide-exercises.qmd
+            text: "Exercises"
       - section: "Reference"
         contents:
           - href: qpyodide-cell-options.qmd

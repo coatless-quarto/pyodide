@@ -556,6 +556,14 @@ describe('cells', () => {
     expect(started).toEqual([0, 1, 2])
   })
 
+  it('looks for help only when the cell is an exercise', () => {
+    const helped = []
+    q.addHelp = (cell) => helped.push([cell.label, Boolean(cell.element && cell.editorArea)])
+    interactive({ label: 'plain', exercise: 'false' })
+    interactive({ label: 'ex01', exercise: 'true' })
+    expect(helped).toEqual([['ex01', true]])
+  })
+
   it('runOptionsFor parses numbers and turns blanks into null', () => {
     expect(q.runOptionsFor({ label: 'a', warning: 'true', 'fig-width': '6.5', 'fig-height': '', dpi: '144', envir: 'exercise-1' }))
       .toEqual({ label: 'a', warning: true, figWidth: 6.5, figHeight: null, dpi: 144, envir: 'exercise-1' })

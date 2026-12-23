@@ -1,0 +1,108 @@
+/* quarto-pyodide exercises: styles for pages that have some. They follow
+   qpyodide-styling.css, which defines the colours. */
+
+.qpyodide-button-help {
+  color: var(--qpyodide-muted);
+  white-space: nowrap;
+}
+
+.qpyodide-button-help[aria-expanded="true"] {
+  color: var(--qpyodide-text);
+}
+
+/* On phones the buttons of an exercise need a line of their own. */
+.qpyodide-editor-toolbar:has(.qpyodide-button-help),
+.qpyodide-editor-toolbar:has(.qpyodide-button-help) .qpyodide-editor-toolbar-right-buttons {
+  flex-wrap: wrap;
+  row-gap: 0.2rem;
+}
+
+.qpyodide-editor-toolbar:has(.qpyodide-button-help) .qpyodide-editor-toolbar-right-buttons {
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+/* The hints and the solution of an exercise, under its code. */
+.qpyodide-help-part {
+  padding: 0.65rem 0.85rem 0.75rem;
+  color: var(--qpyodide-text);
+  font-size: 0.9rem;
+  background-color: var(--qpyodide-input-bg);
+  border-top: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-help-part[hidden],
+.qpyodide-help-body[hidden] {
+  display: none;
+}
+
+.qpyodide-help .qpyodide-help-title {
+  display: flex;
+  align-items: center;
+  margin: 0 0 0.3rem;
+  color: var(--qpyodide-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.qpyodide-help-title span {
+  margin-right: auto;
+}
+
+/* Hints of different heights leave these in place, as they are above them. */
+.qpyodide-help-title .qpyodide-button-step {
+  margin: -0.25rem 0;
+  padding: 0.3rem 0.5rem;
+  font-size: inherit;
+}
+
+.qpyodide-button-step:last-child {
+  margin-right: -0.5rem;
+}
+
+.qpyodide-button-step[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.45;
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.qpyodide-help-body > :last-child,
+.qpyodide-help-body > :last-child > :last-child {
+  margin-bottom: 0;
+}
+
+/* Code in a hint reads as part of it, without a box in the box. */
+.qpyodide-help div.sourceCode,
+.qpyodide-help pre.sourceCode,
+.qpyodide-help code.sourceCode {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+.qpyodide-help :is(.code-copy-outer-scaffold, div.sourceCode) + * {
+  margin-top: 0.75rem;
+}
+
+/* They wait in the page until the exercise is there. */
+@media (scripting: enabled) {
+  .qpyodide-help-source {
+    display: none;
+  }
+}
+
+.reveal .qpyodide-help-part {
+  font-size: 0.5em;
+}
+
+.reveal .qpyodide-help-part .qpyodide-button {
+  font-size: inherit;
+}
+
+.reveal .qpyodide-help-part pre.sourceCode {
+  width: 100%;
+  font-size: 1em;
+  box-shadow: none;
+}
