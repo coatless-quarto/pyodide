@@ -192,7 +192,6 @@ body:is(.quarto-dark, .qpyodide-dark),
   white-space: nowrap;
 }
 
-/* Which run was the cell's last, counted across the page. */
 /* Above the line numbers, so that Run starts where the code does. */
 .qpyodide-language {
   flex: none;
@@ -205,6 +204,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   text-align: right;
 }
 
+/* Which run was the cell's last, counted across the page. */
 .qpyodide-run-number {
   margin-left: 0.35rem;
   color: var(--qpyodide-muted);

@@ -396,7 +396,7 @@
       const name = nameOf(cell)
       switch (cell.phase) {
         case 'waiting':
-          return { phase: 'waiting', headline: `${name} needs an answer`, cell, detail: waiting, busy }
+          return { phase: 'waiting', headline: `${name.replace(/^cell /, 'Cell ')} needs an answer`, cell, detail: waiting, busy }
         case 'installing':
           return { phase: 'running', headline: cell.activityText, cell, detail: ` for ${name}${waiting}`, busy }
         default:
