@@ -517,15 +517,20 @@ test.describe('environments', () => {
   })
 
   test('a cell names its environment and shows what is in it', async ({ page }) => {
-    // Too low for the whole list.
-    await page.setViewportSize({ width: 1280, height: 280 })
     await page.goto(fixture.url)
     await waitReady(page)
     await expect(page.locator('.qpyodide-button-envir')).toHaveText(['exercise-1', 'exercise-1'])
+    const variables = (id) => page.locator(`#qpyodide-interactive-area-${id}`).getByRole('group', { name: 'Variables in exercise-1' })
+    for (const id of [3, 4]) await page.locator(`#qpyodide-interactive-area-${id}`).getByRole('button', { name: 'Environment exercise-1' }).click()
+    await expect(variables(3).locator('tbody tr')).toHaveText(['startint10'])
+    await expect(variables(3)).not.toContainText('Also available')
     await runCell(page, 2)
+    await expect(variables(3)).toContainText('Also available: x')
     await runCell(page, 3)
-    await page.locator('#qpyodide-interactive-area-3').getByRole('button', { name: 'Environment exercise-1' }).click()
-    const list = page.locator('.qpyodide-variables-list')
-    await expect(list.getByRole('rowheader', { name: 'exercise-1' })).toBeInViewport({ ratio: 1 })
+    for (const id of [3, 4]) {
+      await expect(variables(id).locator('tbody tr')).toHaveText(['showfunction()', 'startint10', 'xint11'])
+      await expect(variables(id).locator('.qpyodide-changed')).toHaveCount(2)
+      await expect(variables(id)).not.toContainText('Also available')
+    }
   })
 })

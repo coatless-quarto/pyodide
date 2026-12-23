@@ -224,7 +224,7 @@
       this.failed = false
       this.version = ''
       this.failedPackages = []
-      this.variables = new qpyodide.VariablesView(engine)
+      this.variables = new qpyodide.VariablesWindow(engine)
       // The cell whose error ended the last Run all.
       this.stoppedAt = null
     }
@@ -313,10 +313,7 @@
     /** Follow these cells. Setup and output cells run by themselves, so only interactive ones count. */
     watch(cells) {
       this.cells = cells.filter((cell) => cell.options.context === 'interactive')
-      for (const cell of this.cells) {
-        cell.onPhase = () => this.update()
-        cell.onEnvir = (envir) => this.variables.openAt(envir)
-      }
+      for (const cell of this.cells) cell.onPhase = () => this.update()
       this.variables.environments = [...new Set(cells.map((cell) => cell.options.envir).filter(Boolean))]
       this.update()
     }

@@ -293,8 +293,8 @@
       // queue. `onPhase` hears about every change.
       this.phase = 'idle'
       this.onPhase = null
-      // Hears when the reader asks what is in the cell's environment.
-      this.onEnvir = null
+      // The list of what is in the cell's environment, if it has one of its own.
+      this.variables = null
       this.activityText = ''
       this.ticker = null
       this.ranMs = 0
@@ -386,7 +386,7 @@
       })
       this.renderer = new qpyodide.OutputRenderer(this.output, this.options)
 
-      root.append(toolbar, this.editorArea, this.activity, this.output)
+      root.append(toolbar, ...(this.variables ? [this.variables.root] : []), this.editorArea, this.activity, this.output)
       this.element = root
       // Exercises that can be checked have these. See qpyodide-exercises.js.
       this.checkButton = null
@@ -410,7 +410,7 @@
       const tag = iconButton(`qpyodide-button-envir-${this.id}`, 'qpyodide-button-envir', 'fa-solid fa-table', `Environment ${envir}`)
       tag.append(element('span', { text: envir }))
       tag.title = `This cell keeps its variables in the environment “${envir}”. Click to view them.`
-      tag.addEventListener('click', () => this.onEnvir?.(envir))
+      this.variables = new qpyodide.CellVariables(this.engine, { id: `qpyodide-variables-${this.id}`, envir, tag })
       return [tag]
     }
 

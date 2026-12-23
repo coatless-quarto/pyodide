@@ -68,7 +68,7 @@ describe('cells', () => {
     observers = []
     editors = []
     clipboard = []
-    ctx = loadBrowserScripts(['qpyodide-output.js', 'qpyodide-dialog.js', 'qpyodide-history.js', 'qpyodide-exercises.js', 'qpyodide-cells.js'], {
+    ctx = loadBrowserScripts(['qpyodide-output.js', 'qpyodide-dialog.js', 'qpyodide-history.js', 'qpyodide-variables.js', 'qpyodide-exercises.js', 'qpyodide-cells.js'], {
       globals: {
         // Resolve the host's timers at call time so vi.useFakeTimers() applies.
         setInterval: (...args) => setInterval(...args),
@@ -625,10 +625,15 @@ describe('cells', () => {
     const tag = $(cell, '.qpyodide-button-envir')
     expect(tag.textContent).toBe('exercise-1')
     expect(tag.getAttribute('aria-label')).toBe('Environment exercise-1')
-    const opened = []
-    cell.onEnvir = (envir) => opened.push(envir)
+    engine.requestVariables = () => {}
     tag.click()
-    expect(opened).toEqual(['exercise-1'])
+    const list = $(cell, '.qpyodide-cell-variables')
+    expect(list.getAttribute('aria-label')).toBe('Variables in exercise-1')
+    expect(list.nextElementSibling, 'between the buttons and the code').toBe(cell.editorArea)
+    tag.click()
+    tag.click()
+    expect(cell.element.querySelectorAll('.qpyodide-cell-variables')).toHaveLength(1)
+    expect(list.hidden).toBe(false)
     for (const envir of ['', 'global']) expect($(interactive({ envir }), '.qpyodide-button-envir')).toBe(null)
   })
 
