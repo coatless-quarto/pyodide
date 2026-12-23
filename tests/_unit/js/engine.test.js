@@ -262,6 +262,17 @@ describe('PyodideEngine', () => {
     expect(workers[0].posted.filter((message) => message.type === 'cancel')).toEqual([{ type: 'cancel', runId: handle.id }])
   })
 
+  it('tells the cell when it has to wait for the interrupt', () => {
+    const engine = readyEngine({ isolated: true })
+    const stopping = []
+    const running = engine.run('import pandas', { ...OPTIONS }, { onStopping: () => stopping.push('running') })
+    const queued = engine.run('1', { ...OPTIONS }, { onStopping: () => stopping.push('queued') })
+    queued.stop()
+    expect(stopping).toEqual([])
+    running.stop()
+    expect(stopping).toEqual(['running'])
+  })
+
   it('a second stop while the interrupt is pending restarts the worker', async () => {
     const engine = readyEngine({ isolated: true })
     const handle = engine.run('stuck()', OPTIONS)

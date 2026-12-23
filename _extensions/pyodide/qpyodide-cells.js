@@ -235,6 +235,7 @@
         onQueued: (ahead) => hooks.onQueued?.(ahead),
         onPackages: (names, wanted) => hooks.onPackages?.(names, wanted),
         onLoaded: () => hooks.onLoaded?.(),
+        onStopping: () => hooks.onStopping?.(),
         onStart: () => {
           clear()
           hooks.onStart?.()
@@ -463,7 +464,7 @@
 
     get stopTitle() {
       if (this.phase === 'queued') return STOP_TITLE_QUEUED
-      return this.engine.canInterrupt ? STOP_TITLE_INTERRUPT : STOP_TITLE_RESTART
+      return this.engine.canInterrupt && !this.stopping ? STOP_TITLE_INTERRUPT : STOP_TITLE_RESTART
     }
 
     /** Reset is only there when there is something to go back to. */
@@ -520,6 +521,7 @@
           this.setPhase('queued')
         },
         onStart: () => {
+          this.stopping = false
           this.showVerdict?.(null)
           this.showNumber(++this.engine.runCount)
           this.ranMs = 0
@@ -535,6 +537,11 @@
         },
         onLoaded: () => {
           this.showRunning()
+        },
+        onStopping: () => {
+          this.stopping = true
+          this.setActivity('Stopping,', 'or press Stop again to restart Python')
+          this.stopButton.title = this.stopTitle
         },
         onVerdict: (verdict) => this.showVerdict?.(verdict),
         onInput: (prompt, reply) => {

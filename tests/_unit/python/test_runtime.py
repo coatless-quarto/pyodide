@@ -8,9 +8,11 @@ import ast
 import asyncio
 import builtins
 import contextlib
+import importlib
 import io
 import json
 import os
+import signal
 import sys
 import tempfile
 import types
@@ -265,6 +267,67 @@ class InterruptTests(StandInPyodide, unittest.TestCase):
         future.set_result(5)
         self.assertEqual(rt.interruptible(lambda awaited: awaited.result())(future), 5)
         self.assertEqual(rt._pauses, [])
+
+
+class Flag:
+    """Stands in for the page's interrupt flag, which Pyodide looks at now and then."""
+
+    raised = 0
+
+    def set(self):
+        self.raised += 1
+
+    def clear(self):
+        self.raised = 0
+
+
+class StopDuringImportTests(StandInPyodide, unittest.TestCase):
+    """A package interrupted halfway through its import, like pandas, can't be
+    imported again, so Stop waits until the import is over."""
+
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(signal.signal, signal.SIGINT, signal.getsignal(signal.SIGINT))
+        self.flag = Flag()
+        rt.install_interrupts(self.flag)
+        self.module("stopped_here", "import signal\nsignal.raise_signal(signal.SIGINT)\nwhole = True")
+        sys.path.insert(0, self.tmp.name)
+
+    def module(self, name, source):
+        with open(os.path.join(self.tmp.name, name + ".py"), "w") as handle:
+            handle.write(source)
+
+    def interrupted(self, code):
+        error = self.run_raw(code, "c")
+        return error is not None and json.loads(error)["interrupted"]
+
+    def test_the_import_finishes_and_then_the_cell_stops(self):
+        self.assertTrue(self.interrupted("import stopped_here"))
+        self.assertTrue(sys.modules["stopped_here"].whole)
+
+    def test_the_flag_goes_up_again_so_that_later_code_stops(self):
+        rt.install_interrupts(self.flag)
+        importlib.import_module("stopped_here")
+        self.assertEqual(self.flag.raised, 1)
+
+    def test_an_import_inside_an_import_counts_too(self):
+        self.module("outer_one", "import stopped_here\nwhole = True")
+        self.assertTrue(self.interrupted("import outer_one"))
+        self.assertTrue(sys.modules["outer_one"].whole)
+
+    def test_other_code_stops_at_once(self):
+        self.assertTrue(self.interrupted("import signal\nsignal.raise_signal(signal.SIGINT)\nmissed = True"))
+        self.assertNotIn("missed", rt.GLOBALS)
+        self.assertEqual(self.flag.raised, 0)
+
+    def test_an_import_that_fails_still_counts_as_stopped(self):
+        self.module("broken_one", "import stopped_here\n1 / 0")
+        self.assertTrue(self.interrupted("import broken_one"))
+
+    def test_the_next_cell_runs(self):
+        self.assertTrue(self.interrupted("import stopped_here"))
+        self.assertEqual(self.flag.raised, 0)
+        self.assertFalse(self.interrupted("1"))
 
 
 class WarningOptionTests(StandInPyodide, unittest.TestCase):

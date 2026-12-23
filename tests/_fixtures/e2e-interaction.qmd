@@ -77,3 +77,8 @@ while True:
     print("tick")
     await asyncio.sleep(1)
 ```
+
+```{pyodide-python}
+import pandas as pd
+pd.DataFrame({"a": [1, 2]}).shape
+```

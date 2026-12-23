@@ -117,18 +117,21 @@ function wantedPackages(pyodide, code, names) {
   }
 }
 
+// The number Pyodide's interrupt flag has to hold for a KeyboardInterrupt.
+const SIGINT = 2
+
 const INTERRUPTED = { name: 'KeyboardInterrupt', message: 'Execution interrupted.', traceback: '', interrupted: true }
 
 /**
  * Runs cells, one at a time. On a cross-origin isolated page Stop sets the
- * interrupt flag, which stops Python code. While Pyodide is still loading the
- * packages a cell imports, its loader catches that KeyboardInterrupt and
- * carries on, so Stop also sends `cancel`: during that phase the run reports
- * itself interrupted at once and its code never runs. Python that is paused,
- * in input(), time.sleep() or await, does not see the flag either; `cancel`
- * ends the wait.
+ * interrupt flag, which stops Python code. Pyodide's package loader must not
+ * see it: interrupted, it carries on and leaves a package half installed. Stop
+ * also sends `cancel`, and during that phase the run then reports itself
+ * interrupted at once and its code never runs. Python that is paused, in
+ * input(), time.sleep() or await, does not see the flag either; `cancel` ends
+ * the wait.
  */
-function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {} }) {
+function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {}, uninterrupted = (work) => work() }) {
   let current = null
 
   return {
@@ -145,7 +148,7 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
         let announced = false
         // Apart, as a mistake in one would hide what the other imports.
         for (const source of solution ? [code, solution] : [code]) {
-          await pyodide.loadPackagesFromImports(source, {
+          await uninterrupted(() => pyodide.loadPackagesFromImports(source, {
             messageCallback: (text) => {
               const match = /^Loading (.+)$/.exec(text)
               if (match && !announced) {
@@ -155,7 +158,7 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
               }
             },
             errorCallback: (text) => buffer.write('stderr', text + '\n'),
-          })
+          }))
         }
         state.loading = false
         if (state.cancelled) return
@@ -165,7 +168,10 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
         if (typeof result === 'string') error = JSON.parse(result)
       } catch (caught) {
         if (state.cancelled) return
-        error = { name: 'Error', message: errorMessage(caught), traceback: '', interrupted: false }
+        // Stop can also land just before or after the reader's code.
+        error = caught?.type === 'KeyboardInterrupt'
+          ? INTERRUPTED
+          : { name: 'Error', message: errorMessage(caught), traceback: '', interrupted: false }
       }
       state.running = false
       buffer.flush()
@@ -191,6 +197,7 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
         return
       }
       if (!state.loading) return
+      clearInterrupt()
       state.cancelled = true
       buffer.flush()
       post({ type: 'done', runId, error: INTERRUPTED })
@@ -284,11 +291,12 @@ async function init({ indexURL, homeDir, packages = [], runtimeSource, exercises
       buffer.flush()
       post({ ...JSON.parse(json), runId: buffer.runId })
     }
-    runtime.setup(emit, homeDir, (prompt) => runner.ask(prompt))
-    const clearInterrupt = () => {
-      if (interruptView) Atomics.store(interruptView, 0, 0)
+    const setInterrupt = (value) => {
+      if (interruptView) Atomics.store(interruptView, 0, value)
     }
-    runner = createRunner({ pyodide, runtime, post, buffer, clearInterrupt })
+    const clearInterrupt = () => setInterrupt(0)
+    runtime.setup(emit, homeDir, (prompt) => runner.ask(prompt), { set: () => setInterrupt(SIGINT), clear: clearInterrupt })
+    runner = createRunner({ pyodide, runtime, post, buffer, clearInterrupt, uninterrupted })
 
     let failedPackages = []
     if (packages.length > 0) {
@@ -308,14 +316,20 @@ async function init({ indexURL, homeDir, packages = [], runtimeSource, exercises
   }
 }
 
+/** Do `work` without Python seeing the interrupt flag. */
+async function uninterrupted(work) {
+  if (!interruptView) return work()
+  pyodide.setInterruptBuffer(undefined)
+  try {
+    return await work()
+  } finally {
+    pyodide.setInterruptBuffer(interruptView)
+  }
+}
+
 /** List the variables. A Stop meant for the next run must not end this instead. */
 function listVariables() {
-  if (interruptView) pyodide.setInterruptBuffer(undefined)
-  try {
-    post({ type: 'variables', variables: JSON.parse(runtime.variables()) })
-  } finally {
-    if (interruptView) pyodide.setInterruptBuffer(interruptView)
-  }
+  return uninterrupted(() => post({ type: 'variables', variables: JSON.parse(runtime.variables()) }))
 }
 
 // Registered before anything is awaited: a module worker drops messages that

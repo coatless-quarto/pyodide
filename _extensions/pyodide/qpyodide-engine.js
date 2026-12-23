@@ -325,10 +325,12 @@
         this.announceQueue()
         return
       }
-      // Python checks for an interrupt between bytecodes. If it is stuck in
-      // native code or waiting on a download, a second Stop replaces the worker.
+      // Python checks for an interrupt between bytecodes, and finishes an import
+      // first. If it is stuck in native code or waiting on a download, a second
+      // Stop replaces the worker.
       if (this.canInterrupt && this.interruptView && !record.interruptRequested) {
         record.interruptRequested = true
+        record.handlers.onStopping?.()
         Atomics.store(this.interruptView, 0, 2)
         // The flag cannot stop Pyodide's package loader; the worker cancels a
         // run that is still loading packages itself.
