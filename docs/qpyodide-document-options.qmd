@@ -46,6 +46,7 @@ pyodide:
 | `panel` | `margin` | Where to show what Python is doing, with its controls: `margin`, `corner` or `none`. |
 | `show-startup-message` | only without a panel | Show Python's status under the page title. |
 | `show-header-message` | `false` | Also show whether Stop can interrupt Python. Turns on `show-startup-message`. |
+| `cross-origin-isolation` | `auto` | Let Stop interrupt a cell and keep your variables: `auto`, `true` or `false`. |
 | `cell-options` | none | Defaults for every cell in the document. |
 
 ## `version`

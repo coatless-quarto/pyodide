@@ -269,6 +269,14 @@ In most browsers Stop interrupts the cell and keeps your variables. In Safari it
 
 "View variables" in the Python panel opens a small window that lists everything the cells have defined so far, with its type and a short value. Tables and arrays show their size. Leave it open while you run cells: it marks what each run changed. Modules and other imports are left out, and so are names that start with an underscore.
 
+## Looking back at your runs
+
+"View history" in the Python panel opens a window with every run so far: its number, the cell, how it went, how long it took and the code. It also shows where Python restarted. You can download it all as a `.py` file, which editors such as VS Code and Spyder split into cells.
+
+## Practicing with exercises
+
+A cell can also be an exercise, with hints, a solution and a button that checks the reader's answer. The [exercises page](qpyodide-exercises.qmd) shows how to write one.
+
 ## External Data
 
 Interactive cells also allow for a limited subset of operations when working with external data. For example, we can use Pandas' `read_csv()` function to ingest data from a URL. 
