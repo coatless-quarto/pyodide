@@ -28,6 +28,18 @@ total
 ```
 
 ```{pyodide-python}
+#| label: ex01-mistake-2
+#| message: "That is how many numbers there are, not their \"sum\"."
+len([1, 2, 3])
+```
+
+```{pyodide-python}
+#| label: ex01-mistake-1
+#| message: "That is **nothing**: start with `[1, 2, 3]`."
+0
+```
+
+```{pyodide-python}
 #| label: shared
 #| exercise: true
 #| envir: global

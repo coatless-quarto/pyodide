@@ -205,10 +205,10 @@ describe('PyodideEngine', () => {
   it('sends the solution of an exercise and routes the verdict back', () => {
     const engine = readyEngine()
     const verdicts = []
-    const handle = engine.run('x', { ...OPTIONS, exercise: true, solution: '2', checks: 'result == 2' }, { onVerdict: (verdict) => verdicts.push(verdict) })
-    expect(workers[0].runs()[0]).toMatchObject({ exercise: true, solution: '2', checks: 'result == 2' })
-    workers[0].emit({ type: 'verdict', runId: handle.id, correct: false, message: 'No.' })
-    expect(verdicts).toEqual([{ correct: false, message: 'No.', detail: undefined }])
+    const handle = engine.run('x', { ...OPTIONS, exercise: true, solution: '2', checks: 'result == 2', mistakes: ['1'] }, { onVerdict: (verdict) => verdicts.push(verdict) })
+    expect(workers[0].runs()[0]).toMatchObject({ exercise: true, solution: '2', checks: 'result == 2', mistakes: ['1'] })
+    workers[0].emit({ type: 'verdict', runId: handle.id, correct: false, message: 'No.', mistake: 0 })
+    expect(verdicts).toEqual([{ correct: false, message: 'No.', detail: undefined, mistake: 0 }])
   })
 
   it('routes loaded to the run with the matching runId', () => {

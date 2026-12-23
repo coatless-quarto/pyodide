@@ -100,6 +100,9 @@ tap.eq(code, { "x = 1" }, "extract: code without options or leading blanks")
 tap.eq({ opts.context, opts.label }, { "setup", "foo" }, "extract: options anywhere")
 tap.eq(opts.results, "markup", "extract: defaults fill the rest")
 
+tap.eq(utils.mergeCellOptions({}, { message = [["Use \"a\"."]], other = [['It''s']], plain = [[a\"b]] }),
+       { message = [[Use "a".]], other = [[It's]], plain = [[a\"b]] }, "merge: quotes inside quotes, as in YAML")
+
 -- resolveCellDefaults
 tap.eq(utils.resolveCellDefaults({ context = "interactive", label = "", autorun = "" }, 3),
        { context = "interactive", label = "unnamed-chunk-3", autorun = "false" }, "defaults: interactive")
@@ -125,7 +128,9 @@ do
   tap.eq(utils.helpFor("ex01-solution", exercises), { exercise = "ex01", kind = "solution", number = "" }, "help: a solution")
   tap.eq(utils.helpFor("ex-hint-hint", exercises), { exercise = "ex-hint", kind = "hint", number = "" }, "help: the exercise may be called hint")
   tap.eq(utils.helpFor("ex01-check", exercises), { exercise = "ex01", kind = "check", number = "" }, "help: a check")
-  for _, label in ipairs({ "ex01", "ex02-hint", "ex01-hints", "ex01-solution-2", "ex02-check", "hint", "" }) do
+  tap.eq(utils.helpFor("ex01-mistake", exercises), { exercise = "ex01", kind = "mistake", number = "" }, "help: a mistake")
+  tap.eq(utils.helpFor("ex01-mistake-2", exercises), { exercise = "ex01", kind = "mistake", number = "2" }, "help: a numbered mistake")
+  for _, label in ipairs({ "ex01", "ex02-hint", "ex01-hints", "ex01-solution-2", "ex02-check", "ex01-check-1", "hint", "" }) do
     tap.eq(utils.helpFor(label, exercises), nil, "help: not " .. label)
   end
 end

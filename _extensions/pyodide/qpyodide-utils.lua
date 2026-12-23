@@ -195,7 +195,13 @@ function M.mergeCellOptions(defaults, localOptions)
   local mergedOptions = M.shallowcopy(defaults)
   for key, value in pairs(localOptions) do
     if type(value) == "string" then
-      value = value:match('^"(.*)"$') or value:match("^'(.*)'$") or value
+      local double, single = value:match('^"(.*)"$'), value:match("^'(.*)'$")
+      -- As in YAML, `\"` is a quote inside double quotes and `''` one inside single quotes.
+      if double then
+        value = double:gsub('\\(["\\])', "%1")
+      elseif single then
+        value = single:gsub("''", "'")
+      end
     end
     mergedOptions[key] = value
   end
@@ -248,12 +254,15 @@ function M.resolveCellDefaults(options, counter)
   return resolved
 end
 
---- What a label such as `ex01-hint`, `ex01-hint-2`, `ex01-solution` or `ex01-check` belongs to.
+--- What a label such as `ex01-hint`, `ex01-hint-2`, `ex01-solution`, `ex01-check` or `ex01-mistake` belongs to.
 ---@param label string
 ---@param exercises table<string, boolean> The labels of the page's exercises
 ---@return { exercise: string, kind: string, number: string }? help Nil unless it names an exercise
 function M.helpFor(label, exercises)
-  for _, pattern in ipairs({ "^(.+)%-(hint)$", "^(.+)%-(hint)%-(%d+)$", "^(.+)%-(solution)$", "^(.+)%-(check)$" }) do
+  for _, pattern in ipairs({
+    "^(.+)%-(hint)$", "^(.+)%-(hint)%-(%d+)$", "^(.+)%-(solution)$", "^(.+)%-(check)$",
+    "^(.+)%-(mistake)$", "^(.+)%-(mistake)%-(%d+)$",
+  }) do
     local exercise, kind, number = label:match(pattern)
     if exercise and exercises[exercise] then
       return { exercise = exercise, kind = kind, number = number or "" }

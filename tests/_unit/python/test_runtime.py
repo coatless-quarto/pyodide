@@ -823,6 +823,7 @@ class CheckTests(StandInPyodide, unittest.TestCase):
         self.error = self.run_code(code, exercise=True, solution=solution, **options)
         verdicts = [event for event in self.events if event["type"] == "verdict"]
         self.detail = verdicts[0].get("detail") if verdicts else None
+        self.mistake = verdicts[0].get("mistake") if verdicts else None
         return (verdicts[0]["correct"], verdicts[0]["message"]) if verdicts else None
 
     def assert_correct(self, code, solution, **options):
@@ -1002,6 +1003,40 @@ class CheckTests(StandInPyodide, unittest.TestCase):
     def examine(self, code, checks, **options):
         """The verdict of the author's own check."""
         return self.check(code, None, checks=checks, **options)
+
+    def test_one_row_is_a_row(self):
+        table = types.SimpleNamespace(shape=(1, 2), columns=["a", "b"])
+        self.assertEqual(rt._size(table), "1 row × 2 columns")
+        table.shape = (2, 1)
+        self.assertEqual(rt._size(table), "2 rows × 1 column")
+
+    def test_knows_the_common_mistakes(self):
+        rt.GLOBALS["prices"] = [3, 5, 8]
+        mistakes = ["len(prices)", "prices.pop()\nsum(prices)"]
+        self.assertEqual(self.check("4 - 1", "sum(prices)", mistakes=mistakes)[0], False)
+        self.assertEqual(self.mistake, 0)
+        self.check("n = 0\nn + 8", "sum(prices)", mistakes=mistakes)
+        self.assertEqual(self.mistake, 1)
+        self.assert_correct("16", "sum(prices)", mistakes=mistakes)
+        self.assertIsNone(self.mistake)
+        self.assertEqual(rt.GLOBALS["prices"], [3, 5, 8])
+
+    def test_other_wrong_answers_are_described_as_ever(self):
+        wrong = False, "Your answer doesn't match the solution."
+        self.assertEqual(self.check("1", "3", mistakes=["2"]), wrong)
+        self.assertIsNone(self.mistake)
+
+    def test_a_mistake_can_be_what_was_printed_or_assigned(self):
+        self.check("print('hello')", "print('Hello!')", mistakes=["print('hello')\n", "print('Hello')"])
+        self.assertEqual(self.mistake, 0)
+        self.check("total = 5 - 3", "total = 3", mistakes=["total = 1", "total = 2"])
+        self.assertEqual(self.mistake, 1)
+
+    def test_a_mistake_that_fails_tells_the_author_and_the_others_still_count(self):
+        self.check("2", "3", mistakes=["1 / 0", "import math\nlambda: 1", "2 + 0"])
+        self.assertEqual(self.mistake, 2)
+        self.assertEqual(self.check("1", "3", mistakes=["1 / 0"])[0], False)
+        self.assertIn('File "<ex01-mistake-1>", line 1', self.detail)
 
     def test_the_authors_check_tries_the_readers_function(self):
         checks = "assert double(2) == 4, 'Try `double(2)`.'\nassert double('a') == 'aa'"

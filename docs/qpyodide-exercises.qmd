@@ -16,6 +16,7 @@ An exercise is a code cell with help attached: hints that show one at a time, an
 | `ex01` | The exercise. It has the option `exercise: true`. |
 | `ex01-hint` | A hint. For several, number them: `ex01-hint-1`, `ex01-hint-2` and so on. |
 | `ex01-solution` | The solution. |
+| `ex01-mistake` | A common wrong answer, and what to tell readers who give it. For several, number them like hints. |
 | `ex01-check` | Your own code to check the answer. It never shows on the page. |
 
 They can stand anywhere in the document. The page shows them only when a reader asks.
@@ -46,6 +47,19 @@ total = sum(...)
 prices = [3, 5, 8]
 total = sum(prices)
 total
+```
+
+```{pyodide-python}
+#| label: ex01-mistake-1
+#| message: "`total` is still 0. Add up the prices first."
+0
+```
+
+```{pyodide-python}
+#| label: ex01-mistake-2
+#| message: "That is **how many** prices there are. You need their sum."
+prices = [3, 5, 8]
+len(prices)
 ```
 
 This is how it is written:
@@ -150,6 +164,27 @@ A few answers can't be compared, such as plots, or functions that are never call
 
 To leave the button out, give the exercise the option `check: false`.
 
+## Common mistakes
+
+If you know what readers tend to get wrong, you can say more than "Not yet." Add the wrong answer in a cell with the ending `-mistake`, and put what readers should know in its `message`, which can use Markdown. The first exercise above has two. Press "Check" before you change anything, then try `len(prices)`.
+
+````markdown
+```{{pyodide-python}}
+#| label: ex01-mistake-1
+#| message: "`total` is still 0. Add up the prices first."
+0
+```
+
+```{{pyodide-python}}
+#| label: ex01-mistake-2
+#| message: "That is **how many** prices there are. You need their sum."
+prices = [3, 5, 8]
+len(prices)
+```
+````
+
+Write a mistake like a solution, as complete code. If an answer is wrong, it is compared with each mistake in turn, by the same rules as with the solution, and the first match shows its message. Other wrong answers get the usual one.
+
 ## Your own checks
 
 To decide yourself what is correct, add a cell with the ending `-check`. It runs out of sight after the reader's code and can use everything that code has defined. It replaces the comparison with the solution. Try to leave out the last line of the function below.
@@ -214,5 +249,5 @@ Every run and every check starts over. What the reader's earlier tries have left
 To prepare variables for one exercise, use a cell with `context: setup` and the exercise's label as its `envir`. It runs when the page opens, and again if Python restarts.
 
 ::: {.callout-note}
-Hints, solutions and checks are part of the page, so a curious reader can find them in its source. In formats without interactive cells, such as PDF, they show as ordinary code and text.
+Hints, solutions, mistakes and checks are part of the page, so a curious reader can find them in its source. In formats without interactive cells, such as PDF, they show as ordinary code and text.
 :::

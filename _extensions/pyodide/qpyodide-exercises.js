@@ -157,17 +157,20 @@
       verdict.hidden = !result
       verdict.replaceChildren()
       if (!result) return
-      const { correct, message, detail } = result
+      const { correct, message, detail, mistake } = result
+      const known = cell.mistakes?.[mistake]
       const kind = { true: 'correct', false: 'wrong' }[correct] ?? 'unknown'
       const { title, icon: iconClass } = VERDICTS[kind]
       verdict.dataset.verdict = kind
       const mark = element('i', iconClass)
       mark.setAttribute('aria-hidden', 'true')
-      const text = element('div')
+      // A paragraph, as Quarto only styles code well inside one.
+      const text = element('p')
       if (title) text.append(element('strong', '', title), message ? ' ' : '')
-      text.append(...withCode(message))
+      if (known) text.insertAdjacentHTML('beforeend', known.message)
+      else text.append(...withCode(message))
       verdict.append(mark, text)
-      if (detail) console.warn(`quarto-pyodide: the ${cell.checks ? 'check' : 'solution'} of ${cell.label} did not run.\n${detail}`)
+      if (detail) console.warn(`quarto-pyodide: code that checks ${cell.label} stopped with an error.\n${detail}`)
     }
   }
 })()

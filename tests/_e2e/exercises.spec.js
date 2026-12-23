@@ -54,9 +54,13 @@ test.describe('checking answers', () => {
     await expect(verdict).toHaveText("Not yet. Your code doesn't show an answer. Put it on the last line.")
 
     // A leftover of the solution's own names must not trip it up.
-    await write(page, 1, 'sum = 0\nsum')
+    await write(page, 1, 'sum = 1\nsum')
     await check.click()
     await expect(verdict).toHaveText("Not yet. Your answer doesn't match the solution.")
+    await write(page, 1, 'total = 3 - 3\ntotal')
+    await check.click()
+    await expect(verdict).toHaveText('Not yet. That is nothing: start with [1, 2, 3].')
+    await expect(verdict.locator('strong').last()).toHaveText('nothing')
     await write(page, 1, 'print("adding")\n1 + sum([5])')
     await check.click()
     await expect(verdict).toHaveText('Correct!')
