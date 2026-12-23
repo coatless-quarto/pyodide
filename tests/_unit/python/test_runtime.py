@@ -4,6 +4,7 @@ They run under plain CPython: everything that needs Pyodide itself (code
 evaluation, the virtual filesystem) is exercised by the browser tests.
 """
 
+import ast
 import asyncio
 import builtins
 import contextlib
@@ -22,6 +23,12 @@ sys.path.insert(
 
 import qpyodide_runtime as rt  # noqa: E402
 
+# The worker gives the two files these names.
+sys.modules["_qpyodide"] = rt
+import qpyodide_exercises as exercises  # noqa: E402
+
+sys.modules["_qpyodide_exercises"] = exercises
+
 try:
     import matplotlib
 
@@ -31,6 +38,13 @@ try:
     HAS_MPL = True
 except ImportError:  # pragma: no cover - depends on the machine
     HAS_MPL = False
+
+try:
+    import pandas  # noqa: F401 - loaded once, before tests that restore sys.modules
+
+    HAS_PANDAS = True
+except ImportError:  # pragma: no cover - depends on the machine
+    HAS_PANDAS = False
 
 
 class H:
@@ -707,6 +721,210 @@ class EnvironmentTests(unittest.TestCase):
         self.run_in("empty", "")
         listed = [(v.get("envir"), v["name"], v["value"]) for v in json.loads(rt.variables())]
         self.assertEqual(listed, [(None, "x", "3"), ("b", "f", "()"), ("b", "x", "1"), ("a", "x", "2")])
+
+
+class CheckTests(StandInPyodide, unittest.TestCase):
+    """Comparing the answer to an exercise with its solution."""
+
+    def setUp(self):
+        super().setUp()
+        before = dict(rt.GLOBALS)
+        rt.GLOBALS.clear()
+        rt.GLOBALS["__name__"] = "__main__"
+        self.addCleanup(lambda: (
+            rt.GLOBALS.clear(), rt.GLOBALS.update(before), rt.ENVIRONMENTS.clear(), exercises._REPLACED.clear()
+        ))
+        self.events = []
+
+        async def eval_code_async(source, globals, filename, **kwargs):
+            tree = ast.parse(source, filename)
+            last = tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
+            exec(compile(tree, filename, "exec"), globals)
+            if last is None:
+                return None
+            value = eval(compile(ast.Expression(last.value), filename, "eval"), globals)
+            return None if source.rstrip().endswith(";") else value
+
+        self.stand_in(eval_code_async)
+        rt.set_emit(lambda event: self.events.append(json.loads(event)))
+
+    def run_code(self, code, label="ex01", envir="ex01", **options):
+        self.events.clear()
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            error = asyncio.run(rt.run(code, label, envir=envir, **options))
+        self.printed = out.getvalue()
+        return json.loads(error) if error else None
+
+    def check(self, code, solution, **options):
+        """The verdict: whether the answer is correct, and what to tell the reader."""
+        self.error = self.run_code(code, exercise=True, solution=solution, **options)
+        verdicts = [event for event in self.events if event["type"] == "verdict"]
+        self.detail = verdicts[0].get("detail") if verdicts else None
+        return (verdicts[0]["correct"], verdicts[0]["message"]) if verdicts else None
+
+    def assert_correct(self, code, solution, **options):
+        self.assertEqual(self.check(code, solution, **options), (True, ""))
+
+    def assert_wrong(self, code, solution, message):
+        self.assertEqual(self.check(code, solution), (False, message))
+
+    def assert_unknown(self, code, solution):
+        self.assertEqual(self.check(code, solution), (None, exercises.UNCHECKED_MESSAGE))
+
+    def test_only_a_check_has_a_verdict(self):
+        self.run_code("1", exercise=True)
+        self.assertEqual([event["type"] for event in self.events], ["display"])
+
+    def test_compares_the_last_value(self):
+        self.assert_correct("total = 0\nfor n in [1, 2]: total += n\ntotal", "sum([1, 2])")
+        self.assertEqual([event["type"] for event in self.events], ["display", "verdict"])
+        self.assert_wrong("2", "3", "Your answer doesn't match the solution.")
+
+    def test_numbers_may_differ_by_rounding_and_by_type(self):
+        self.assert_correct("0.1 + 0.2", "0.3")
+        self.assert_correct("3.0", "3")
+        self.assert_correct("float('nan')", "float('nan') + 0")
+        self.assert_correct("10 ** 400 + 0", "10 ** 400")
+        self.assert_wrong("float('inf')", "1", "Your answer doesn't match the solution.")
+        self.assert_wrong("10 ** 400", "1.5", "Your answer doesn't match the solution.")
+        self.assert_wrong("0.33", "1 / 3", "Your answer doesn't match the solution.")
+        self.assert_wrong("10 ** 400 + 1", "10 ** 400", "Your answer doesn't match the solution.")
+        self.assert_wrong("1", "1 == 1", "Your answer is of type `int`, but it should be `bool`.")
+
+    def test_values_inside_others_compare_the_same_way(self):
+        self.assert_correct("[(0.1 + 0.2, 'a')]", "[(0.3, 'a')]")
+        self.assert_correct("{'b': [2.0], 'a': None}", "{'a': None, 'b': [2]}")
+        self.assert_correct("{1, 2}", "{2, 1}")
+        self.assert_wrong("{'a': 1}", "{'b': 1}", "Your answer doesn't match the solution.")
+
+    def test_says_how_an_answer_differs(self):
+        self.assert_wrong("'3'", "3", "Your answer is of type `str`, but it should be `int`.")
+        self.assert_wrong("(1, 2)", "[1, 2]", "Your answer is of type `tuple`, but it should be `list`.")
+        self.assert_wrong("[1]", "[1, 2]", "Your answer has 1 item, but it should have 2.")
+        self.assert_wrong("'hello  World'", "'Hello world'", "Almost. Check the spaces and capital letters.")
+
+    def test_a_missing_last_value(self):
+        self.assert_wrong("total = 3", "3", "Your code doesn't show an answer. Put it on the last line.")
+        self.assert_wrong("", "3", "Your code doesn't show an answer. Put it on the last line.")
+        self.assert_wrong("def f(): 3\nf()", "3",
+                          "The last line gives `None`. If it calls a function, make sure that the function returns something.")
+        self.assert_correct("print(3)", "3")
+        self.assert_correct("print('a')", "'a'")
+        self.assert_wrong("print(4)", "3", "What your code prints doesn't match the solution.")
+
+    def test_compares_what_was_printed(self):
+        solution = "for n in range(3): print(n)"
+        self.assert_correct("print('0\\n1 \\n2')", solution)
+        self.assertEqual(self.printed, "0\n1 \n2\n")
+        self.assert_correct("6", "print(6)")
+        self.assert_wrong("x = 1", solution, "Your code doesn't print anything.")
+        self.assert_wrong("print(1)", solution, "What your code prints doesn't match the solution.")
+        self.assert_wrong("print('total: 6')", "print('Total: 6')", "Almost. Check the spaces and capital letters.")
+        self.assert_wrong("print('* ')", "print(' *')", "Almost. Check the spaces and capital letters.")
+
+    def test_compares_the_variable_that_was_assigned_last(self):
+        self.assert_correct("total = 3", "start = 1\ntotal = start + 2")
+        self.assert_wrong("x = 3", "total = 3", "Your code doesn't define `total`.")
+        self.assert_wrong("total = 4", "total = 3", "`total` doesn't match the solution.")
+        self.assert_wrong("a, b = 1, 3", "a, b = 1, 2", "`b` doesn't match the solution.")
+        self.assert_wrong("d = {}", "d = {}\nd['a'] = 1", "`d` has 0 items, but it should have 1.")
+        self.assert_correct("total = sum([1, 2])", "total = 0\nfor n in [1, 2]:\n    total += n")
+        self.assert_correct("squares = [n * n for n in range(3)]",
+                            "squares = []\nfor n in range(3):\n    square = n * n\n    squares.append(square)")
+
+    def test_what_cannot_be_compared_is_no_mistake(self):
+        self.assert_unknown("def f(): return 1", "def f(): return 1 + 0")
+        self.assert_unknown("x = [object()]\nx", "[object()]")
+        self.assert_unknown("x = 1", "[object()]")
+        self.assert_unknown("import time", "import time\ntime.sleep(0)")
+
+    def test_the_same_code_is_always_correct(self):
+        self.assert_correct("def f():  # mine\n  return 1", "def f():\n    return 1")
+        self.assert_correct("object( )", "object()")
+
+    def test_objects_of_the_readers_own_class(self):
+        define = "class Dog:\n    def __init__(self, name): self.name = name\n"
+        self.assert_correct(define + "Dog('Rex')", define + "Dog('Re' + 'x')")
+        self.assert_wrong(define + "Dog('Max')", define + "Dog('Rex')", "Your answer doesn't match the solution.")
+
+    def test_an_error_has_no_verdict(self):
+        self.assertIsNone(self.check("1 / 0", "1"))
+        self.assertEqual(self.error["name"], "ZeroDivisionError")
+
+    def test_a_broken_solution_is_no_mistake_of_the_reader(self):
+        self.assert_unknown("1", "1 / 0")
+        self.assertIn("ZeroDivisionError", self.detail)
+        self.assertIsNone(self.error)
+        self.assert_unknown("1", "1 +")
+        self.assertIn("SyntaxError", self.detail)
+
+    def test_the_solution_stays_out_of_sight(self):
+        solution = "import sys\nprint('secret')\nprint('secret', file=sys.stderr)\ndisplay('secret')\ntotal = 1\ntotal"
+        builtins.display = rt.display
+        self.addCleanup(lambda: delattr(builtins, "display"))
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assert_correct("1", solution)
+        self.assertNotIn("secret", self.printed + err.getvalue() + json.dumps(self.events))
+        self.assertNotIn("total", rt.namespace("ex01"))
+
+    def test_both_start_from_the_same_variables(self):
+        self.run_code("prices = [3, 5]", label="setup", envir=None)
+        for _ in range(2):
+            self.assert_correct("prices.append(8)\nprices", "prices.append(8)\nprices")
+            self.assert_correct("prices.append(8); prices", "prices += [8]\nprices")
+        self.assertEqual(len(rt.GLOBALS["prices"]), 6, "the solution changes a copy")
+
+    def test_what_earlier_tries_left_behind_does_not_count(self):
+        self.run_code("start = 10", label="setup")
+        self.run_code("sum = 0\nstart = 5\nextra = 1", exercise=True)
+        self.assert_correct("start + sum([1, 2])", "sum([start, 1, 2])")
+        self.assertIsNone(self.check("extra", "1"))
+        self.assertEqual(self.error["name"], "NameError")
+
+    def test_what_other_cells_changed_since_stays(self):
+        for envir in ("ex01", None):
+            self.run_code("x = 1", exercise=True, envir=envir)
+            self.run_code("x = 2", label="other", envir=envir)
+            self.assert_correct("x", "2", envir=envir)
+
+    def test_the_solution_gets_the_same_answers(self):
+        asked = []
+        saved = (builtins.input, rt._ask, rt._find_run_sync)
+        self.addCleanup(lambda: (setattr(builtins, "input", saved[0]), setattr(rt, "_ask", saved[1]), setattr(rt, "_find_run_sync", saved[2])))
+        rt._find_run_sync = lambda: (lambda answer: answer)
+        rt.install_input(lambda prompt: asked.append(prompt) or "Ada")
+        self.assert_correct("'Hi ' + input('Name? ')", "name = input()\nf'Hi {name}'", allow_input=True)
+        self.assertEqual(asked, ["Name? "])
+        self.assertEqual(self.check("'Hi'", "input()", allow_input=True)[0], None)
+
+    @unittest.skipUnless(HAS_PANDAS, "pandas is not installed")
+    def test_tables(self):
+        setup = "import pandas as pd\ndf = pd.DataFrame({'a': [1, 2, 3], 'b': [0.3, None, 2.0]})\n"
+        self.assert_correct(setup + "df.assign(b=[0.1 + 0.2, None, 2])", setup + "df")
+        self.assert_correct(setup + "df.a * 2.0", setup + "df['a'] * 2")
+        self.assert_correct(setup + "df.columns", setup + "pd.Index(['a', 'b'])")
+        self.assert_wrong(setup + "df", setup + "df[df.a > 1]", "Your answer has 3 rows × 2 columns, but it should have 2 rows × 2 columns.")
+        self.assert_wrong(setup + "df", setup + "df.rename(columns={'b': 'c'})", "Your answer doesn't have the right columns.")
+        self.assert_wrong(setup + "df", setup + "df * 2", "Your answer doesn't match the solution.")
+        self.assert_wrong(setup + "df.a", setup + "df[['a']]", "Your answer is of type `Series`, but it should be `DataFrame`.")
+        self.assert_wrong(setup + "df", setup + "df['c'] = 1", "`df` has 3 rows × 2 columns, but it should have 3 rows × 3 columns.")
+
+    @unittest.skipUnless(HAS_MPL, "matplotlib is not installed")
+    def test_arrays_and_figures(self):
+        setup = "import numpy as np\n"
+        self.assert_correct(setup + "np.array([0.1 + 0.2, np.nan])", setup + "np.array([0.3, np.nan])")
+        self.assert_correct(setup + "np.mean([1, 2])", "1.5")
+        self.assert_correct(setup + "np.array(['a', 'b'])", setup + "np.array(list('ab'))")
+        self.assert_wrong(setup + "np.array([1, 2])", setup + "np.array([1, 2, 3])",
+                          "Your answer has 2 values, but it should have 3 values.")
+        self.assert_wrong(setup + "np.ones((2, 2))", setup + "np.ones((2, 3))",
+                          "Your answer has 2 × 2 values, but it should have 2 × 3 values.")
+        self.assert_wrong(setup + "np.array([1, 2])", setup + "np.array([1, 3])", "Your answer doesn't match the solution.")
+        plot = "import matplotlib.pyplot as plt\n"
+        self.assert_unknown(plot + "plt.plot([1, 2])", plot + "plt.plot([1, 3])")
+        self.assertEqual([event["type"] for event in self.events], ["display", "display", "verdict"],
+                         "the value and the figure of the reader, but not of the solution")
+        self.assert_unknown(plot + "plt.plot([1, 2])\nplt.show()", plot + "plt.plot([1, 3])\nplt.show()")
 
 
 if __name__ == "__main__":

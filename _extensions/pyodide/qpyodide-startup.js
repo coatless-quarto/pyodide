@@ -27,6 +27,8 @@
       packages: Array.isArray(config.packages) ? config.packages : [],
       workerSource: source('qpyodide-worker-source'),
       runtimeSource: source('qpyodide-python-runtime'),
+      // Only pages with exercises have it.
+      exercisesSource: source('qpyodide-python-exercises'),
     })
 
     const panel = new qpyodide.PagePanel({ engine, placement: config.panel })

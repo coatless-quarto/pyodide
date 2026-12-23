@@ -4,8 +4,8 @@
 // URL, so Python loads and runs off the main thread and the page stays
 // responsive. It speaks a small message protocol with qpyodide-engine.js:
 //
-//   page -> worker  {type: "init", indexURL, homeDir, packages, runtimeSource, interruptBuffer}
-//                   {type: "run", runId, code, label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir}
+//   page -> worker  {type: "init", indexURL, homeDir, packages, runtimeSource, exercisesSource, interruptBuffer}
+//                   {type: "run", runId, code, label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir, exercise, solution}
 //                   {type: "cancel", runId}
 //                   {type: "input", runId, text}
 //                   {type: "variables"}
@@ -17,6 +17,7 @@
 //                   {type: "packages", runId, names, wanted}
 //                   {type: "loaded", runId}
 //                   {type: "input", runId, prompt}
+//                   {type: "verdict", runId, correct, message, detail}
 //                   {type: "done", runId, error}
 //                   {type: "variables", variables}
 //
@@ -79,7 +80,7 @@ class StreamBuffer {
  * Pyodide converts undefined to None but null to `jsnull`, which Python code
  * comparing against None does not expect.
  */
-function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir }) {
+function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir, exercise, solution }) {
   const value = (option) => (option === null ? undefined : option)
   return {
     label,
@@ -90,6 +91,8 @@ function runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input
     pixel_ratio: value(pixelRatio),
     allow_input: input === true,
     envir: value(envir),
+    exercise: exercise === true,
+    solution: value(solution),
   }
 }
 
@@ -130,7 +133,7 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
 
   return {
     async run(message) {
-      const { runId, code } = message
+      const { runId, code, solution } = message
       const state = { runId, loading: true, running: false, cancelled: false, answer: null }
       current = state
       // Post anything a cancelled run left behind under its own id, which the
@@ -140,17 +143,20 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
       let error = null
       try {
         let announced = false
-        await pyodide.loadPackagesFromImports(code, {
-          messageCallback: (text) => {
-            const match = /^Loading (.+)$/.exec(text)
-            if (match && !announced) {
-              announced = true
-              const names = match[1].split(', ')
-              post({ type: 'packages', runId, names, wanted: wantedPackages(pyodide, code, names) })
-            }
-          },
-          errorCallback: (text) => buffer.write('stderr', text + '\n'),
-        })
+        // Apart, as a mistake in one would hide what the other imports.
+        for (const source of solution ? [code, solution] : [code]) {
+          await pyodide.loadPackagesFromImports(source, {
+            messageCallback: (text) => {
+              const match = /^Loading (.+)$/.exec(text)
+              if (match && !announced) {
+                announced = true
+                const names = match[1].split(', ')
+                post({ type: 'packages', runId, names, wanted: wantedPackages(pyodide, source, names) })
+              }
+            },
+            errorCallback: (text) => buffer.write('stderr', text + '\n'),
+          })
+        }
         state.loading = false
         if (state.cancelled) return
         if (announced) post({ type: 'loaded', runId })
@@ -253,7 +259,7 @@ async function installPackages(packages) {
   }
 }
 
-async function init({ indexURL, homeDir, packages = [], runtimeSource, interruptBuffer }) {
+async function init({ indexURL, homeDir, packages = [], runtimeSource, exercisesSource, interruptBuffer }) {
   try {
     const { loadPyodide } = await import(indexURL + 'pyodide.mjs')
     pyodide = await loadPyodide({ indexURL, env: { HOME: homeDir } })
@@ -270,6 +276,7 @@ async function init({ indexURL, homeDir, packages = [], runtimeSource, interrupt
 
     pyodide.FS.mkdirTree('/tmp/qpyodide')
     pyodide.FS.writeFile('/tmp/qpyodide/_qpyodide.py', runtimeSource)
+    if (exercisesSource) pyodide.FS.writeFile('/tmp/qpyodide/_qpyodide_exercises.py', exercisesSource)
     pyodide.runPython("import sys\nif '/tmp/qpyodide' not in sys.path: sys.path.insert(0, '/tmp/qpyodide')")
     runtime = pyodide.pyimport('_qpyodide')
 

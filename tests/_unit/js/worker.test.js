@@ -126,6 +126,18 @@ describe('worker source', () => {
       expect(dones()).toHaveLength(1)
     })
 
+    it('loads the packages that a solution imports too', async () => {
+      const loaded = []
+      const pyodide = { loadPackagesFromImports: async (code) => { loaded.push(code) } }
+      const kwargs = []
+      const runtime = { run: { callKwargs: async (code, options) => { kwargs.push(options.solution) } } }
+      runner = ctx.qpyodideWorker.createRunner({ pyodide, runtime, post: (message) => posts.push(message), buffer: buf })
+      await runner.run({ runId: 3, code: 'total', solution: 'import numpy' })
+      await runner.run({ runId: 4, code: 'total', solution: null })
+      expect(loaded).toEqual(['total', 'import numpy', 'total'])
+      expect(kwargs).toEqual(['import numpy', undefined])
+    })
+
     // The interrupted loader prints a traceback after the run is over.
     it('text left over from a cancelled run never reaches the next run', async () => {
       const cancelled = runner.run({ runId: 3, code: 'import sympy' })
@@ -257,8 +269,9 @@ describe('worker source', () => {
     const kwargs = ctx.qpyodideWorker.runKwargs({
       label: 'cell-1', warning: true, figWidth: null, figHeight: 4, dpi: null, pixelRatio: 2,
     })
-    expect(Object.keys(kwargs)).toEqual(['label', 'warning', 'fig_width', 'fig_height', 'dpi', 'pixel_ratio', 'allow_input', 'envir'])
+    expect(Object.keys(kwargs)).toEqual(['label', 'warning', 'fig_width', 'fig_height', 'dpi', 'pixel_ratio', 'allow_input', 'envir', 'exercise', 'solution'])
     expect(kwargs.envir).toBeUndefined()
+    expect([kwargs.exercise, kwargs.solution]).toEqual([false, undefined])
     expect(kwargs.fig_width).toBeUndefined()
     expect(kwargs.dpi).toBeUndefined()
     expect(kwargs.fig_height).toBe(4)

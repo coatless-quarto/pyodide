@@ -155,7 +155,13 @@ describe('exercises', () => {
 
   it('exercise: hints and solutions are no cells of their own', () => {
     expect(config(html).cells.map(({ id, options }) => [id, options.label, options.envir]))
-      .toEqual([[1, 'ex01', 'ex01'], [2, 'shared', 'global'], [3, 'other-hint', '']])
+      .toEqual([[1, 'ex01', 'ex01'], [2, 'shared', 'global'], [3, 'other-hint', ''], [4, 'ex02', 'ex02'], [5, 'ex03', 'ex03']])
+  })
+
+  it('exercise: a check gets the code of the solution', () => {
+    expect(config(html).cells.map(({ solution }) => solution)).toEqual([
+      'total = sum([1, 2, 3])\ntotal', undefined, undefined, 'def one():\n    return 1\n\none()', undefined,
+    ])
   })
 
   it('exercise: only pages with exercises carry what they need', () => {
@@ -164,6 +170,8 @@ describe('exercises', () => {
       const carries = (page) => page('head').html().includes(source(file).trim().slice(0, 200))
       expect([file, carries($), carries(plain)]).toEqual([file, true, false])
     }
+    const python = (page) => JSON.parse(page('#qpyodide-python-exercises').text() || '""')
+    expect([python($), python(plain)]).toEqual([source('qpyodide_exercises.py'), ''])
   })
 
   it('exercise: they wait in the page, closed, for the exercise', () => {
@@ -175,6 +183,8 @@ describe('exercises', () => {
       ['ex01', 'hint', '2', 'Hint', undefined],
       ['ex01', 'hint', '1', 'Hint', undefined],
       ['ex01', 'solution', '', 'Solution', undefined],
+      ['ex02', 'solution', '', 'Solution', undefined],
+      ['ex03', 'solution', '', 'Solution', undefined],
     ])
     expect(sources.eq(0).find('code.sourceCode.python').text().trim()).toBe('total = sum(...)')
     expect(sources.eq(1).find('strong').text()).toBe('function')

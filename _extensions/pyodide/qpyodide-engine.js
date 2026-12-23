@@ -32,6 +32,7 @@
       packages = [],
       workerSource,
       runtimeSource,
+      exercisesSource = '',
       createWorker = qpyodide.createBlobWorker,
       isolated = globalThis.crossOriginIsolated === true,
       now = () => performance.now(),
@@ -41,6 +42,7 @@
       this.packages = packages
       this.workerSource = workerSource
       this.runtimeSource = runtimeSource
+      this.exercisesSource = exercisesSource
       this.createWorker = createWorker
       this.now = now
       this.canInterrupt = isolated === true && typeof SharedArrayBuffer === 'function'
@@ -184,6 +186,7 @@
         homeDir: this.homeDir,
         packages: this.packages,
         runtimeSource: this.runtimeSource,
+        exercisesSource: this.exercisesSource,
         interruptBuffer,
       })
     }
@@ -233,6 +236,9 @@
           break
         case 'display':
           handlers.onDisplay?.(message.data, message.metadata || {})
+          break
+        case 'verdict':
+          handlers.onVerdict?.({ correct: message.correct, message: message.message, detail: message.detail })
           break
         case 'packages':
           this.switchTo(record, 'installing')
@@ -290,7 +296,10 @@
       record.startedAt = this.now()
       record.since = record.startedAt
       record.handlers.onStart?.()
-      const { label = '', warning = true, figWidth = null, figHeight = null, dpi = null, input = false, envir = null } = record.options
+      const {
+        label = '', warning = true, figWidth = null, figHeight = null, dpi = null,
+        input = false, envir = null, exercise = false, solution = null,
+      } = record.options
       this.worker.postMessage({
         type: 'run',
         runId: record.id,
@@ -303,6 +312,8 @@
         pixelRatio: globalThis.devicePixelRatio || 1,
         input,
         envir,
+        exercise,
+        solution,
       })
     }
 

@@ -42,3 +42,40 @@ total
 ::: {#other-solution}
 Just a div.
 :::
+
+```{pyodide-python}
+#| label: ex02
+#| exercise: true
+def one():
+    return 2
+
+one()
+```
+
+::: {#ex02-solution}
+Define it:
+
+```python
+def one():
+    return 1
+```
+
+Then call it:
+
+```python
+one()
+```
+:::
+
+```{pyodide-python}
+#| label: ex03
+#| exercise: true
+#| check: false
+import random
+random.random()
+```
+
+```{pyodide-python}
+#| label: ex03-solution
+random.random()
+```

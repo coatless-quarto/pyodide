@@ -112,6 +112,10 @@ _cell = None
 _pauses = []
 # Whether the reader pressed Stop during the current run.
 _stopping = False
+# What the reader typed during the current run, and who answers input() instead
+# of the reader while the solution of an exercise runs.
+_answers = []
+_replay = None
 _pending_figure_override = None
 
 
@@ -535,6 +539,8 @@ def _find_run_sync():
 
 def _input(prompt="", /):
     """Pause Python and ask the reader in the cell's output."""
+    if _replay is not None:
+        return _replay()
     if not _allow_input:
         raise RuntimeError(INPUT_CELL_MESSAGE)
     if _run_sync is None:
@@ -542,6 +548,7 @@ def _input(prompt="", /):
     answer = _run_sync(_ask(str(prompt)))
     if answer is None:
         raise KeyboardInterrupt
+    _answers.append(answer)
     return answer
 
 
@@ -729,9 +736,24 @@ async def run(
     pixel_ratio=1.0,
     allow_input=False,
     envir=None,
+    exercise=False,
+    solution=None,
 ):
-    """Run one cell. Return None on success, or the error as a JSON string."""
+    """Run one cell. Return None on success, or the error as a JSON string.
+
+    With the `solution` of an exercise, also send the page a verdict on the
+    reader's answer.
+    """
     from pyodide.code import eval_code_async
+
+    async def evaluate(source, space, name):
+        return await eval_code_async(
+            source,
+            space,
+            filename=f"<{name}>",
+            return_mode="last_expr",
+            quiet_trailing_semicolon=True,
+        )
 
     global _run_sync, _allow_input, _cell, _stopping
     _run_sync = _find_run_sync()
@@ -739,28 +761,36 @@ async def run(
     _stopping = False
     _RUN.update(pixel_ratio=pixel_ratio or 1.0, dpi=dpi)
     _allow_input = bool(allow_input)
+    _answers.clear()
     register_source(code, label)
     restore_figures = _apply_figure_overrides(fig_width, fig_height, dpi)
     quiet = contextlib.nullcontext() if warning else warnings.catch_warnings()
+    space = namespace(envir)
+    attempt = None
     try:
         with quiet:
             if not warning:
                 warnings.simplefilter("ignore")
-            result = await eval_code_async(
-                code,
-                namespace(envir),
-                filename=f"<{label}>",
-                return_mode="last_expr",
-                quiet_trailing_semicolon=True,
-            )
+            if exercise:
+                # Only pages with exercises have this file.
+                import _qpyodide_exercises
+
+                attempt = _qpyodide_exercises.Attempt(code, label, envir, solution)
+            with attempt.listen() if attempt else contextlib.nullcontext():
+                result = await evaluate(code, space, label)
             if result is not None:
                 display(result)
+            if solution is not None:
+                capture_figures(**_RUN)
+                _send({"type": "verdict", **await attempt.verdict(result, evaluate)})
         return None
     except BaseException as exc:  # noqa: BLE001 - every failure goes to the page
         if _stopping and isinstance(exc, asyncio.CancelledError):
             exc = KeyboardInterrupt()
         return json.dumps(error_payload(exc, label))
     finally:
+        if attempt:
+            attempt.finish()
         try:
             capture_figures(**_RUN)
         except Exception:

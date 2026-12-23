@@ -1,6 +1,7 @@
 // quarto-pyodide exercises: the hints and the solution that belong to a cell.
 // The filter leaves them in the page as closed <details>, which open without
 // scripts too. Here they move into the cell, behind buttons in its toolbar.
+// The solution also comes with the cell's data, to check answers against.
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
@@ -120,5 +121,52 @@
 
     cell.element.querySelector('.qpyodide-button-reset').before(...buttons)
     cell.editorArea.after(help)
+  }
+
+  const VERDICTS = {
+    correct: { title: 'Correct!', icon: 'fa-solid fa-circle-check' },
+    wrong: { title: 'Not yet.', icon: 'fa-solid fa-circle-xmark' },
+    unknown: { title: '', icon: 'fa-solid fa-circle-info' },
+  }
+
+  /** Plain text in which `backticks` mark code. */
+  function withCode(text) {
+    return text.split('`').map((piece, index) => (index % 2 ? element('code', '', piece) : piece))
+  }
+
+  /** Let readers compare their answer with the solution. */
+  qpyodide.addCheck = function addCheck(cell) {
+    if (!cell.solution) return
+    const button = element('button', 'qpyodide-button qpyodide-button-check')
+    button.type = 'button'
+    button.title = 'Run the code and compare its result with the solution'
+    const icon = element('i', 'fa-regular fa-circle-check')
+    icon.setAttribute('aria-hidden', 'true')
+    button.append(icon, element('span', '', 'Check'))
+    button.addEventListener('click', () => cell.run(cell.code, { check: true }))
+    cell.runButton.after(button)
+    cell.checkButton = button
+
+    // In the page from the start, as screen readers only follow what they know.
+    const verdict = element('div', 'qpyodide-verdict')
+    verdict.setAttribute('role', 'status')
+    verdict.hidden = true
+    cell.output.after(verdict)
+    cell.showVerdict = (result) => {
+      verdict.hidden = !result
+      verdict.replaceChildren()
+      if (!result) return
+      const { correct, message, detail } = result
+      const kind = { true: 'correct', false: 'wrong' }[correct] ?? 'unknown'
+      const { title, icon: iconClass } = VERDICTS[kind]
+      verdict.dataset.verdict = kind
+      const mark = element('i', iconClass)
+      mark.setAttribute('aria-hidden', 'true')
+      const text = element('div')
+      if (title) text.append(element('strong', '', title), message ? ' ' : '')
+      text.append(...withCode(message))
+      verdict.append(mark, text)
+      if (detail) console.warn(`quarto-pyodide: the solution of ${cell.label} did not run.\n${detail}`)
+    }
   }
 })()

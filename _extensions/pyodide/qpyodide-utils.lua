@@ -165,6 +165,7 @@ function M.buildDefaultCellOptions(isRevealJS)
     ["label"] = "",
     ["envir"] = "",
     ["exercise"] = "false",
+    ["check"] = "true",
     ["classes"] = "",
     ["results"] = "markup",
     ["output"] = "true",
