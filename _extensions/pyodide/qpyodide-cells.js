@@ -196,9 +196,10 @@
     }
   }
 
-  /** What tells R and Python cells apart, on pages that have both. */
-  function languageLogo() {
-    if (!document.querySelector('[id^="qwebr-insertion-location-"]')) return []
+  /** What tells R and Python cells apart. `auto` shows it on pages that have both. */
+  function languageLogo(choice) {
+    const hasR = Boolean(document.querySelector('[id^="qwebr-insertion-location-"]'))
+    if (choice === 'false' || (choice !== 'true' && !hasR)) return []
     const logo = element('span', { className: 'qpyodide-language', attributes: { role: 'img', 'aria-label': 'Python' } })
     logo.title = 'Python'
     logo.append(icon('fa-brands fa-python'))
@@ -300,6 +301,7 @@
   class InteractiveCell extends Cell {
     constructor(cellData, engine) {
       super(cellData, engine)
+      this.showLanguageLogo = cellData.showLanguageLogo
       this.editor = null
       this.editorPromise = null
       // What the cell is doing: idle, queued, installing, running, waiting,
@@ -382,7 +384,7 @@
       // A restart clears the variables those runs left behind.
       this.engine.on('restarting', () => this.showNumber(null))
 
-      left.append(...languageLogo(), this.runButton, this.runNumber, this.status)
+      left.append(...languageLogo(this.showLanguageLogo), this.runButton, this.runNumber, this.status)
       right.append(...this.environmentTag(), this.resetButton, this.copyButton)
       toolbar.append(left, right)
 
@@ -717,14 +719,15 @@
     }
   }
 
-  qpyodide.createCell = function createCell(cellData, engine) {
+  /** `showLanguageLogo` is the document option: `auto`, `true` or `false`. */
+  qpyodide.createCell = function createCell(cellData, engine, { showLanguageLogo = 'auto' } = {}) {
     switch (cellData.options.context) {
       case 'setup':
         return new SetupCell(cellData, engine)
       case 'output':
         return new OutputCell(cellData, engine)
       default:
-        return new InteractiveCell(cellData, engine)
+        return new InteractiveCell({ ...cellData, showLanguageLogo }, engine)
     }
   }
 })()

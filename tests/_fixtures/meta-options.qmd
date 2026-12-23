@@ -11,6 +11,7 @@ pyodide:
   show-startup-message: false
   show-header-message: true
   panel: corner
+  show-language-logo: true
 ---
 
 ```{pyodide-python}
