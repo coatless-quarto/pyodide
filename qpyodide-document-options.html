@@ -333,6 +333,7 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
   <li><a href="#panel" id="toc-panel" class="nav-link" data-scroll-target="#panel"><code>panel</code></a></li>
   <li><a href="#show-startup-message" id="toc-show-startup-message" class="nav-link" data-scroll-target="#show-startup-message"><code>show-startup-message</code></a></li>
   <li><a href="#show-header-message" id="toc-show-header-message" class="nav-link" data-scroll-target="#show-header-message"><code>show-header-message</code></a></li>
+  <li><a href="#show-language-logo" id="toc-show-language-logo" class="nav-link" data-scroll-target="#show-language-logo"><code>show-language-logo</code></a></li>
   <li><a href="#cross-origin-isolation" id="toc-cross-origin-isolation" class="nav-link" data-scroll-target="#cross-origin-isolation"><code>cross-origin-isolation</code></a></li>
   <li><a href="#cell-options" id="toc-cell-options" class="nav-link" data-scroll-target="#cell-options"><code>cell-options</code></a></li>
   </ul>
@@ -447,11 +448,16 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <td>Also show whether Stop can interrupt Python. Turns on <code>show-startup-message</code>.</td>
 </tr>
 <tr class="odd">
+<td><code>show-language-logo</code></td>
+<td><code>auto</code></td>
+<td>Mark cells with the Python logo: <code>auto</code>, <code>true</code> or <code>false</code>.</td>
+</tr>
+<tr class="even">
 <td><code>cross-origin-isolation</code></td>
 <td><code>auto</code></td>
 <td>Let Stop interrupt a cell and keep your variables: <code>auto</code>, <code>true</code> or <code>false</code>.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>cell-options</code></td>
 <td>none</td>
 <td>Defaults for every cell in the document.</td>
@@ -521,6 +527,18 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">show-header-message</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Turning it on also turns on <code>show-startup-message</code>.</p>
 </section>
+<section id="show-language-logo" class="level2">
+<h2 class="anchored" data-anchor-id="show-language-logo"><code>show-language-logo</code></h2>
+<p>Puts the Python logo in front of the Run button, so that readers can tell Python cells from others.</p>
+<ul>
+<li><code>auto</code>, the default, shows it on pages that also have R cells from <a href="https://github.com/coatless/quarto-webr">quarto-webr</a>.</li>
+<li><code>true</code> shows it on every page.</li>
+<li><code>false</code> never does.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pyodide</span><span class="kw">:</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">show-language-logo</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>quarto-webr has the same option for its own cells.</p>
+</section>
 <section id="cross-origin-isolation" class="level2">
 <h2 class="anchored" data-anchor-id="cross-origin-isolation"><code>cross-origin-isolation</code></h2>
 <p>Lets Stop interrupt a cell and keep your variables. Browsers only allow that on <a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated">cross-origin isolated</a> pages, which normally takes two response headers from your host. GitHub Pages and many others can’t send them, so quarto-pyodide adds them in the reader’s browser instead. Where that isn’t possible, Stop restarts Python.</p>
@@ -529,20 +547,20 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <li><code>true</code> isolates the page even if it has embedded pages.</li>
 <li><code>false</code> never does.</li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pyodide</span><span class="kw">:</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">cross-origin-isolation</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pyodide</span><span class="kw">:</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">cross-origin-isolation</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Rendering puts a small file, <code>qpyodide-isolation-worker.js</code>, at the root of your website, or next to a document that isn’t part of one. Publish it along with your pages. The browser runs it as a service worker that adds the headers to pages with Python cells. The first time a reader opens such a page on your site, it reloads once right away.</p>
 <p>Stop still restarts Python in Safari, which ignores these headers, in documents with <code>embed-resources: true</code>, on pages opened from disk and on sites that have a service worker of their own. Set <a href="#show-header-message"><code>show-header-message</code></a> to see which case applies to a page.</p>
 </section>
 <section id="cell-options" class="level2">
 <h2 class="anchored" data-anchor-id="cell-options"><code>cell-options</code></h2>
 <p>Defaults for any <a href="./qpyodide-cell-options.html">cell option</a>, applied to every cell in the document. A <code>#|</code> line in a cell overrides the default for that cell.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pyodide</span><span class="kw">:</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">cell-options</span><span class="kw">:</span></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">editor-font-scale</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.8</span></span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">editor-max-height</span><span class="kw">:</span><span class="at"> </span><span class="dv">300</span></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">fig-width</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span></span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">fig-height</span><span class="kw">:</span><span class="at"> </span><span class="dv">3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pyodide</span><span class="kw">:</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">cell-options</span><span class="kw">:</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">editor-font-scale</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.8</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">editor-max-height</span><span class="kw">:</span><span class="at"> </span><span class="dv">300</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">fig-width</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">fig-height</span><span class="kw">:</span><span class="at"> </span><span class="dv">3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 
 </section>
