@@ -451,6 +451,13 @@ describe('cells', () => {
     expect(q.history.entries[0].result).toMatchObject({ elapsedMs: OK.elapsedMs })
   })
 
+  it('keeps its code out of the history if the author wants that', () => {
+    const cell = interactive({ label: 'demo', history: 'false' })
+    cell.run()
+    engine.calls[0].handlers.onStart()
+    expect(q.history.entries[0]).toMatchObject({ label: 'demo', code: '', hidden: true, number: 1 })
+  })
+
   it('renders stream and display output and an error', async () => {
     const cell = interactive()
     cell.run()

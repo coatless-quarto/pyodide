@@ -50,6 +50,9 @@
   // Setup and output cells run by themselves, which the numbers leave out.
   const UNNUMBERED = { setup: 'Setup', output: 'Output' }
 
+  // Stands in for the code of cells with `history: false`.
+  const HIDDEN = 'The code of this cell is hidden.'
+
   function element(tag, className, text) {
     const node = document.createElement(tag)
     if (className) node.className = className
@@ -127,10 +130,15 @@
     } else {
       name.append(qpyodide.cellName(entry.label))
     }
-    header.append(numberElement(entry), name, element('span', 'qpyodide-cell-status'), timeElement(entry.date), copyButton(entry))
-    const pre = element('pre', '', entry.code)
-    colourCode(pre, entry.code)
-    run.append(header, pre)
+    header.append(numberElement(entry), name, element('span', 'qpyodide-cell-status'), timeElement(entry.date))
+    if (entry.hidden) {
+      run.append(header, element('p', 'qpyodide-history-hidden', HIDDEN))
+    } else {
+      const pre = element('pre', '', entry.code)
+      colourCode(pre, entry.code)
+      header.append(copyButton(entry))
+      run.append(header, pre)
+    }
     showResult(run, entry)
     return run
   }
@@ -168,9 +176,9 @@
       return history.entries.filter((entry) => !entry.restart)
     },
 
-    /** Add a run that has just started. `target` is the id of its cell on the page. */
-    log(label, code, { date = new Date(), number = null, context = 'interactive', target = null } = {}) {
-      return add({ label, code, date, number, context, target, result: null })
+    /** Add a run that has just started. `target` is the id of its cell on the page. The code of a `hidden` one isn't kept. */
+    log(label, code, { date = new Date(), number = null, context = 'interactive', target = null, hidden = false } = {}) {
+      return add({ label, code: hidden ? '' : code, hidden, date, number, context, target, result: null })
     },
 
     /** Say how a run went once it is over. */
@@ -187,12 +195,12 @@
 
     /** Every run as Python. Editors show what follows each "# %%" as a cell. */
     format() {
-      const parts = history.entries.map(({ restart, label, code, date, number, context, result }) => {
+      const parts = history.entries.map(({ restart, label, code, hidden, date, number, context, result }) => {
         const at = date.toLocaleString()
         if (restart) return `# %% Python restarted, ${at}`
         const kind = number ? `Run ${number}` : UNNUMBERED[context] ?? 'Run'
         const end = result?.stopped ? ', stopped' : result?.error ? ', ended with an error' : ''
-        return `# %% ${kind}: ${qpyodide.cellName(label)}, ${at}${end}\n${code}`
+        return `# %% ${kind}: ${qpyodide.cellName(label)}, ${at}${end}\n${hidden ? `# ${HIDDEN}` : code}`
       })
       return `${parts.join('\n\n')}\n`
     },

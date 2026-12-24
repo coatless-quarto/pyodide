@@ -962,6 +962,13 @@ body:is(.quarto-dark, .qpyodide-dark),
   margin-left: 0.4rem;
 }
 
+.qpyodide-history-hidden {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  color: var(--qpyodide-muted);
+  font-size: 0.875rem;
+}
+
 .qpyodide-history-run pre {
   margin: 0;
   padding: 0.6rem 0.75rem;

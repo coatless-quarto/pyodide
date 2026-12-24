@@ -33,6 +33,7 @@ quarto-pyodide supports the options in the tables below. Other Quarto cell optio
 | `autorun` | `false` | Run an `interactive` cell when Python starts. Setup and output cells always run at startup. |
 | `read-only` | `false` | Stop readers from changing the code. They can still run and copy it. |
 | `save-edits` | `true` | Save a reader's edits in their browser and bring them back after a refresh. |
+| `history` | `true` | Show the cell's code under "View history". With `false`, only the run shows there. |
 | `envir` | `global` | The environment the cell keeps its variables in. Cells with the same name share one, and can read the variables of `global`. |
 | `inherit` | `true` | `false` starts the cell [clean](#inherit): it can't use the variables of other cells. |
 | `exercise` | none | Whether the cell is an [exercise](qpyodide-exercises.qmd). Without it, a cell is one if a hint, a solution, a check or a mistake is named after it. |
@@ -164,6 +165,20 @@ To turn saving off for a cell:
 print("Back to the original after a refresh.")
 ```
 ````
+
+## `history`
+
+"View history" lists every run on the page with its code, setup cells included. Leave out the code of a cell that readers shouldn't come across there. Its runs still show, with a note that the code is hidden:
+
+````md
+```{pyodide-python}
+#| context: setup
+#| history: false
+prices = [3, 5, 8]
+```
+````
+
+The solution, the checks and the setup of an [exercise](qpyodide-exercises.qmd) never show up in the history. All code is still in the page's source.
 
 ## `envir`
 
