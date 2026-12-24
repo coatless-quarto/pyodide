@@ -213,7 +213,7 @@ plt.plot(x, y)
 
 ## Rich output
 
-The last expression of a cell shows its richest form, which is why the pandas data frames above appear as tables. `display()` shows a value in the middle of a cell, in order with anything printed around it:
+The last expression of a cell shows its richest form, which is why the pandas data frames above appear as tables. So do those of polars, pyarrow and narwhals, and tables made with [Great Tables](https://posit-dev.github.io/great-tables/). `display()` shows a value in the middle of a cell, in order with anything printed around it:
 
 ```{pyodide-python}
 from IPython.display import HTML, Markdown
