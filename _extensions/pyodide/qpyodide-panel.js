@@ -92,6 +92,12 @@
    * The same for slides, which have no margin: controls and status in the menu's
    * tools, and a mark on the button that opens the menu.
    */
+  /** Grey a control that has nothing to do yet. */
+  function disable(control, disabled) {
+    if (disabled) control.setAttribute('aria-disabled', 'true')
+    else control.removeAttribute('aria-disabled')
+  }
+
   class SlideMenu {
     constructor(list, actions) {
       this.actions = actions
@@ -124,13 +130,11 @@
       }
       const run = tool('qpyodide-run-all', 'fa-solid fa-play', 'Run all cells', () => (this.busy ? actions.stopAll() : actions.runAll()))
       this.run = run.firstChild
-      list.append(
-        this.status,
-        run,
-        tool('qpyodide-view-variables', 'fa-solid fa-table', 'View variables', actions.viewVariables),
-        tool('qpyodide-view-history', 'fa-solid fa-clock-rotate-left', 'View history', actions.viewHistory),
-        tool('qpyodide-restart', 'fa-solid fa-rotate-right', 'Restart', actions.restart),
-      )
+      const variables = tool('qpyodide-view-variables', 'fa-solid fa-table', 'View variables', actions.viewVariables)
+      const history = tool('qpyodide-view-history', 'fa-solid fa-clock-rotate-left', 'View history', actions.viewHistory)
+      const restart = tool('qpyodide-restart', 'fa-solid fa-rotate-right', 'Restart', actions.restart)
+      this.restart = restart.firstChild
+      list.append(this.status, run, variables, history, restart)
     }
 
     /** Open the menu at Python's tools, which come after those of the deck. */
@@ -144,6 +148,7 @@
       if (this.button) this.button.dataset.phase = phase
       this.message.replaceChildren(headline, cell || !detail ? '' : ' ', detail)
       this.busy = busy
+      disable(this.restart, phase === 'idle')
       this.run.querySelector('i').className = `fa-solid ${busy ? 'fa-stop' : 'fa-play'}`
       this.run.lastChild.data = busy ? ' Stop all cells' : ' Run all cells'
     }
@@ -173,8 +178,8 @@
       variables.title = 'View Python variables'
       const history = link(`qpyodide-view-history${suffix}`, 'bi bi-clock-history', 'View history', actions.viewHistory)
       history.title = 'View Python history'
-      const restart = link(`qpyodide-restart${suffix}`, 'bi bi-arrow-clockwise', 'Restart', actions.restart)
-      restart.title = 'Restart Python (clears variables)'
+      this.restart = link(`qpyodide-restart${suffix}`, 'bi bi-arrow-clockwise', 'Restart', actions.restart)
+      this.restart.title = 'Restart Python (clears variables)'
 
       // One line that is always there, so the links below it stay put.
       this.status = element('div', 'qpyodide-page-status')
@@ -185,7 +190,7 @@
       this.status.append(this.headline, this.gap, this.detail)
 
       const list = element('ul')
-      for (const nodes of [[this.run, this.stop], [variables], [history], [restart]]) {
+      for (const nodes of [[this.run, this.stop], [variables], [history], [this.restart]]) {
         const item = element('li')
         item.append(...nodes)
         list.append(item)
@@ -205,6 +210,7 @@
       this.detail.replaceChildren(detail)
       // News takes the place of "Ready", which the dot says too.
       this.headline.classList.toggle('qpyodide-visually-hidden', phase === 'ready' && Boolean(detail))
+      disable(this.restart, phase === 'idle')
       // One replaces the other, so the reader's focus moves along with it.
       const [shown, gone] = busy ? [this.stop, this.run] : [this.run, this.stop]
       const hadFocus = document.activeElement === gone
@@ -231,6 +237,7 @@
       this.marks = new Map()
       this.message = 'Loading Python…'
       this.failed = false
+      this.unused = false
       this.version = ''
       this.failedPackages = []
       this.variables = new qpyodide.VariablesWindow(engine)
@@ -329,7 +336,14 @@
       this.update()
     }
 
+    /** Python loads once the reader uses it. */
+    waitForUse() {
+      this.unused = true
+      this.update()
+    }
+
     progress(message) {
+      this.unused = false
       this.message = message
       this.update()
     }
@@ -382,6 +396,7 @@
     }
 
     state() {
+      if (this.unused) return { phase: 'idle', headline: 'Loads when you run code' }
       if (this.failed) return { phase: 'failed', headline: "Python couldn't start", detail: this.message }
       const pending = this.showBusy ? this.cells.filter((cell) => cell.pending) : []
       const busy = pending.length > 0
@@ -423,8 +438,9 @@
       if (this.summary) {
         const { phase, headline } = this.state()
         this.summary.dataset.phase = phase
-        this.summaryText.textContent = phase === 'ready' ? 'Python' : headline
-        this.summaryRest.textContent = phase === 'ready' ? ' is ready' : ''
+        const rest = { ready: ' is ready', idle: ' loads when you run code' }[phase]
+        this.summaryText.textContent = rest ? 'Python' : headline
+        this.summaryRest.textContent = rest ?? ''
       }
       this.markContents()
     }

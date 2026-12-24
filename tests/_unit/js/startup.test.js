@@ -30,6 +30,10 @@ class FakeEngine {
     this.restarts += 1
   }
 
+  startOnUse(onFirstUse) {
+    this.use = onFirstUse
+  }
+
   run(code, options, handlers = {}, extra = {}) {
     const call = { code, options, handlers, extra }
     call.done = new Promise((resolve) => {
@@ -102,9 +106,10 @@ describe('startup', () => {
   let engine
   let warnings
 
-  const start = (cells, overrides = {}) => {
+  const start = (cells, overrides = {}, hidden = '') => {
+    const body = BODY(cells.map((c) => c.id))
     ctx = loadBrowserScripts(FILES, {
-      bodyHtml: BODY(cells.map((c) => c.id)),
+      bodyHtml: hidden ? `<${hidden} hidden>${body}</${hidden}>` : body,
       globals: {
         IntersectionObserver: class { observe() {} unobserve() {} },
       },
@@ -149,6 +154,29 @@ describe('startup', () => {
       runtimeSource: 'RUNTIME\n  SOURCE',
       exercisesSource: 'EXERCISES',
     })
+    expect(engine.started).toBe(1)
+  })
+
+  it.each([
+    ['auto', cell(1, 'interactive'), true, true],
+    ['auto', cell(1, 'interactive'), false, false],
+    ['true', cell(1, 'interactive'), false, true],
+    ['false', cell(1, 'interactive'), true, false],
+    ['true', cell(1, 'interactive', { autorun: 'true' }), true, false],
+    ['true', cell(1, 'output'), true, false],
+    ['true', cell(1, 'setup'), true, false],
+  ])('with load-on-demand %s and the cell %o, hidden: %s, waits: %s', (loadOnDemand, only, hidden, waits) => {
+    start([only], { loadOnDemand }, hidden && 'div')
+    expect(engine.started).toBe(waits ? 0 : 1)
+    if (!waits) return
+    expect(header()).toBe('Loads when you run code')
+    engine.use()
+    expect(engine.started).toBe(1)
+    expect(header()).toBe('Loading Python…')
+  })
+
+  it("doesn't wait on slides, which hide those that aren't showing", () => {
+    start([cell(1, 'interactive')], { loadOnDemand: 'auto' }, 'section')
     expect(engine.started).toBe(1)
   })
 

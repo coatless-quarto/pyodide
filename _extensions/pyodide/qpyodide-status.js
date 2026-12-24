@@ -86,7 +86,9 @@
         this.root.hidden = false
       }
       this.starting = starting
-      if (!starting && !problem) this.leave()
+      // Nothing happens until the reader runs something.
+      if (phase === 'idle') this.root.hidden = true
+      else if (!starting && !problem) this.leave()
     }
 
     /** Go away in a moment, but not from under the reader's pointer. */
@@ -189,6 +191,11 @@
     offerTools(open) {
       openTools = open
       toast?.addHint()
+    },
+
+    waiting() {
+      const line = 'Loads when you run code'
+      show('idle', line, { headline: line })
     },
 
     progress(message) {

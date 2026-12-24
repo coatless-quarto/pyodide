@@ -1,0 +1,15 @@
+---
+title: E2E hidden at first
+format: html
+engine: markdown
+filters:
+  - pyodide
+---
+
+<div id="closed" hidden>
+
+```{pyodide-python}
+1 + 1
+```
+
+</div>

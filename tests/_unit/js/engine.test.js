@@ -106,6 +106,25 @@ describe('PyodideEngine', () => {
     expect(seen).toEqual(['Starting Python…'])
   })
 
+  it('put off until its first use, it starts once, ahead of the code that asked for it', () => {
+    const engine = makeEngine()
+    let starts = 0
+    engine.startOnUse(() => {
+      starts += 1
+      engine.start()
+      engine.run('setup', OPTIONS)
+    })
+    engine.restart()
+    expect(workers, 'there is nothing to restart').toHaveLength(0)
+    engine.run('first', OPTIONS)
+    engine.run('second', OPTIONS)
+    engine.use()
+    expect(starts).toBe(1)
+    workers[0].emit(READY)
+    expect(workers[0].runs()[0].code).toBe('setup')
+    expect(engine.queue.map(({ code }) => code)).toEqual(['first', 'second'])
+  })
+
   it('ready sets state and info and calls ready handlers', () => {
     const engine = makeEngine()
     const seen = []

@@ -59,6 +59,7 @@
       this.state = 'idle'
       this.info = null
       this.fatalReason = null
+      this.onFirstUse = null
 
       this.worker = null
       this.generation = 0
@@ -88,8 +89,21 @@
       this.spawn(false)
     }
 
+    /** Leave it to `onFirstUse` to start Python, which is called when there is something to run. */
+    startOnUse(onFirstUse) {
+      this.onFirstUse = onFirstUse
+    }
+
+    /** Python is about to be needed. */
+    use() {
+      const { onFirstUse } = this
+      this.onFirstUse = null
+      onFirstUse?.()
+    }
+
     /** Replace the worker. A running cell is stopped; queued cells wait for the new one. */
     restart() {
+      if (this.onFirstUse) return
       this.runCount = 0
       this.emit('restarting')
       const active = this.active
@@ -102,6 +116,7 @@
     }
 
     run(code, options = {}, handlers = {}, { front = false } = {}) {
+      this.use()
       const record = {
         id: this.nextId++,
         code,

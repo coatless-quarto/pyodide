@@ -151,6 +151,52 @@ test.describe('startup cells', () => {
   })
 })
 
+test.describe('with load-on-demand', () => {
+  const fixture = useFixture('e2e-on-demand')
+  const waits = async (page) => {
+    await expect(page.locator('.qpyodide-panel > h2').first()).toHaveAttribute('data-phase', 'idle')
+    await expect(statusText(page)).toHaveText('Loads when you run code')
+  }
+
+  test('Python loads with the first run, after which setup cells come first', async ({ page }) => {
+    const downloads = []
+    page.on('request', (request) => { if (/pyodide\.(asm\.)?m?js|\.wasm/.test(request.url())) downloads.push(request.url()) })
+    await page.goto(fixture.url)
+    await waits(page)
+    await expect(page.locator('.qpyodide-interactive-area').first()).not.toHaveAttribute('data-starting')
+    await page.waitForLoadState('networkidle')
+    expect(downloads).toEqual([])
+    await expect(page.locator('#qpyodide-restart')).toHaveAttribute('aria-disabled', 'true')
+
+    await page.locator('#qpyodide-button-run-2').click()
+    await expect(page.locator('.qpyodide-panel > h2').first()).toHaveAttribute('data-phase', 'starting')
+    await expect(cellOutput(page, 2)).toHaveText('42')
+    await waitReady(page)
+    await expect(page.locator('#qpyodide-restart')).not.toHaveAttribute('aria-disabled')
+  })
+
+  test('a click into the code is enough to load Python', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waits(page)
+    await page.locator('#qpyodide-editor-3 .view-lines').click()
+    await waitReady(page)
+    await expect(cellOutput(page, 3)).toHaveText('')
+  })
+
+  test('by default Python waits while every cell is hidden', async ({ page }) => {
+    await page.goto(`${fixture.baseURL}/e2e-on-demand-auto.html`)
+    await waits(page)
+    await page.evaluate(() => { document.getElementById('closed').hidden = false })
+    await runCell(page, 1)
+    await expect(cellOutput(page, 1)).toHaveText('2')
+  })
+
+  test("Python doesn't wait on a page with a cell that runs by itself", async ({ page }) => {
+    await page.goto(`${fixture.baseURL}/e2e-on-demand-autorun.html`)
+    await expect(cellOutput(page, 1)).toHaveText('2')
+  })
+})
+
 test.describe('document packages', () => {
   const fixture = useFixture('e2e-packages')
 

@@ -1,0 +1,22 @@
+---
+title: E2E on demand
+format: html
+engine: markdown
+pyodide:
+  load-on-demand: true
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+#| context: setup
+x = 41
+```
+
+```{pyodide-python}
+x + 1
+```
+
+```{pyodide-python}
+x + 2
+```

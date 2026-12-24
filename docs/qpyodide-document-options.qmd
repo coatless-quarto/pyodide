@@ -38,6 +38,7 @@ pyodide:
 | `show-startup-message` | only without a panel | Show Python's status under the page title, or in the corner of slides. |
 | `show-header-message` | `false` | Also show whether Stop can interrupt Python. Turns on `show-startup-message`. |
 | `show-language-logo` | `auto` | Mark cells with the Python logo: `auto`, `true` or `false`. |
+| `load-on-demand` | `auto` | Load Python once a reader uses it: `auto`, `true` or `false`. |
 | `cross-origin-isolation` | `auto` | Let Stop interrupt a cell and keep your variables: `auto`, `true` or `false`. |
 | `cell-options` | none | Defaults for every cell in the document. |
 
@@ -149,6 +150,21 @@ pyodide:
 ```
 
 quarto-webr has the same option for its own cells. [Theming](qpyodide-theming.qmd) shows how to change the colors.
+
+## `load-on-demand`
+
+Loads Python when a reader first runs a cell or clicks into its code, instead of along with the page. Readers who only read then don't download it, which saves them about 6 MB. The first run takes a few seconds longer in return.
+
+- `auto`, the default, waits if every cell is hidden when the page opens, as in blocks that [quarto-panelize](https://github.com/coatless-quarto/panelize) turns into cells at the press of a button.
+- `true` waits on any page.
+- `false` never waits.
+
+```yaml
+pyodide:
+  load-on-demand: true
+```
+
+Packages and cells with `context: setup` load along with Python. A page with a cell that runs by itself, through `autorun: true` or `context: output`, doesn't wait. quarto-webr has the same option for R.
 
 ## `cross-origin-isolation`
 
