@@ -9,21 +9,12 @@ format:
     toc: true
 ---
 
-Document options go under the `pyodide` key in a document's front matter:
+Put document options under the `pyodide` key in a document's front matter. Point at a line to find what it changes:
 
-```yaml
----
-title: My document
-format: html
-engine: markdown
-filters:
-  - pyodide
-pyodide:
-  packages:
-    - cowsay
-  cell-options:
-    editor-font-scale: 0.8
----
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/document.svg >}}
+</div>
 ```
 
 To apply them to every page of a website or book, put the same `pyodide` key in `_quarto.yml`:
@@ -122,7 +113,7 @@ With `margin` or `corner`, the table of contents also marks each section that ha
 
 ## `show-startup-message`
 
-A line under the page title that says whether Python is loading, ready or failed. The panel says the same, so the line only shows on pages without one. Set it to `true` or `false` to decide for yourself.
+Show Python's status, such as "Loading Python...", in a line under the page title. The panel already shows it, so the line only appears on pages without one. Set it to `true` or `false` to decide for yourself.
 
 On slides it is a small message in the bottom right corner instead, which shows on every slide and goes away once Python is ready. It also leads readers to the Python tools in the slide menu. Set it to `false` to leave it out.
 
@@ -135,7 +126,7 @@ It still appears if Python can't start, so readers learn why nothing runs.
 
 ## `show-header-message`
 
-Adds a second line to the status that says what Stop will do on this page: "Cross-origin isolated: Stop interrupts Python" or "Not cross-origin isolated: Stop restarts Python". The [FAQ](qpyodide-faq.qmd#what-does-the-stop-button-do) explains the difference.
+Add a second line to the status to check whether Stop can interrupt Python on this page: "Cross-origin isolated: Stop interrupts Python" or "Not cross-origin isolated: Stop restarts Python". The [FAQ](qpyodide-faq.qmd#what-does-the-stop-button-do) explains the difference.
 
 ```yaml
 pyodide:

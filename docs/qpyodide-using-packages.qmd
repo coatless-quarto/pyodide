@@ -84,7 +84,7 @@ pyodide:
     - https://example.org/wheels/mypackage-1.0-py3-none-any.whl
 ```
 
-The file can sit [next to your document](qpyodide-loading-data.qmd#files-next-to-your-document). On another site, that site has to [allow it](qpyodide-loading-data.qmd#sites-that-say-no).
+The file can sit [next to your document](qpyodide-loading-data.qmd#files-next-to-your-document). On another site, that site has to [allow it](qpyodide-loading-data.qmd#loading-a-file-that-a-site-blocks).
 
 # When a package doesn't work
 
