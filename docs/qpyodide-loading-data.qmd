@@ -31,7 +31,7 @@ repo = requests.get("https://api.github.com/repos/coatless-quarto/pyodide").json
 repo["description"]
 ```
 
-## Sites that say no
+## Loading a file that a site blocks
 
 Browsers only let a page read from another site if that site agrees, through a rule called [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS). A file can open fine in a browser tab and still fail here with an error like this:
 

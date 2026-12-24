@@ -9,17 +9,13 @@ format:
     toc: true
 ---
 
-You set a cell option with a `#|` comment line at the top of the cell:
+Set options with `#|` comment lines at the top of a cell. Point at a line to find what it changes:
 
-````md
-```{pyodide-python}
-#| fig-width: 4
-#| editor-max-height: 200
-import matplotlib.pyplot as plt
-
-plt.plot([1, 3, 2])
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/options.svg >}}
+</div>
 ```
-````
 
 To give every cell in a document the same default, use the [`cell-options`](qpyodide-document-options.qmd#cell-options) document option. A `#|` line in a cell overrides it.
 
