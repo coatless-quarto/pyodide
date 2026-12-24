@@ -35,7 +35,7 @@ format:
 - The code of interactive cells is part of the page, so it shows in blog feeds, in the site search and in browsers without JavaScript.
 - Pages show up sooner. The text no longer waits for the code editor and icons to arrive from other servers, and editors are built one at a time when the browser is idle.
 - When Python or a package takes long to download, the page says so and tries again over a new connection. A file that breaks off on the way is fetched again.
-- The last expression of a cell shows its richest representation: HTML, Markdown, LaTeX, SVG, PNG, JPEG or plain text. Data frames from pandas, polars, pyarrow and narwhals show as tables with a header band and striped rows, and [CSS variables](qpyodide-theming.qmd) set their colors. Long column names wrap so more columns fit, and a table that is still too wide fades at the edge and scrolls.
+- The last expression of a cell shows its richest representation: HTML, Markdown, LaTeX, SVG, PNG, JPEG or plain text. Data frames from pandas, polars, pyarrow and narwhals show as tables with a header band and striped rows, and [CSS variables](qpyodide-theming.qmd) set their colors. The new `row-numbers` and `column-types` cell options say what else they show. Long column names wrap so more columns fit, and a table that is still too wide fades at the edge and scrolls.
 - `display()` and `IPython.display` work. Their output keeps its place among printed lines.
 - Charts from altair, plotly and bokeh render as interactive charts. An altair chart fills the width of the output unless you give it a width.
 - Tracebacks are trimmed to the frames from your own cell and name the cell's label.

@@ -935,12 +935,22 @@ del name, frame, bare, data
         self.assertIn("<td>i64</td>", rt.mime_bundle(nw.from_native(pl.DataFrame({"n": [1]})))[0]["text/html"])
 
         table = pa.table({"n": [1, None], "t": ["<b>", "c"]})
-        data = rt.mime_bundle(table)[0]
+        data, metadata = rt.mime_bundle(table)
         self.assertEqual(re.findall(r"<td>(.*?)</td>", data["text/html"]), ["1", "&lt;b&gt;", "None", "c"])
         self.assertEqual(data["text/plain"], repr(table))
+        self.assertEqual(metadata["text/html"], {"types": ["int64", "string"]})
         long = rt.mime_bundle(pa.table({"n": range(61)}))[0]["text/html"]
         self.assertEqual(len(re.findall("<td>", long)), 10)
         self.assertTrue(long.endswith("<p>61 rows × 1 columns</p>"))
+
+    @unittest.skipUnless(HAS_PANDAS, "pandas is not installed")
+    def test_data_frames_come_with_the_types_of_their_columns(self):
+        import pandas as pd
+
+        types = lambda obj: rt.mime_bundle(obj)[1].get("text/html")
+        self.assertEqual(types(pd.DataFrame({"n": [1], "x": [0.5]})), {"types": ["int64", "float64"]})
+        self.assertIsNone(types(pd.DataFrame([[1]], columns=pd.MultiIndex.from_tuples([("a", "b")]))))
+        self.assertIsNone(types(pd.Series([1])))
 
     @unittest.skipUnless(HAS_OTHER_TABLES, "polars, narwhals and pyarrow are not installed")
     def test_arrow_tables_open_when_pandas_was_there_first(self):

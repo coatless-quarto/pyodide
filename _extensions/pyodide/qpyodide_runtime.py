@@ -236,6 +236,10 @@ def mime_bundle(obj):
 
     if _is_from(obj, "pyarrow", "Table"):
         data["text/html"] = _pyarrow_html(obj)
+    if "text/html" in data and "text/html" not in metadata:
+        types = _column_types(obj)
+        if types:
+            metadata["text/html"] = {"types": types}
 
     data.setdefault("text/plain", _plain_repr(obj))
     return data, metadata
@@ -836,6 +840,15 @@ def _polars_part(obj, start):
         tbl_hide_dataframe_shape=True, tbl_hide_column_data_types=True,
     ):
         return part, shown.dtypes, shown._repr_html_()
+
+
+def _column_types(obj):
+    """The types of a data frame's columns for the `column-types` option, unless the columns are in groups."""
+    if _is_from(obj, "pyarrow", "Table"):
+        return [str(kind) for kind in obj.schema.types]
+    if _is_from(obj, "pandas", "DataFrame") and obj.columns.nlevels == 1:
+        return [str(kind) for kind in obj.dtypes]
+    return None
 
 
 def _pyarrow_html(obj):
