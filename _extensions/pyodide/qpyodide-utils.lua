@@ -162,6 +162,7 @@ function M.buildDefaultCellOptions(isRevealJS)
     ["autorun"] = "",
     ["read-only"] = "false",
     ["save-edits"] = "true",
+    ["history"] = "true",
     ["label"] = "",
     ["envir"] = "",
     ["exercise"] = "",

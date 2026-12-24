@@ -26,6 +26,20 @@ describe('python history', () => {
     ].join('\n\n'))
   })
 
+  it('says that the code of a cell is hidden, and has it nowhere', () => {
+    const ctx = load()
+    const h = ctx.qpyodide.history
+    const date = new Date(2026, 11, 17, 9, 5, 3)
+    h.finish(h.log('data', 'secret = 1', { date, number: 1, hidden: true }), { elapsedMs: 5 })
+    expect(h.format()).toBe(`# %% Run 1: data, ${date.toLocaleString()}\n# The code of this cell is hidden.\n`)
+    expect(JSON.stringify(h.entries)).not.toContain('secret')
+    const dialog = h.openDialog()
+    expect(dialog.querySelector('pre')).toBe(null)
+    expect(dialog.querySelector('.qpyodide-button-copy')).toBe(null)
+    expect(dialog.querySelector('.qpyodide-history-hidden').textContent).toBe('The code of this cell is hidden.')
+    expect(dialog.querySelector('.qpyodide-cell-status').textContent).toBe('Done in 5 ms')
+  })
+
   it('fileName sanitises the title', () => {
     const ctx = load()
     expect(ctx.qpyodide.history.fileName('My page: 1?', new Date(2026, 11, 17, 9, 5, 3)))

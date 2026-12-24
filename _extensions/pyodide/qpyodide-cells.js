@@ -262,6 +262,7 @@
             number: this.number,
             context: this.options.context,
             target: this.element?.id,
+            hidden: this.options.history === 'false',
           })
           onStart?.()
         },
