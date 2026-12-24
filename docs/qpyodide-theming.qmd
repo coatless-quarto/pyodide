@@ -180,7 +180,15 @@ For anything beyond colors, these classes name the parts of a cell:
 
 : {tbl-colwidths="[40,60]"}
 
-From its first run on, the whole cell also has a `data-phase` attribute with the state it is in: `queued`, `installing`, `running`, `waiting`, `done`, `error`, `stopped` or `skipped`. This rule outlines the cell that is running:
+From its first run on, the whole cell also has a `data-phase` attribute with the state it is in, so that you can style each one:
+
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/phases.svg >}}
+</div>
+```
+
+This rule outlines the cell that is running:
 
 ```css
 .qpyodide-interactive-area[data-phase="running"] {
