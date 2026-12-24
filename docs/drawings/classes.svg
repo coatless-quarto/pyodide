@@ -1,0 +1,94 @@
+<svg id="drawing-classes" xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 768 686" role="img" aria-label="The classes of the parts of a cell. .qpyodide-interactive-area is the whole cell. .qpyodide-editor-toolbar is the bar on top, with .qpyodide-language, .qpyodide-button-run, .qpyodide-run-number, .qpyodide-cell-status, .qpyodide-button-reset and .qpyodide-button-copy. Below it is .qpyodide-editor. Then .qpyodide-output holds .qpyodide-output-stdout, .qpyodide-figure and .qpyodide-output-error. A running cell also has .qpyodide-activity, and its data-phase attribute is running.">
+  <style>
+    #drawing-classes { --text: var(--qpyodide-text, #212529); --muted: var(--qpyodide-muted, #6c757d); --border: var(--qpyodide-border, #dee2e6); --toolbar-bg: var(--qpyodide-toolbar-bg, #f6f7f8); --button-bg: var(--qpyodide-button-bg, #ffffff); --button-border: var(--qpyodide-button-border, #c9ced4); --stop: var(--qpyodide-stop, #b3261e); --stderr: var(--qpyodide-stderr, #b3261e); --focus: var(--qpyodide-focus, #0d6efd); --input-bg: var(--qpyodide-input-bg, #f0f6ff); --logo: var(--qpyodide-logo, #3776ab); --code-keyword: var(--qpyodide-code-keyword, #0000ff); --code-number: var(--qpyodide-code-number, #098658); --stdout: var(--qpyodide-stdout, #111111); --error-bg: var(--qpyodide-error-bg, #fdecea); --error-border: var(--qpyodide-error-border, #f1aeb5); }
+    .quarto-dark #drawing-classes { --text: var(--qpyodide-text, #e9ecef); --muted: var(--qpyodide-muted, #adb5bd); --border: var(--qpyodide-border, #3d4247); --toolbar-bg: var(--qpyodide-toolbar-bg, #2b2f33); --button-bg: var(--qpyodide-button-bg, #363b40); --button-border: var(--qpyodide-button-border, #545b62); --stop: var(--qpyodide-stop, #ff8a80); --stderr: var(--qpyodide-stderr, #ff8a80); --focus: var(--qpyodide-focus, #6ea8fe); --input-bg: var(--qpyodide-input-bg, #262d38); --logo: var(--qpyodide-logo, #6ea8d8); --code-keyword: var(--qpyodide-code-keyword, #569cd6); --code-number: var(--qpyodide-code-number, #b5cea8); --stdout: var(--qpyodide-stdout, #eeeeee); --error-bg: var(--qpyodide-error-bg, #3b1d1d); --error-border: var(--qpyodide-error-border, #7a2e2e); }
+    #drawing-classes { display:block; width:100%; min-width:31rem; height:auto; margin:1rem 0; font-family:var(--bs-body-font-family,system-ui,sans-serif); font-size:13.5px }
+    #drawing-classes text { fill:var(--text); white-space:pre }
+    #drawing-classes .muted { fill:var(--muted) }
+    #drawing-classes .mono { font-family:var(--bs-font-monospace,ui-monospace,Menlo,Consolas,monospace); font-size:13px }
+    #drawing-classes .small { font-size:12px }
+    #drawing-classes .frame { fill:none; stroke:var(--border) }
+    #drawing-classes .bar { fill:var(--toolbar-bg) }
+    #drawing-classes .paper { fill:var(--bs-body-bg,#fff) }
+    #drawing-classes .button { fill:var(--button-bg); stroke:var(--button-border) }
+    #drawing-classes .icon { fill:var(--text) }
+    #drawing-classes .icon.muted { fill:var(--muted) }
+    #drawing-classes .kw { fill:var(--code-keyword) }
+    #drawing-classes .num { fill:var(--code-number) }
+    #drawing-classes .bad { fill:var(--stderr) }
+    #drawing-classes .out { fill:var(--stdout) }
+    #drawing-classes .note text { fill:var(--logo) }
+    #drawing-classes .lead { fill:none; stroke:var(--logo); stroke-width:1.25 }
+    #drawing-classes .dot { fill:var(--logo) }
+    #drawing-classes .ring { fill:var(--logo); fill-opacity:.1; stroke:var(--logo); stroke-width:1.5; opacity:0; transition:opacity .15s }
+    #drawing-classes .note { transition:opacity .15s }
+    #drawing-classes .note:hover .ring { opacity:1 }
+    #drawing-classes:has(.note:hover) .note:not(:hover) { opacity:.25 }
+  </style>
+  <rect x="0.5" y="106.5" width="539" height="361" rx="8" class="paper"/>
+  <path d="M.5 146V114.5a8 8 0 0 1 8-8H531.5a8 8 0 0 1 8 8V146z" class="bar"/>
+  <path d="M.5 428h539v31.5a8 8 0 0 1-8 8H8.5a8 8 0 0 1-8-8z" style="fill:var(--error-bg)"/>
+  <path d="M0 428.5H540" fill="none" style="stroke:var(--error-border)"/>
+  <text x="48" y="452" class="mono small bad">NameError: name 'step' is not defined</text>
+  <rect x="0.5" y="106.5" width="539" height="361" rx="8" class="frame"/>
+  <path d="M0 146.5L540 146.5" class="frame"/>
+  <path d="M0 282.5L540 282.5" class="frame"/>
+  <g transform="translate(12 118) scale(0.0312)" class="icon" style="fill:var(--logo)"><!--! Font Awesome Free 6.5.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc. --><path d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6zM286.2 404c11.1 0 20.1 9.1 20.1 20.3 0 11.3-9 20.4-20.1 20.4-11 0-20.1-9.2-20.1-20.4.1-11.3 9.1-20.3 20.1-20.3zM167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4zm-6.7-142.6c-11.1 0-20.1-9.1-20.1-20.3.1-11.3 9-20.4 20.1-20.4 11 0 20.1 9.2 20.1 20.4s-9 20.3-20.1 20.3z"/></g>
+  <rect x="40" y="112" width="64" height="28" rx="4" class="button"/>
+  <g transform="translate(48 118) scale(1.0)" class="icon"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"/></g>
+  <text x="68" y="130.8">Run</text>
+  <text x="118" y="131" class="mono muted">[1]</text>
+  <g transform="translate(151 120) scale(0.812)" class="icon bad"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></g>
+  <text x="169" y="131" class="bad">Error</text>
+  <g transform="translate(436 119) scale(0.875)" class="icon muted"><path fill-rule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2z"/><path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466"/></g>
+  <text x="454" y="131" class="muted">Reset</text>
+  <g transform="translate(510 119) scale(0.875)" class="icon muted"><path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"/></g>
+  <text x="34" y="169" class="mono muted" text-anchor="end">1</text>
+  <text x="48" y="169" class="mono"><tspan class="kw">import</tspan> matplotlib.pyplot <tspan class="kw">as</tspan> plt</text>
+  <text x="34" y="189" class="mono muted" text-anchor="end">2</text>
+  <text x="48" y="189" class="mono">steps = [<tspan class="num">4</tspan>, <tspan class="num">7</tspan>, <tspan class="num">5</tspan>, <tspan class="num">9</tspan>]</text>
+  <text x="34" y="209" class="mono muted" text-anchor="end">3</text>
+  <text x="48" y="209" class="mono"><tspan class="kw">print</tspan>(sum(steps))</text>
+  <text x="34" y="229" class="mono muted" text-anchor="end">4</text>
+  <text x="48" y="229" class="mono">plt.plot(steps)</text>
+  <text x="34" y="249" class="mono muted" text-anchor="end">5</text>
+  <text x="48" y="249" class="mono">plt.show()</text>
+  <text x="34" y="269" class="mono muted" text-anchor="end">6</text>
+  <text x="48" y="269" class="mono">step</text>
+  <text x="48" y="306" class="mono out">25</text>
+  <path d="M48 330v88h200" fill="none" stroke-width="1" style="stroke:var(--muted)"/>
+  <path d="M68 406L120 367L172 393L224 341" fill="none" stroke="#1f77b4" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="0.5" y="530.5" width="539" height="109" rx="8" class="paper"/>
+  <path d="M.5 570V538.5a8 8 0 0 1 8-8H531.5a8 8 0 0 1 8 8V570z" class="bar"/>
+  <path d="M.5 606h539v25.5a8 8 0 0 1-8 8H8.5a8 8 0 0 1-8-8z" style="fill:var(--input-bg)"/>
+  <rect x="0.5" y="530.5" width="539" height="109" rx="8" class="frame"/>
+  <path d="M0 570.5L540 570.5" class="frame"/>
+  <path d="M0 606.5L540 606.5" class="frame"/>
+  <g transform="translate(12 542) scale(0.0312)" class="icon" style="fill:var(--logo)"><!--! Font Awesome Free 6.5.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc. --><path d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6zM286.2 404c11.1 0 20.1 9.1 20.1 20.3 0 11.3-9 20.4-20.1 20.4-11 0-20.1-9.2-20.1-20.4.1-11.3 9.1-20.3 20.1-20.3zM167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4zm-6.7-142.6c-11.1 0-20.1-9.1-20.1-20.3.1-11.3 9-20.4 20.1-20.4 11 0 20.1 9.2 20.1 20.4s-9 20.3-20.1 20.3z"/></g>
+  <g transform="translate(48 542) scale(1.0)" class="icon muted"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"/></g>
+  <text x="68" y="554.8" class="muted">Run</text>
+  <text x="118" y="555" class="mono muted">[2]</text>
+  <g transform="translate(510 543) scale(0.875)" class="icon muted"><path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"/></g>
+  <text x="34" y="593" class="mono muted" text-anchor="end">1</text>
+  <text x="48" y="593" class="mono">time.sleep(<tspan class="num">5</tspan>)</text>
+  <path d="M20 617a6 6 0 1 0 6 6" fill="none" stroke-width="2" stroke-linecap="round" style="stroke:var(--focus)"/>
+  <text x="36" y="627.5">Running <tspan class="muted">3 s</tspan></text>
+  <rect x="466" y="610.5" width="66" height="25" rx="4" class="button"/>
+  <g transform="translate(473 615) scale(1.0)" class="icon" style="fill:var(--stop)"><path d="M5 3.5h6A1.5 1.5 0 0 1 12.5 5v6a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 11V5A1.5 1.5 0 0 1 5 3.5"/></g>
+  <text x="493" y="627.5">Stop</text>
+  <g class="note"><rect x="-3" y="103" width="546" height="368" rx="10" class="ring"/><path d="M.5 475v4H539.5v-4M270.0 479v7" class="lead"/><text x="270" y="499" class="mono small" text-anchor="middle">.qpyodide-interactive-area</text></g>
+  <g class="note"><rect x="2" y="284" width="536" height="183" rx="5" class="ring"/><path d="M546 285.5h4V465.5h-4M550 375h8" class="lead"/><text x="562" y="379.3" class="mono small">.qpyodide-output</text></g>
+  <g class="note"><rect x="2" y="148" width="536" height="133" rx="5" class="ring"/><path d="M546 149.5h4V279.5h-4M550 214h8" class="lead"/><text x="562" y="218.3" class="mono small">.qpyodide-editor</text></g>
+  <g class="note"><rect x="-3" y="527" width="546" height="116" rx="10" class="ring"/><path d="M.5 647v4H539.5v-4M270.0 651v7" class="lead"/><text x="270" y="671" class="mono small" text-anchor="middle">.qpyodide-interactive-area[data-phase="running"]</text></g>
+  <g class="note"><rect x="40" y="324" width="212" height="100" rx="4" class="ring"/><path d="M254 374L344 374" class="lead"/><circle cx="254" cy="374" r="2.5" class="dot"/><text x="351" y="378.3" class="mono small">.qpyodide-figure</text></g>
+  <g class="note"><rect x="2" y="108" width="536" height="37" rx="5" class="ring"/><path d="M546 109.5h4V143.5h-4M550 126h8" class="lead"/><text x="562" y="130.3" class="mono small">.qpyodide-editor-toolbar</text></g>
+  <g class="note"><rect x="3" y="431" width="534" height="34" rx="4" class="ring"/><path d="M323.1 448L344 448" class="lead"/><circle cx="323.1" cy="448" r="2.5" class="dot"/><text x="351" y="452.3" class="mono small">.qpyodide-output-error</text></g>
+  <g class="note"><rect x="2" y="608" width="536" height="31" rx="5" class="ring"/><path d="M546 609.5h4V637.5h-4M550 623h8" class="lead"/><text x="562" y="627.3" class="mono small">.qpyodide-activity</text></g>
+  <g class="note"><rect x="38" y="110" width="68" height="32" rx="4" class="ring"/><path d="M72 30L72 112" class="lead"/><circle cx="72" cy="112" r="2.5" class="dot"/><text x="80" y="40" class="mono small">.qpyodide-button-run</text></g>
+  <g class="note"><rect x="430" y="112" width="64" height="28" rx="4" class="ring"/><path d="M443 30L443 115" class="lead"/><circle cx="443" cy="115" r="2.5" class="dot"/><text x="435" y="40" class="mono small" text-anchor="end">.qpyodide-button-reset</text></g>
+  <g class="note"><rect x="146" y="113" width="60" height="26" rx="4" class="ring"/><path d="M157 78L157 117" class="lead"/><circle cx="157" cy="117" r="2.5" class="dot"/><text x="165" y="88" class="mono small">.qpyodide-cell-status</text></g>
+  <g class="note"><rect x="113" y="113" width="32" height="26" rx="4" class="ring"/><path d="M128 54L128 117" class="lead"/><circle cx="128" cy="117" r="2.5" class="dot"/><text x="136" y="64" class="mono small">.qpyodide-run-number</text></g>
+  <g class="note"><rect x="503" y="112" width="28" height="28" rx="4" class="ring"/><path d="M517 6L517 115" class="lead"/><circle cx="517" cy="115" r="2.5" class="dot"/><text x="509" y="16" class="mono small" text-anchor="end">.qpyodide-button-copy</text></g>
+  <g class="note"><rect x="42" y="289" width="30" height="25" rx="4" class="ring"/><path d="M73.6 301.5L344 301.5" class="lead"/><circle cx="73.6" cy="301.5" r="2.5" class="dot"/><text x="351" y="305.8" class="mono small">.qpyodide-output-stdout</text></g>
+  <g class="note"><rect x="8" y="114" width="24" height="24" rx="4" class="ring"/><path d="M20 6L20 115" class="lead"/><circle cx="20" cy="115" r="2.5" class="dot"/><text x="28" y="16" class="mono small">.qpyodide-language</text></g>
+</svg>
