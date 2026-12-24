@@ -34,6 +34,8 @@ website:
             text: "Loading Data"
           - href: qpyodide-hidden-code.qmd
             text: "Hiding and Running Code"
+          - href: qpyodide-slides.qmd
+            text: Slides
       - section: "Reference"
         contents:
           - href: qpyodide-cell-options.qmd
