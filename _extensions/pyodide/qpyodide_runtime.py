@@ -191,6 +191,10 @@ def mime_bundle(obj):
             pyplot.close(obj)
         return bundle
 
+    if _is_from(obj, "narwhals", "DataFrame", "Series"):
+        # A wrapper around a table of another library.
+        obj = obj.to_native()
+
     data, metadata = {}, {}
     is_instance = not isinstance(obj, type)
 
@@ -229,6 +233,9 @@ def mime_bundle(obj):
                 continue
             if value is not None:
                 data[mime] = _encode(mime, value)
+
+    if _is_from(obj, "pyarrow", "Table"):
+        data["text/html"] = _pyarrow_html(obj)
 
     data.setdefault("text/plain", _plain_repr(obj))
     return data, metadata
@@ -831,11 +838,18 @@ def _polars_part(obj, start):
         return part, shown.dtypes, shown._repr_html_()
 
 
-def _pyarrow_part(obj, start):
+def _pyarrow_html(obj):
+    """An Arrow table as pandas would show it: all of it, or the start of a long one and its size."""
+    if obj.num_rows <= 60 and obj.num_columns <= TABLE_COLUMNS:
+        return _pyarrow_part(obj, 0)[2]
+    return f"{_pyarrow_part(obj, 0, 10)[2]}<p>{obj.num_rows} rows × {obj.num_columns} columns</p>"
+
+
+def _pyarrow_part(obj, start, rows=TABLE_ROWS):
     # It has no HTML of its own, but always comes with pandas.
     import pandas
 
-    part = obj.slice(start, TABLE_ROWS)
+    part = obj.slice(start, rows)
     shown = part.select(range(min(part.num_columns, TABLE_COLUMNS)))
     # Not to_pandas(), which turns whole numbers next to a gap into decimals.
     values = {i: column.to_pylist() for i, column in enumerate(shown.columns)}

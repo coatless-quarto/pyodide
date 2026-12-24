@@ -927,6 +927,22 @@ del name, frame, bare, data
                     self.assertIn("&lt;b&gt;", cells[1])
 
     @unittest.skipUnless(HAS_OTHER_TABLES, "polars, narwhals and pyarrow are not installed")
+    def test_tables_without_html_of_their_own_show_as_tables(self):
+        import narwhals as nw, pandas as pd, polars as pl, pyarrow as pa
+
+        frame = pd.DataFrame({"n": [1, 2], "t": ["<b>", None]})
+        self.assertEqual(rt.mime_bundle(nw.from_native(frame))[0]["text/html"], frame._repr_html_())
+        self.assertIn("<td>i64</td>", rt.mime_bundle(nw.from_native(pl.DataFrame({"n": [1]})))[0]["text/html"])
+
+        table = pa.table({"n": [1, None], "t": ["<b>", "c"]})
+        data = rt.mime_bundle(table)[0]
+        self.assertEqual(re.findall(r"<td>(.*?)</td>", data["text/html"]), ["1", "&lt;b&gt;", "None", "c"])
+        self.assertEqual(data["text/plain"], repr(table))
+        long = rt.mime_bundle(pa.table({"n": range(61)}))[0]["text/html"]
+        self.assertEqual(len(re.findall("<td>", long)), 10)
+        self.assertTrue(long.endswith("<p>61 rows × 1 columns</p>"))
+
+    @unittest.skipUnless(HAS_OTHER_TABLES, "polars, narwhals and pyarrow are not installed")
     def test_arrow_tables_open_when_pandas_was_there_first(self):
         # pandas looks for pyarrow once, when it is imported.
         code = """
