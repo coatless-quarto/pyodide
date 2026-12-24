@@ -212,7 +212,7 @@ Back outside, `total` is what it was.
 total
 ```
 
-The name shows above the code. Click it to list the variables of that environment inside the cell, followed by the shared ones that its code can use as well. The list stays open while you run cells and marks what each run changed. "View variables" in the Python panel lists the variables of the whole page, each environment under its name.
+Such a cell has a table button above the code. Click it to list the variables of that environment inside the cell, followed by the shared ones that its code can use as well. The list stays open while you run cells and marks what each run changed. "View variables" in the Python panel lists the variables of the whole page, each environment under its name.
 
 ::: {.callout-note}
 An environment protects names, not the objects behind them. Code that changes a shared object in place, such as `prices.append(13)`, changes it for every cell. Make a copy first with `prices = prices.copy()`. [Exercises](qpyodide-exercises.qmd#variables) do that by themselves.

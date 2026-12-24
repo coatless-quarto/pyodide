@@ -225,25 +225,10 @@ body:is(.quarto-dark, .qpyodide-dark),
   color: var(--qpyodide-muted);
 }
 
-/* Authors choose the name, so it can be long. */
-.qpyodide-button-envir {
-  min-width: 0;
-}
-
 /* While its variables show right below it. */
 .qpyodide-button-envir[aria-expanded="true"] {
   color: var(--qpyodide-text);
   background-color: var(--qpyodide-button-hover);
-}
-
-.qpyodide-button-envir span {
-  max-width: 10rem;
-  /* Room for the letters that reach below the line. */
-  margin: -0.2em 0;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Above the line numbers, so that Run starts where the code does. */
@@ -1250,7 +1235,12 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-top: 1px solid var(--qpyodide-border);
 }
 
-.qpyodide-variables-shared :is(button, span) {
+.qpyodide-cell-variables .qpyodide-variables-envir {
+  padding-bottom: 0;
+  overflow-wrap: anywhere;
+}
+
+:is(.qpyodide-variables-envir, .qpyodide-variables-shared) :is(button, span) {
   font-family: var(--bs-font-monospace, var(--r-code-font, monospace));
 }
 

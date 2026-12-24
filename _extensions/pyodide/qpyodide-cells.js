@@ -420,12 +420,11 @@
       if (this.checkButton) this.checkButton.disabled = !runnable
     }
 
-    /** The name of the environment that keeps the cell's variables, if they aren't shared by all. */
+    /** A button for the variables of the cell, if they aren't shared by all. */
     environmentTag() {
       const { envir } = this.options
       if (!envir || envir === 'global') return []
       const tag = iconButton(`qpyodide-button-envir-${this.id}`, 'qpyodide-button-envir', 'fa-solid fa-table', `Environment ${envir}`)
-      tag.append(element('span', { text: envir }))
       tag.title = `This cell keeps its variables in the environment “${envir}”. Click to view them.`
       this.variables = new qpyodide.CellVariables(this.engine, { id: `qpyodide-variables-${this.id}`, envir, tag, prepared: Boolean(this.setup), inherit: this.options.inherit !== 'false' })
       return [tag]
