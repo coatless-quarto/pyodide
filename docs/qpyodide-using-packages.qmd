@@ -94,6 +94,33 @@ pyodide:
 
 The file can sit [next to your document](qpyodide-loading-data.qmd#files-next-to-your-document). On another site, that site has to [allow it](qpyodide-loading-data.qmd#loading-a-file-that-a-site-blocks).
 
+# Your own copy of Pyodide
+
+Keep Python and its packages on your own site if your readers' network blocks Pyodide's servers, or to stay on the versions you have tested. [pyodidarian](https://coatless-wasm.github.io/pyodidarian/) collects the files:
+
+```bash
+python -m pip install pyodidarian
+pyodidarian catalog library --template minimal
+cd library
+pyodidarian acquire-package pandas cowsay pyodide-http
+pyodidarian bind --offline
+```
+
+Copy the folder with the version number from `library/_site/pyodide/` next to your document and name it `pyodide/full`. Then point the [`base-url`](qpyodide-document-options.qmd#base-url) option at it, and have Quarto publish the folder with the page:
+
+```yaml
+format:
+  html:
+    resources:
+      - pyodide
+pyodide:
+  base-url: pyodide/
+```
+
+Cells import these packages like the ones that Pyodide ships, so leave them out of `packages`. With `pyodide-http` among them, `requests` can read files from the web. The code editor and its icons still come from jsDelivr and cdnjs.
+
+Start from the [example project](qpyodide-deployment-templates.qmd#your-own-copy-of-pyodide-template) to have a script do all of this when Quarto renders.
+
 # When a package doesn't work
 
 The Python panel names every package from the `packages` option that couldn't be installed. The others still are. In a cell, the error says why:
