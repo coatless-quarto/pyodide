@@ -406,7 +406,22 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
   }
 }
 
-self.qpyodideWorker = { StreamBuffer, interruptFlag, runKwargs, wantedPackages, createRescuer, noticeBrokenWasm, coreFiles, createRunner }
+/**
+ * Load what cells may need right away: `micropip` to install packages, and what lets
+ * `requests` and `urllib` read from the web. A copy of Pyodide that somebody hosts may
+ * lack the latter.
+ */
+async function loadHelpers(pyodide) {
+  const quiet = { messageCallback: () => {} }
+  try {
+    await pyodide.loadPackage(['micropip', 'pyodide-http'], quiet)
+  } catch (error) {
+    if (!String(error).includes("'pyodide-http'")) throw error
+    await pyodide.loadPackage(['micropip'], quiet)
+  }
+}
+
+self.qpyodideWorker = { StreamBuffer, interruptFlag, runKwargs, wantedPackages, createRescuer, noticeBrokenWasm, coreFiles, loadHelpers, createRunner }
 
 const post = (message) => postMessage(message)
 const buffer = new StreamBuffer(post)
@@ -493,7 +508,7 @@ async function init(message) {
     }
 
     post({ type: 'status', message: 'Loading Python…' })
-    await pyodide.loadPackage(['micropip', 'pyodide-http'], { messageCallback: () => {} })
+    await loadHelpers(pyodide)
 
     pyodide.FS.mkdirTree('/tmp/qpyodide')
     pyodide.FS.writeFile('/tmp/qpyodide/_qpyodide.py', runtimeSource)

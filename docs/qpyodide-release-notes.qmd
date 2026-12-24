@@ -66,7 +66,7 @@ format:
 - Printed output is escaped, so text that looks like HTML shows as text. Use `results: asis` to render it as HTML.
 - A `</script>` inside a cell no longer breaks the page.
 - Documents opened from disk run Python in every current browser, also those with `embed-resources: true`.
-- `build-variant` and `base-url` give a working URL with or without trailing slashes. Before, `build-variant: debug` produced a broken one.
+- `build-variant` and `base-url` give a working URL with or without trailing slashes. Before, `build-variant: debug` produced a broken one. A copy of Pyodide that you host yourself works without `pyodide-http`.
 
 ## Changes
 

@@ -93,6 +93,33 @@ describe('worker source', () => {
     expect(coreFiles('https://cdn.example/full/', '0.27.2')).toHaveLength(5)
   })
 
+  describe('helper packages', () => {
+    const offering = (...known) => {
+      const loaded = []
+      return { loaded, loadPackage: async (names) => {
+        const missing = [names].flat().find((name) => !known.includes(name))
+        if (missing) throw new Error(`No known package with name '${missing}'`)
+        loaded.push(...[names].flat())
+      } }
+    }
+
+    it('come with Pyodide', async () => {
+      const pyodide = offering('micropip', 'pyodide-http')
+      await ctx.qpyodideWorker.loadHelpers(pyodide)
+      expect(pyodide.loaded).toEqual(['micropip', 'pyodide-http'])
+    })
+
+    it('may lack the one for web requests in a copy that somebody hosts', async () => {
+      const pyodide = offering('micropip')
+      await ctx.qpyodideWorker.loadHelpers(pyodide)
+      expect(pyodide.loaded).toEqual(['micropip'])
+    })
+
+    it('have to include micropip', async () => {
+      await expect(ctx.qpyodideWorker.loadHelpers(offering('pyodide-http'))).rejects.toThrow("'micropip'")
+    })
+  })
+
   describe('slow downloads', () => {
     const BASE = 'https://cdn.example/full/'
     let requests
