@@ -11,6 +11,14 @@ format:
 
 Python in the browser has most of the packages people use for data work. Many come with [Pyodide](https://pyodide.org/en/stable/) and only need an `import`. Others have to be installed first, either when the page opens or from a cell.
 
+Choose by when a package should install and where to get it:
+
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/packages.svg >}}
+</div>
+```
+
 # Packages that come with Pyodide
 
 Pyodide ships close to 300 packages, among them NumPy, pandas, polars, SciPy, scikit-learn, statsmodels, matplotlib and altair. Its documentation has [the full list](https://pyodide.org/en/stable/usage/packages-in-pyodide.html).
