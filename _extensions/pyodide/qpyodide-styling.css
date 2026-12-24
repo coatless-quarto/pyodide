@@ -1321,6 +1321,12 @@ body:is(.quarto-dark, .qpyodide-dark),
   height: 9px;
 }
 
+.slide-tool-item a[aria-disabled="true"],
+.qpyodide-panel a[aria-disabled="true"] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
 .qpyodide-panel a[role="button"]:focus-visible,
 .qpyodide-page-status a:focus-visible {
   outline: 2px solid var(--qpyodide-focus);

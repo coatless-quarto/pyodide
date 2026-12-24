@@ -13,6 +13,19 @@
     },
   }
 
+  /**
+   * Whether Python can wait until a reader uses it. It can't if a cell runs by itself
+   * and shows what comes out. By default it waits if every cell is hidden at first, as
+   * those are that panelize puts behind a "Try it" button. Slides that aren't showing
+   * are hidden as well, which doesn't count.
+   */
+  function canWait(choice, allCells) {
+    const cells = allCells.filter(({ options }) => options.context !== 'setup')
+    const runsByItself = ({ options }) => options.context === 'output' || options.autorun === 'true'
+    if (choice === 'false' || !cells.length || cells.some(runsByItself)) return false
+    return choice === 'true' || cells.every(({ element }) => element.closest('[hidden]:not(section)'))
+  }
+
   qpyodide.startup = function startup(config, { doc = document, createEngine = (opts) => new qpyodide.PyodideEngine(opts) } = {}) {
     const status = qpyodide.status
     // The filter stores each source as a JSON string.
@@ -130,9 +143,24 @@
         })
     })
 
-    progress('Loading Python…')
-    engine.start()
-    initialHandles = queueStartup(startupCells, false)
+    const onFocus = ({ target }) => {
+      if (target.closest('.qpyodide-editor')) engine.use()
+    }
+    const start = () => {
+      doc.removeEventListener('focusin', onFocus)
+      progress('Loading Python…')
+      engine.start()
+      initialHandles = queueStartup(startupCells, false)
+    }
+    if (canWait(config.loadOnDemand, cells)) {
+      status.waiting()
+      panel.waitForUse()
+      tellCells('')
+      doc.addEventListener('focusin', onFocus)
+      engine.startOnUse(start)
+    } else {
+      start()
+    }
 
     qpyodide.page = { engine, cells }
     return qpyodide.page

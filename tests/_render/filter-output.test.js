@@ -45,6 +45,7 @@ describe('basic cell', () => {
       packages: [],
       showHeaderMessage: false,
       showLanguageLogo: 'auto',
+      loadOnDemand: 'auto',
       panel: 'margin',
     })
     // Left to the page, which knows whether it shows the panel.
@@ -251,6 +252,7 @@ describe('document options', () => {
       showStartupMessage: true,
       showHeaderMessage: true,
       showLanguageLogo: 'true',
+      loadOnDemand: 'false',
       panel: 'corner',
     })
     // The corner needs no room in the margin.

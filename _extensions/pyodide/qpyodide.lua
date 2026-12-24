@@ -54,6 +54,11 @@ local crossOriginIsolation = "auto"
 ---@type string
 local showLanguageLogo = "auto"
 
+--- When the page loads Python: `auto` waits for the reader as long as every cell
+--- is hidden, `true` waits on any page, and `false` loads Python along with the page.
+---@type string
+local loadOnDemand = "auto"
+
 --- Packages to install with micropip once Python starts.
 ---@type string[]
 local packages = {}
@@ -189,6 +194,11 @@ local pyodideOptions = {
     showLanguageLogo = autoOrSwitch("show-language-logo", value)
   end },
 
+  -- Load Python once a reader uses it.
+  { key = "load-on-demand", apply = function(value)
+    loadOnDemand = autoOrSwitch("load-on-demand", value)
+  end },
+
   -- Install these packages with micropip at startup.
   { key = "packages",
     ---@param value table
@@ -272,6 +282,7 @@ local function documentSettings()
     panel = panel,
     showHeaderMessage = showHeaderMessage == "true",
     showLanguageLogo = showLanguageLogo,
+    loadOnDemand = loadOnDemand,
     isolationWorker = usesIsolationWorker() and ((quarto.project.offset or ".") .. "/" .. ISOLATION_WORKER) or nil,
     cells = qpyodideCapturedCodeBlocks,
   }))

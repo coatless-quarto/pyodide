@@ -1,0 +1,14 @@
+---
+title: E2E a cell that runs by itself
+format: html
+engine: markdown
+pyodide:
+  load-on-demand: true
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+#| autorun: true
+1 + 1
+```

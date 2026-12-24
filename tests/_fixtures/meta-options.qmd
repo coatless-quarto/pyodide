@@ -12,6 +12,7 @@ pyodide:
   show-header-message: true
   panel: corner
   show-language-logo: true
+  load-on-demand: false
 ---
 
 ```{pyodide-python}

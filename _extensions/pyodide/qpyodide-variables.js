@@ -11,6 +11,7 @@
   const EMPTY_CELL = 'No variables yet. Run code that creates some.'
   const EMPTY_PREPARED = 'No variables yet. Some are ready for you once you run the code.'
   const STARTING = 'Python is starting.'
+  const UNUSED = 'Python loads when you run code.'
   const FAILED = "Python couldn't start."
   const WAITING = 'Waiting for the running cell.'
   const TITLE = 'Python variables'
@@ -140,7 +141,7 @@
     refresh() {
       // Once Python is ready, the list takes the place of this at once.
       if (this.shown === null && !this.table) {
-        this.explain({ ready: this.engine.active ? WAITING : '', failed: FAILED }[this.engine.state] ?? STARTING)
+        this.explain({ ready: this.engine.active ? WAITING : '', failed: FAILED, idle: UNUSED }[this.engine.state] ?? STARTING)
       }
       this.engine.requestVariables()
       if (this.table) this.requestTable(this.table.start)
