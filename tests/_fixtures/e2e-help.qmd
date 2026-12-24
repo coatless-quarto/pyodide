@@ -1,0 +1,29 @@
+---
+title: E2E help on a page
+format: html
+engine: markdown
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+import numpy as np
+help(np.mean)
+```
+
+```{pyodide-python}
+help(len)
+len([1, 2])
+```
+
+```{pyodide-python}
+def double(x: int) -> int:
+    """Multiply by two.
+
+    Args:
+        x: What to multiply.
+    """
+    return 2 * x
+
+help(double)
+```

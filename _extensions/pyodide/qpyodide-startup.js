@@ -40,6 +40,7 @@
       packages: Array.isArray(config.packages) ? config.packages : [],
       workerSource: source('qpyodide-worker-source'),
       runtimeSource: source('qpyodide-python-runtime'),
+      helpSource: source('qpyodide-python-help'),
       // Only pages with exercises have it.
       exercisesSource: source('qpyodide-python-exercises'),
     })

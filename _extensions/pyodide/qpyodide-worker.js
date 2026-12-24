@@ -4,7 +4,7 @@
 // URL, so Python loads and runs off the main thread and the page stays
 // responsive. It speaks a small message protocol with qpyodide-engine.js:
 //
-//   page -> worker  {type: "init", indexURL, homeDir, packages, runtimeSource, exercisesSource, interruptBuffer, mayStartAgain}
+//   page -> worker  {type: "init", indexURL, homeDir, packages, runtimeSource, helpSource, exercisesSource, interruptBuffer, mayStartAgain}
 //                   {type: "run", runId, code, label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir, exercise, solution, checks, mistakes}
 //                   {type: "cancel", runId}
 //                   {type: "input", runId, text}
@@ -535,7 +535,7 @@ async function loadCore({ indexURL, homeDir, mayStartAgain }) {
 }
 
 async function init(message) {
-  const { indexURL, homeDir, packages = [], runtimeSource, exercisesSource, interruptBuffer } = message
+  const { indexURL, homeDir, packages = [], runtimeSource, helpSource, exercisesSource, interruptBuffer } = message
   try {
     pyodide = await loadCore(message)
     if (!pyodide) return
@@ -552,6 +552,7 @@ async function init(message) {
 
     pyodide.FS.mkdirTree('/tmp/qpyodide')
     pyodide.FS.writeFile('/tmp/qpyodide/_qpyodide.py', runtimeSource)
+    if (helpSource) pyodide.FS.writeFile('/tmp/qpyodide/_qpyodide_help.py', helpSource)
     if (exercisesSource) pyodide.FS.writeFile('/tmp/qpyodide/_qpyodide_exercises.py', exercisesSource)
     pyodide.runPython("import sys\nif '/tmp/qpyodide' not in sys.path: sys.path.insert(0, '/tmp/qpyodide')")
     runtime = pyodide.pyimport('_qpyodide')

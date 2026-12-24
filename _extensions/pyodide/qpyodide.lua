@@ -324,6 +324,7 @@ local PAGE_SCRIPTS = {
   "qpyodide-theme.js",
   "qpyodide-status.js",
   "qpyodide-dialog.js",
+  "qpyodide-help-pages.js",
   "qpyodide-history.js",
   "qpyodide-variables.js",
   "qpyodide-panel.js",
@@ -357,12 +358,14 @@ local function ensurePyodideSetup()
   -- Nothing here loads from another server: that would leave the page blank
   -- until it answers. Page scripts fetch Monaco and Font Awesome later.
   quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-styling.css"), "css", "qpyodide-styles"))
+  quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-help-pages.css"), "css"))
   quarto.doc.include_text("in-header", wrap(documentSettings(), "module"))
 
   -- The worker and the Python runtime travel as data; the page starts the
   -- worker from a blob URL and hands it the runtime.
   quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-worker.js"), "json", "qpyodide-worker-source"))
   quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide_runtime.py"), "json", "qpyodide-python-runtime"))
+  quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide_help.py"), "json", "qpyodide-python-help"))
 
   for _, file in ipairs(PAGE_SCRIPTS) do
     quarto.doc.include_text("in-header", wrap(readTemplateFile(file), "module"))

@@ -8,7 +8,14 @@
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
+  // What `help()` found out, for qpyodide-help-pages.js to lay out.
+  const HELP_MIME = 'application/vnd.qpyodide.help+json'
+
+  // How long help waits for other results of its cell, which decide how it shows.
+  const HELP_MS = 400
+
   const MIME_ORDER = [
+    HELP_MIME,
     'text/html',
     'text/markdown',
     'text/latex',
@@ -290,6 +297,8 @@
       this.hideStderr = isFalse(options.message)
       this.asis = options.results === 'asis' || options.output === 'asis'
       this.comment = options.comment || ''
+      // Called when something shows up between two events of a run, and for changes later on.
+      this.onLate = null
       this.reset()
     }
 
@@ -309,6 +318,8 @@
       this.droppedDisplays = 0
       this.displayNote = null
       this.inputLine = null
+      clearTimeout(this.help?.timer)
+      this.help = null
       // Scripts still running from the previous output stop with it.
       this.scriptsAbort?.abort()
       this.scriptsAbort = new AbortController()
@@ -355,6 +366,18 @@
       const value = data[mime]
 
       switch (mime) {
+        case HELP_MIME: {
+          this.drawHelp()
+          this.help = {
+            content: JSON.parse(value),
+            node: null,
+            timer: setTimeout(() => {
+              this.drawHelp()
+              this.onLate?.()
+            }, HELP_MS),
+          }
+          return Promise.resolve()
+        }
         case 'text/html': {
           const element = this.append('div', 'qpyodide-output-html')
           element.innerHTML = value
@@ -402,7 +425,7 @@
             this.options.label || 'figure',
             this.imageCount,
           )
-          this.container.appendChild(figure)
+          this.add(figure)
           return Promise.resolve()
         }
         default: {
@@ -526,8 +549,34 @@
     append(tag, className) {
       const element = document.createElement(tag)
       element.className = className
-      this.container.appendChild(element)
+      this.add(element)
       return element
+    }
+
+    add(node) {
+      this.drawHelp()
+      this.container.appendChild(node)
+    }
+
+    /** Show help that waits as one line, or open it if the run is over and there is nothing else. */
+    drawHelp({ open = false } = {}) {
+      const { help } = this
+      if (!help || (help.node && !open)) return
+      clearTimeout(help.timer)
+      const slide = Boolean(this.container.closest('.reveal .slides'))
+      // Phones show a deck as one long page, where help would take too much of it.
+      const window = slide && (!open || Boolean(document.querySelector('.reveal-scroll')))
+      const node = qpyodide.helpPage(help.content, { open, slide, window, onToggle: () => this.onLate?.() })
+      if (help.node) help.node.replaceWith(node)
+      else this.container.appendChild(node)
+      help.node = node
+    }
+
+    /** The run is over. */
+    finish() {
+      const [only, more] = this.container.children
+      this.drawHelp({ open: !more && (!only || only === this.help?.node) })
+      this.help = null
     }
 
     addComment(text) {
