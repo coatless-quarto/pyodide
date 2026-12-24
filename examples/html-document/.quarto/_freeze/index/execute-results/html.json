@@ -1,0 +1,12 @@
+{
+  "hash": "8da71b0c024b386f7e8b413638da143b",
+  "result": {
+    "engine": "jupyter",
+    "markdown": "---\ntitle: \"quarto-pyodide Demo HTML Document\"\nformat: html\nfilters:\n- pyodide\n---\n\n# Welcome\n\nWelcome to a demo HTML Document that uses the [`quarto-pyodide`](https://github.com/coatless-quarto/pyodide) extension to generate interactive code cells with [Quarto](https://quarto.org) and [Pyodide](https://pyodide.org/en/stable/).\n\n```{pyodide-python}\nprint(\"Hello there! Welcome to a quarto-pyodide powered HTML Document!\")\n```\n\nLet's go back to the [documentation portal](../../)\n\n",
+    "supporting": [
+      "index_files"
+    ],
+    "filters": [],
+    "includes": {}
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "hash": "d56973e24a19c14c3b4310215e417d07",
+  "result": {
+    "engine": "jupyter",
+    "markdown": "---\ntitle: Pyodide in Quarto HTML Documents\nformat: html\nfilters:\n  - pyodide\n---\n\nThis is a pyodide-enabled code cell in a Quarto HTML document.\n\n```{pyodide-python}\nn = 5\nwhile n > 0:\n  print(n)\n  n = n - 1\n\nprint('Blastoff!')\n```\n\nReturn to the [documentation website](https://quarto.thecoatlessprofessor.com/pyodide) or [GitHub Repository](https://github.com/coatless-quarto/pyodide).\n\n",
+    "supporting": [
+      "index_files"
+    ],
+    "filters": [],
+    "includes": {}
+  }
+}

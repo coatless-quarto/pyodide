@@ -1,0 +1,12 @@
+{
+  "hash": "2e099f608f59edc9aa1902066c656e4b",
+  "result": {
+    "engine": "jupyter",
+    "markdown": "---\ntitle: \"{quarto-pyodide} Demo RevealJS Document\"\nformat: revealjs\nfilters:\n  - pyodide\n---\n\n## Welcome\n\nWelcome to a demo RevealJS presentation that uses the [`quarto-pyodide`](https://github.com/coatless-quarto/pyodide) extension to generate interactive code cells with [Quarto](https://quarto.org) and [Pyodide](https://pyodide.org/en/stable/).\n\nNot the right template? Let's go back to the [documentation portal](../../)\n\n## Pyodide in RevealJS \n\nThis is a Pyodide-enabled code cell in a Quarto HTML document.\n\n```{pyodide-python}\nn = 5\nwhile n > 0:\n  print(n)\n  n = n - 1\n\nprint('Blastoff!')\n```\n\n## matplotlib Graphing with Pyodide\n\n```{pyodide-python}\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nx = np.linspace(0, 2*np.pi, 100)\ny = np.sin(x)\nplt.plot(x, y)\nplt.title('Sine wave')\nplt.show()\n```\n\n## quarto-{pyodide + countdown} \n\nPair code cells with a [countdown timer](https://github.com/gadenbuie/countdown/tree/main/quarto) to allow for practice\n\n{{< countdown 00:05 top = 0 >}}\n\nFill in the following function to say hi!\n\n```{pyodide-python}\ndef say_hello(name):\n  _________(f\"Hello there {name}!\")\n\nsay_hello(\"quarto-pyodide\")\n```\n\n\n## Keyboard Shortcuts\n\n- Run selected code using either:\n  - macOS: <kbd>⌘</kbd> + <kbd>↩/Return</kbd>\n  - Windows/Linux: <kbd>Ctrl</kbd> + <kbd>↩/Enter</kbd>\n- Run the entire code by clicking the \"Run code\" button or pressing <kbd>Shift</kbd>+<kbd>↩</kbd>. \n\n```{pyodide-python}\nprint(\"Hello quarto-pyodide RevealJS world!\")\n\n[x**2 for x in range(0, 5)]\n\n3 + 5\n```\n\n## Fin\n\nThanks for checking out the demo! Let's head back to\nthe [documentation portal](../../).\n\n",
+    "supporting": [
+      "index_files"
+    ],
+    "filters": [],
+    "includes": {}
+  }
+}
