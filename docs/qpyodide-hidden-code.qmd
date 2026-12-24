@@ -23,6 +23,12 @@ Quarto's own `echo` and `include` options have no effect on `{pyodide-python}` c
 Hidden code is still part of the page. Anyone who looks at the page's source can read it, so don't put passwords or exam answers in it.
 :::
 
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/source.svg >}}
+</div>
+```
+
 # Preparing in the background
 
 A setup cell runs on its own when the page opens and leaves its variables to the other cells. This page loads a table that way:
