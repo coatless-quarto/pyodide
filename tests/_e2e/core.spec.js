@@ -217,6 +217,23 @@ test.describe('revealjs', () => {
   })
 })
 
+test.describe('typing on slides', () => {
+  const fixture = useFixture('e2e-revealjs')
+
+  test('letters go into the code, not to the shortcuts of the slides', async ({ page }) => {
+    await page.goto(fixture.url)
+    await page.waitForFunction(() => globalThis.Reveal?.isReady?.())
+    await page.evaluate(() => globalThis.Reveal.slide(2))
+    const lines = page.locator('#qpyodide-editor-1 .view-lines')
+    await lines.click({ timeout: 20_000 })
+    await page.keyboard.press('ControlOrMeta+A')
+    // N is for the next slide and M opens the menu.
+    await page.keyboard.type('nm')
+    await expect(lines).toHaveText('nm', { timeout: 5000 })
+    expect(await page.evaluate(() => [globalThis.Reveal.getIndices().h, globalThis.Reveal.getPlugin('menu').isOpen()])).toEqual([2, false])
+  })
+})
+
 test.describe('startup on slides', () => {
   const fixture = useFixture('e2e-revealjs')
 
