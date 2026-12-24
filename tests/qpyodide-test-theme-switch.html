@@ -2471,6 +2471,16 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Standard output\")\nimpor
     }
   }
 
+  /**
+   * Browsers ignore `<style scoped>`, which pandas writes, and would apply the
+   * style to every table on the page.
+   */
+  function scopeStyles(root) {
+    for (const style of root.querySelectorAll('style[scoped]')) {
+      style.textContent = `@scope { ${style.textContent} }`
+    }
+  }
+
   // Long column names such as flipper_length_mm set a column's width, so let
   // them break. Copied text stays as it was.
   function breakColumnNames(root) {
@@ -2701,6 +2711,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Standard output\")\nimpor
         case 'text/html': {
           const element = this.append('div', 'qpyodide-output-html')
           element.innerHTML = value
+          scopeStyles(element)
           applyTableOptions(element, this.options, metadata['text/html']?.types)
           breakColumnNames(element)
           // Scripts from successive outputs run in the order they arrived.
