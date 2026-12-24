@@ -103,7 +103,13 @@ pyodide:
     autorun: true
 ```
 
-# What runs when
+# Choosing when code runs
+
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/order.svg >}}
+</div>
+```
 
 Python first installs what the [`packages`](qpyodide-document-options.qmd#packages) option lists. Then it runs the setup cells, the output cells and the ones with `autorun: true`, from the top of the page to the bottom. A cell can use what an earlier one made, so put a setup cell above the cells that need it.
 
