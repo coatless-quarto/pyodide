@@ -369,25 +369,10 @@ body:is(.quarto-dark, .qpyodide-dark),
   color: var(--qpyodide-muted);
 }
 
-/* Authors choose the name, so it can be long. */
-.qpyodide-button-envir {
-  min-width: 0;
-}
-
 /* While its variables show right below it. */
 .qpyodide-button-envir[aria-expanded="true"] {
   color: var(--qpyodide-text);
   background-color: var(--qpyodide-button-hover);
-}
-
-.qpyodide-button-envir span {
-  max-width: 10rem;
-  /* Room for the letters that reach below the line. */
-  margin: -0.2em 0;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Above the line numbers, so that Run starts where the code does. */
@@ -439,6 +424,15 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 .qpyodide-editor {
   overflow: hidden;
+}
+
+/* Suggestions hang above or below the line they are for, over the buttons, the
+   output and what comes after the cell. */
+.qpyodide-interactive-area:has(.suggest-widget.visible),
+.qpyodide-editor:has(.suggest-widget.visible) {
+  position: relative;
+  z-index: 3;
+  overflow: visible;
 }
 
 .qpyodide-editor .monaco-editor {
@@ -1394,7 +1388,12 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-top: 1px solid var(--qpyodide-border);
 }
 
-.qpyodide-variables-shared :is(button, span) {
+.qpyodide-cell-variables .qpyodide-variables-envir {
+  padding-bottom: 0;
+  overflow-wrap: anywhere;
+}
+
+:is(.qpyodide-variables-envir, .qpyodide-variables-shared) :is(button, span) {
   font-family: var(--bs-font-monospace, var(--r-code-font, monospace));
 }
 
@@ -4117,7 +4116,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"name = input(\"What's your name? 
     }
   }
 
-  /** The variables of one environment, inside a cell that uses it. The `tag` with its name opens and closes them. */
+  /** The variables of one environment, inside a cell that uses it. The button `tag` opens and closes them. */
   class CellVariables extends VariablesView {
     constructor(engine, { id, envir, tag, prepared = false, inherit = true }) {
       super(engine, 'Back to the variables')
@@ -4161,7 +4160,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"name = input(\"What's your name? 
       if (hadFocus) this.home.focus({ preventScroll: true })
     }
 
-    /** The list needs no title: it opens below the name of the environment. */
+    /** Only an open table has a title. The list names its environment itself. */
     title(table, nodes) {
       this.header?.remove()
       if (!table) return
@@ -4178,8 +4177,13 @@ globalThis.qpyodideConfig = {"cells":[{"code":"name = input(\"What's your name? 
       const names = new Set(own.map(({ name }) => name))
       const shared = this.inherit ? variables.filter(({ envir, name }) => !envir && !names.has(name)) : []
       const nodes = [own.length ? this.tableOf(own.map((variable) => this.row(variable, changed))) : element('p', '', this.prepared ? EMPTY_PREPARED : EMPTY_CELL)]
-      // What the columns are goes without saying next to so few.
-      if (own.length) nodes[0].tHead.className = 'qpyodide-visually-hidden'
+      if (own.length) {
+        // What the columns are goes without saying next to so few.
+        nodes[0].tHead.className = 'qpyodide-visually-hidden'
+        const line = element('p', 'qpyodide-variables-envir', 'In ')
+        line.append(element('span', '', this.envir))
+        nodes.unshift(line)
+      }
       if (shared.length) {
         const line = element('p', 'qpyodide-variables-shared', 'Also available: ')
         shared.forEach((variable, index) => {
@@ -5124,12 +5128,11 @@ globalThis.qpyodideConfig = {"cells":[{"code":"name = input(\"What's your name? 
       if (this.checkButton) this.checkButton.disabled = !runnable
     }
 
-    /** The name of the environment that keeps the cell's variables, if they aren't shared by all. */
+    /** A button for the variables of the cell, if they aren't shared by all. */
     environmentTag() {
       const { envir } = this.options
       if (!envir || envir === 'global') return []
       const tag = iconButton(`qpyodide-button-envir-${this.id}`, 'qpyodide-button-envir', 'fa-solid fa-table', `Environment ${envir}`)
-      tag.append(element('span', { text: envir }))
       tag.title = `This cell keeps its variables in the environment “${envir}”. Click to view them.`
       this.variables = new qpyodide.CellVariables(this.engine, { id: `qpyodide-variables-${this.id}`, envir, tag, prepared: Boolean(this.setup), inherit: this.options.inherit !== 'false' })
       return [tag]
@@ -5827,10 +5830,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"name = input(\"What's your name? 
 <h3 class="anchored" data-anchor-id="what-does-the-stop-button-do">What does the Stop button do?</h3>
 <p>It interrupts Python as if you pressed Ctrl+C. The cell ends with “Execution interrupted.” and your variables are kept. That also ends a <code>time.sleep()</code>, an <code>await</code> and a wait for <code>input()</code>. An <code>import</code> finishes first, because some packages can’t be imported again after half an import. If Python doesn’t respond, for example during one long calculation in NumPy, pressing Stop a second time restarts it.</p>
 <p>Browsers only allow this on <em>cross-origin isolated</em> pages. Quarto-pyodide isolates pages by itself where it can, on GitHub Pages too, which is why a page may reload once on your first visit. On any other page Stop restarts Python instead. Your variables are cleared, the setup cells run again and the cell says so. That is the case in Safari, on pages with embedded videos or comments, and on pages opened from disk. <a href="./qpyodide-document-options.html#cross-origin-isolation"><code>cross-origin-isolation</code></a> has the details and turns it off, and <a href="./qpyodide-document-options.html#show-header-message"><code>show-header-message</code></a> shows which case applies to a page.</p>
-<p>If you can set response headers on your host, these two do the same without the reload, and in Safari as well:</p>
-<pre><code>Cross-Origin-Opener-Policy: same-origin
-Cross-Origin-Embedder-Policy: require-corp</code></pre>
-<p><code>require-corp</code> blocks content from other sites that doesn’t opt in to being embedded, so check that the rest of your site still loads.</p>
+<p>Hosts such as Netlify let you set two response headers that do the same without the reload, and in Safari as well. GitHub Pages doesn’t. <a href="./qpyodide-deployment-templates.html#keep-variables-when-readers-press-stop">Deployment</a> shows what to do on each.</p>
 <p>Pressing Stop on a cell that is only queued removes it from the queue.</p>
 </section>
 <section id="can-my-code-ask-for-input" class="level3">
@@ -5855,9 +5855,9 @@ print(f"Hello there {name}")</code></pre></div>
 <section id="can-i-use-r-on-the-same-page" class="level3">
 <h3 class="anchored" data-anchor-id="can-i-use-r-on-the-same-page">Can I use R on the same page?</h3>
 <p>Yes, with the <a href="https://github.com/coatless/quarto-webr">quarto-webr</a> extension. Install both and list both filters, in either order:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">filters</span><span class="kw">:</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">webr</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">pyodide</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">filters</span><span class="kw">:</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">webr</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="at">pyodide</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>R and Python each run on their own. They don’t share variables or files.</p>
 </section>
 <section id="can-i-share-my-quarto-document-with-others-who-may-not-have-python-installed" class="level3">

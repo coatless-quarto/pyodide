@@ -328,25 +328,10 @@ body:is(.quarto-dark, .qpyodide-dark),
   color: var(--qpyodide-muted);
 }
 
-/* Authors choose the name, so it can be long. */
-.qpyodide-button-envir {
-  min-width: 0;
-}
-
 /* While its variables show right below it. */
 .qpyodide-button-envir[aria-expanded="true"] {
   color: var(--qpyodide-text);
   background-color: var(--qpyodide-button-hover);
-}
-
-.qpyodide-button-envir span {
-  max-width: 10rem;
-  /* Room for the letters that reach below the line. */
-  margin: -0.2em 0;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Above the line numbers, so that Run starts where the code does. */
@@ -398,6 +383,15 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 .qpyodide-editor {
   overflow: hidden;
+}
+
+/* Suggestions hang above or below the line they are for, over the buttons, the
+   output and what comes after the cell. */
+.qpyodide-interactive-area:has(.suggest-widget.visible),
+.qpyodide-editor:has(.suggest-widget.visible) {
+  position: relative;
+  z-index: 3;
+  overflow: visible;
 }
 
 .qpyodide-editor .monaco-editor {
@@ -1353,7 +1347,12 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-top: 1px solid var(--qpyodide-border);
 }
 
-.qpyodide-variables-shared :is(button, span) {
+.qpyodide-cell-variables .qpyodide-variables-envir {
+  padding-bottom: 0;
+  overflow-wrap: anywhere;
+}
+
+:is(.qpyodide-variables-envir, .qpyodide-variables-shared) :is(button, span) {
   font-family: var(--bs-font-monospace, var(--r-code-font, monospace));
 }
 
@@ -4076,7 +4075,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Standard output\")\nimpor
     }
   }
 
-  /** The variables of one environment, inside a cell that uses it. The `tag` with its name opens and closes them. */
+  /** The variables of one environment, inside a cell that uses it. The button `tag` opens and closes them. */
   class CellVariables extends VariablesView {
     constructor(engine, { id, envir, tag, prepared = false, inherit = true }) {
       super(engine, 'Back to the variables')
@@ -4120,7 +4119,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Standard output\")\nimpor
       if (hadFocus) this.home.focus({ preventScroll: true })
     }
 
-    /** The list needs no title: it opens below the name of the environment. */
+    /** Only an open table has a title. The list names its environment itself. */
     title(table, nodes) {
       this.header?.remove()
       if (!table) return
@@ -4137,8 +4136,13 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Standard output\")\nimpor
       const names = new Set(own.map(({ name }) => name))
       const shared = this.inherit ? variables.filter(({ envir, name }) => !envir && !names.has(name)) : []
       const nodes = [own.length ? this.tableOf(own.map((variable) => this.row(variable, changed))) : element('p', '', this.prepared ? EMPTY_PREPARED : EMPTY_CELL)]
-      // What the columns are goes without saying next to so few.
-      if (own.length) nodes[0].tHead.className = 'qpyodide-visually-hidden'
+      if (own.length) {
+        // What the columns are goes without saying next to so few.
+        nodes[0].tHead.className = 'qpyodide-visually-hidden'
+        const line = element('p', 'qpyodide-variables-envir', 'In ')
+        line.append(element('span', '', this.envir))
+        nodes.unshift(line)
+      }
       if (shared.length) {
         const line = element('p', 'qpyodide-variables-shared', 'Also available: ')
         shared.forEach((variable, index) => {
@@ -5083,12 +5087,11 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Standard output\")\nimpor
       if (this.checkButton) this.checkButton.disabled = !runnable
     }
 
-    /** The name of the environment that keeps the cell's variables, if they aren't shared by all. */
+    /** A button for the variables of the cell, if they aren't shared by all. */
     environmentTag() {
       const { envir } = this.options
       if (!envir || envir === 'global') return []
       const tag = iconButton(`qpyodide-button-envir-${this.id}`, 'qpyodide-button-envir', 'fa-solid fa-table', `Environment ${envir}`)
-      tag.append(element('span', { text: envir }))
       tag.title = `This cell keeps its variables in the environment “${envir}”. Click to view them.`
       this.variables = new qpyodide.CellVariables(this.engine, { id: `qpyodide-variables-${this.id}`, envir, tag, prepared: Boolean(this.setup), inherit: this.options.inherit !== 'false' })
       return [tag]
