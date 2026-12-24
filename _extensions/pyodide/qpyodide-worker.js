@@ -152,29 +152,35 @@ function createRescuer({ fetch, onSlow = () => {} }) {
    * the answer to this one, but Chrome and Edge keep it in the cache for the
    * next request. In others it doesn't help, and the first download goes on.
    */
-  async function freshCopy(url, options, ms) {
+  const freshCopy = (url, options, ms) => copy(url, options, ms, async (signal) => {
+    await fetch(url, { mode: 'no-cors', credentials: 'include', cache: 'reload', signal })
+  })
+
+  /** The file if all of it arrives in time, or null. `prepare` comes first. */
+  async function copy(url, options, ms, prepare = () => {}) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), ms)
     try {
       const { signal } = controller
-      await fetch(url, { mode: 'no-cors', credentials: 'include', cache: 'reload', signal })
+      await prepare(signal)
       const response = await fetch(url, { ...options, signal })
       return response.ok ? await complete(response) : null
     } catch {
       return null
     } finally {
       clearTimeout(timer)
-      // Nobody reads the first answer. If it is still open when the worker ends,
-      // the browser drops the file from the cache.
+      // Nobody reads the answer to `prepare`. If it is still open when the worker
+      // ends, the browser drops the file from the cache.
       controller.abort()
     }
   }
 
   /**
    * What `download` gives, or what `rescue` gives if that is sooner. `rescue`
-   * gets the time it may take, and gives undefined if that was not enough.
+   * gets the time it may take, and gives undefined if that was not enough. After
+   * an error, `recover` does the same.
    */
-  function either(download, rescue, stuck = () => true) {
+  function either(download, rescue, stuck = () => true, recover = rescue) {
     return new Promise((resolve, reject) => {
       let round = 1
       let timer = null
@@ -202,9 +208,13 @@ function createRescuer({ fetch, onSlow = () => {} }) {
         (value) => finish(resolve, value),
         async (error) => {
           clearTimeout(timer)
-          const rescued = stuck() ? await rescue(LAST_CHANCE_MS) : undefined
-          if (rescued === undefined) finish(reject, error)
-          else finish(resolve, rescued)
+          try {
+            const rescued = await recover(LAST_CHANCE_MS, error)
+            if (rescued === undefined) finish(reject, error)
+            else finish(resolve, rescued)
+          } catch (reason) {
+            finish(reject, reason)
+          }
         },
       )
     })
@@ -226,11 +236,43 @@ function createRescuer({ fetch, onSlow = () => {} }) {
       // The browser lists these as arrived, whether or not they did.
       const copied = new Map()
       const missing = () => files().filter((url) => !(copied.get(url) ?? arrived(url)))
-      return either(download, async (ms) => {
+      const replace = async (ms) => {
         await Promise.all(missing().map(async (url) => copied.set(url, (await freshCopy(url, {}, ms)) !== null)))
         return missing().length === 0 ? null : undefined
-      }, () => missing().length > 0)
+      }
+      return either(download, replace, () => missing().length > 0, async (ms, cause) => {
+        // The browser also lists a file that broke off, or an error page in its
+        // place. Whole files come from the cache now, and the others again.
+        const listed = files().filter((url) => !missing().includes(url))
+        await Promise.all(listed.map(async (url) => copied.set(url, (await copy(url, {}, ms)) !== null)))
+        if ((await replace(ms)) === null) return null
+        const lost = new URL(missing()[0])
+        throw new Error(`Couldn't download ${lost.pathname.split('/').pop()} from ${lost.host}.`, { cause })
+      })
     },
+  }
+}
+
+/**
+ * What `start` gives. If Pyodide can't read its WebAssembly file, it only logs
+ * that and never finishes. Here, that is an error like any other.
+ */
+async function noticeBrokenWasm(start, wasm = WebAssembly) {
+  const { instantiateStreaming } = wasm
+  try {
+    return await new Promise((resolve, reject) => {
+      wasm.instantiateStreaming = async (...given) => {
+        try {
+          return await instantiateStreaming(...given)
+        } catch (error) {
+          reject(error)
+          throw error
+        }
+      }
+      start().then(resolve, reject)
+    })
+  } finally {
+    wasm.instantiateStreaming = instantiateStreaming
   }
 }
 
@@ -364,7 +406,7 @@ function createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {
   }
 }
 
-self.qpyodideWorker = { StreamBuffer, interruptFlag, runKwargs, wantedPackages, createRescuer, coreFiles, createRunner }
+self.qpyodideWorker = { StreamBuffer, interruptFlag, runKwargs, wantedPackages, createRescuer, noticeBrokenWasm, coreFiles, createRunner }
 
 const post = (message) => postMessage(message)
 const buffer = new StreamBuffer(post)
@@ -423,7 +465,7 @@ async function loadCore({ indexURL, homeDir, mayStartAgain }) {
   const start = async () => {
     const { loadPyodide, version } = await import(indexURL + 'pyodide.mjs')
     release = version
-    return loadPyodide({ indexURL, env: { HOME: homeDir } })
+    return noticeBrokenWasm(() => loadPyodide({ indexURL, env: { HOME: homeDir } }))
   }
   const files = () => coreFiles(indexURL, release)
   const arrived = (url) => performance.getEntriesByName(url).length > 0

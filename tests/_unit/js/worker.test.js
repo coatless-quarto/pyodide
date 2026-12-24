@@ -235,11 +235,62 @@ describe('worker source', () => {
       const seen = outcome(rescuer.load(new Promise((resolve) => setTimeout(resolve, 50000, 'pyodide')), () => ['a.mjs'], () => true))
       await later(50000)
       expect([seen.value, requests.length, slow]).toEqual(['pyodide', 0, 0])
-      const error = new Error('no WebAssembly')
-      const broken = outcome(rescuer.load(Promise.reject(error), () => ['a.mjs'], () => true))
-      await later(0)
-      expect([broken.how, broken.error]).toEqual(['failed', error])
     })
+
+    // Browsers also list files that broke off, and pages with an error in their place.
+    describe('a start that fails although every file is listed', () => {
+      const CDN = 'https://cdn.example/full/'
+      const error = new Error('Program terminated with exit(1)')
+      const load = () => outcome(rescuer.load(Promise.reject(error), () => [`${CDN}a.mjs`, `${CDN}b.wasm`], () => true))
+      const all = () => new Response('all of it')
+
+      it('reads the files again, from the cache if they are there, and starts again', async () => {
+        const seen = load()
+        await later(0)
+        expect(requests.map(({ url, options }) => [url, options.mode, options.cache])).toEqual([[`${CDN}a.mjs`, undefined, undefined], [`${CDN}b.wasm`, undefined, undefined]])
+        requests.forEach((request) => request.resolve(all()))
+        await later(0)
+        expect([seen.how, seen.value, requests.length, slow]).toEqual(['done', null, 2, 0])
+      })
+
+      it('gets a file that breaks off again over another connection', async () => {
+        const seen = load()
+        await later(0)
+        requests[0].resolve(all())
+        requests[1].resolve(new Response(new ReadableStream({ start: (body) => body.error(new Error('broke off')) })))
+        await later(0)
+        expect(requests[2]).toMatchObject({ url: `${CDN}b.wasm`, options: ANOTHER_CONNECTION })
+        requests[2].resolve(new Response())
+        await later(0)
+        requests[3].resolve(all())
+        await later(0)
+        expect([seen.how, seen.value]).toEqual(['done', null])
+      })
+
+      it('names the file that never arrives', async () => {
+        const seen = load()
+        await later(0)
+        requests[0].resolve(all())
+        requests[1].resolve(new Response('busy', { status: 503 }))
+        await later(0)
+        requests[2].reject(new Error('offline'))
+        await later(0)
+        expect([seen.how, seen.error.message, seen.error.cause]).toEqual(['failed', "Couldn't download b.wasm from cdn.example.", error])
+      })
+    })
+  })
+
+  // It only logs the error, and its promise never settles.
+  it('Python fails to start when Pyodide cannot read its WebAssembly', async () => {
+    const error = new TypeError('Response has unsupported status code')
+    const original = async () => { throw error }
+    const wasm = { instantiateStreaming: original }
+    const { noticeBrokenWasm } = ctx.qpyodideWorker
+    const start = () => new Promise(() => { wasm.instantiateStreaming('response', 'imports').catch(() => {}) })
+    await expect(noticeBrokenWasm(start, wasm)).rejects.toBe(error)
+    expect(wasm.instantiateStreaming).toBe(original)
+    wasm.instantiateStreaming = async (...given) => given
+    expect(await noticeBrokenWasm(() => wasm.instantiateStreaming('response', 'imports'), wasm)).toEqual(['response', 'imports'])
   })
 
   // Pyodide reads the flag and then lowers it. A Stop between the two got lost.

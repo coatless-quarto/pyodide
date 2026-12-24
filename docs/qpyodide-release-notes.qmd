@@ -34,7 +34,7 @@ format:
 - Python's status shows in the panel instead of under the page title. Pages without a panel keep the line under the title. Slides show it in the bottom right corner of every slide until Python is ready. Set `show-startup-message` to choose for yourself.
 - The code of interactive cells is part of the page, so it shows in blog feeds, in the site search and in browsers without JavaScript.
 - Pages show up sooner. The text no longer waits for the code editor and icons to arrive from other servers, and editors are built one at a time when the browser is idle.
-- When Python or a package takes long to download, the page says so and tries again over a new connection.
+- When Python or a package takes long to download, the page says so and tries again over a new connection. A file that breaks off on the way is fetched again.
 - The last expression of a cell shows its richest representation: HTML, Markdown, LaTeX, SVG, PNG, JPEG or plain text. pandas DataFrames show as tables. Long column names wrap so more columns fit, and a table that is still too wide fades at the edge and scrolls.
 - `display()` and `IPython.display` work. Their output keeps its place among printed lines.
 - Charts from altair, plotly and bokeh render as interactive charts. An altair chart fills the width of the output unless you give it a width.
