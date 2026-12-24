@@ -5650,6 +5650,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from scipy import stats\n\nstats.
   </ul></li>
   <li><a href="#choosing-a-version" id="toc-choosing-a-version" class="nav-link" data-scroll-target="#choosing-a-version">Choosing a version</a></li>
   <li><a href="#your-own-package" id="toc-your-own-package" class="nav-link" data-scroll-target="#your-own-package">Your own package</a></li>
+  <li><a href="#your-own-copy-of-pyodide" id="toc-your-own-copy-of-pyodide" class="nav-link" data-scroll-target="#your-own-copy-of-pyodide">Your own copy of Pyodide</a></li>
   <li><a href="#when-a-package-doesnt-work" id="toc-when-a-package-doesnt-work" class="nav-link" data-scroll-target="#when-a-package-doesnt-work">When a package doesn’t work</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/coatless-quarto/pyodide/edit/main/docs/qpyodide-using-packages.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/coatless-quarto/pyodide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
@@ -5691,6 +5692,63 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from scipy import stats\n\nstats.
 
 
 <p>Python in the browser has most of the packages people use for data work. Many come with <a href="https://pyodide.org/en/stable/">Pyodide</a> and only need an <code>import</code>. Others have to be installed first, either when the page opens or from a cell.</p>
+<p>Choose by when a package should install and where to get it:</p>
+<div style="overflow-x: auto;">
+<svg id="drawing-packages" xmlns="http://www.w3.org/2000/svg" viewbox="-4 -4 768 294" role="img" aria-label="Where packages come from. import pandas: When a cell first imports it, from Pyodide. packages: [cowsay]: When the page opens, from PyPI. await micropip.install(&quot;cowsay&quot;): When the cell runs, from PyPI. packages: [https://.../mypackage.whl]: When the page opens, from Your own site. base-url: pyodide/: When the page opens, Python included, from Your own site.">
+  <style>
+    #drawing-packages { --text: var(--qpyodide-text, #212529); --muted: var(--qpyodide-muted, #6c757d); --border: var(--qpyodide-border, #dee2e6); --toolbar-bg: var(--qpyodide-toolbar-bg, #f6f7f8); --logo: var(--qpyodide-logo, #3776ab); --code-keyword: var(--qpyodide-code-keyword, #0000ff); --code-string: var(--qpyodide-code-string, #a31515); }
+    .quarto-dark #drawing-packages { --text: var(--qpyodide-text, #e9ecef); --muted: var(--qpyodide-muted, #adb5bd); --border: var(--qpyodide-border, #3d4247); --toolbar-bg: var(--qpyodide-toolbar-bg, #2b2f33); --logo: var(--qpyodide-logo, #6ea8d8); --code-keyword: var(--qpyodide-code-keyword, #569cd6); --code-string: var(--qpyodide-code-string, #ce9178); }
+    #drawing-packages { display:block; width:100%; min-width:31rem; height:auto; margin:1rem 0; font-family:var(--bs-body-font-family,system-ui,sans-serif); font-size:13.5px }
+    #drawing-packages text { fill:var(--text); white-space:pre }
+    #drawing-packages .muted { fill:var(--muted) }
+    #drawing-packages .mono { font-family:var(--bs-font-monospace,ui-monospace,Menlo,Consolas,monospace); font-size:13px }
+    #drawing-packages .small { font-size:12px }
+    #drawing-packages .head2 { font-weight:600 }
+    #drawing-packages .frame { fill:none; stroke:var(--border) }
+    #drawing-packages .bar { fill:var(--toolbar-bg) }
+    #drawing-packages .kw { fill:var(--code-keyword) }
+    #drawing-packages .str { fill:var(--code-string) }
+    #drawing-packages .note text { fill:var(--logo) }
+    #drawing-packages .key { font-weight:600 }
+    #drawing-packages .lead { fill:none; stroke:var(--logo); stroke-width:1.25 }
+    #drawing-packages .dot { fill:var(--logo) }
+    #drawing-packages .ring { fill:var(--logo); fill-opacity:.1; stroke:var(--logo); stroke-width:1.5; opacity:0; transition:opacity .15s }
+    #drawing-packages .note { transition:opacity .15s }
+    #drawing-packages .note:hover .ring { opacity:1 }
+    #drawing-packages:has(.note:hover) .note:not(:hover) { opacity:.25 }
+  </style>
+  <text x="0" y="14" class="head2">What you write</text>
+  <text x="528" y="14" class="head2">Where the package comes from</text>
+  <rect x="528.5" y="28.5" width="231" height="46" rx="6" class="bar"></rect>
+  <rect x="528.5" y="28.5" width="231" height="46" rx="6" class="frame"></rect>
+  <text x="542" y="48" class="key">Pyodide</text>
+  <text x="542" y="65" class="small muted">Ships close to 300 packages</text>
+  <rect x="528.5" y="109.5" width="231" height="46" rx="6" class="bar"></rect>
+  <rect x="528.5" y="109.5" width="231" height="46" rx="6" class="frame"></rect>
+  <text x="542" y="129" class="key">PyPI</text>
+  <text x="542" y="146" class="small muted">Packages that are all Python</text>
+  <rect x="528.5" y="217.5" width="231" height="46" rx="6" class="bar"></rect>
+  <rect x="528.5" y="217.5" width="231" height="46" rx="6" class="frame"></rect>
+  <text x="542" y="237" class="key">Your own site</text>
+  <text x="542" y="254" class="small muted">Files that you publish</text>
+  <text x="0" y="48" class="mono"><tspan class="kw">import</tspan> pandas</text>
+  <text x="0" y="65" class="small muted">When a cell first imports it</text>
+  <g class="note"><rect x="-3" y="32" width="110" height="22" rx="4" class="ring"></rect><rect x="525" y="25" width="237" height="52" rx="8" class="ring"></rect><path d="M114 43.5C321 43.5 321 51 528 51" class="lead" stroke-dasharray="4 4"></path><circle cx="528" cy="51" r="2.5" class="dot"></circle></g>
+  <text x="0" y="102" class="mono">packages: [cowsay]</text>
+  <text x="0" y="119" class="small muted">When the page opens</text>
+  <g class="note"><rect x="-3" y="86" width="149.3" height="22" rx="4" class="ring"></rect><rect x="525" y="106" width="237" height="52" rx="8" class="ring"></rect><path d="M153.3 97.5C340.6 97.5 340.6 123 528 123" class="lead"></path><circle cx="528" cy="123" r="2.5" class="dot"></circle></g>
+  <text x="0" y="156" class="mono"><tspan class="kw">await</tspan> micropip.install(<tspan class="str">"cowsay"</tspan>)</text>
+  <text x="0" y="173" class="small muted">When the cell runs</text>
+  <g class="note"><rect x="-3" y="140" width="259.2" height="22" rx="4" class="ring"></rect><rect x="525" y="106" width="237" height="52" rx="8" class="ring"></rect><path d="M263.2 151.5C395.6 151.5 395.6 141 528 141" class="lead" stroke-dasharray="4 4"></path><circle cx="528" cy="141" r="2.5" class="dot"></circle></g>
+  <text x="0" y="210" class="mono">packages: [https://.../mypackage.whl]</text>
+  <text x="0" y="227" class="small muted">When the page opens</text>
+  <g class="note"><rect x="-3" y="194" width="298.4" height="22" rx="4" class="ring"></rect><rect x="525" y="214" width="237" height="52" rx="8" class="ring"></rect><path d="M302.4 205.5C415.2 205.5 415.2 231 528 231" class="lead"></path><circle cx="528" cy="231" r="2.5" class="dot"></circle></g>
+  <text x="0" y="264" class="mono">base-url: pyodide/</text>
+  <text x="0" y="281" class="small muted">When the page opens, Python included</text>
+  <g class="note"><rect x="-3" y="248" width="149.3" height="22" rx="4" class="ring"></rect><rect x="525" y="214" width="237" height="52" rx="8" class="ring"></rect><path d="M153.3 259.5C340.6 259.5 340.6 249 528 249" class="lead"></path><circle cx="528" cy="249" r="2.5" class="dot"></circle></g>
+</svg>
+
+</div>
 <section id="packages-that-come-with-pyodide" class="level1">
 <h1>Packages that come with Pyodide</h1>
 <p>Pyodide ships close to 300 packages, among them NumPy, pandas, polars, SciPy, scikit-learn, statsmodels, matplotlib and altair. Its documentation has <a href="https://pyodide.org/en/stable/usage/packages-in-pyodide.html">the full list</a>.</p>
@@ -5743,6 +5801,24 @@ print("pandas", pandas.__version__)</code></pre></div>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">packages</span><span class="kw">:</span></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="at">https://example.org/wheels/mypackage-1.0-py3-none-any.whl</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The file can sit <a href="./qpyodide-loading-data.html#files-next-to-your-document">next to your document</a>. On another site, that site has to <a href="./qpyodide-loading-data.html#loading-a-file-that-a-site-blocks">allow it</a>.</p>
+</section>
+<section id="your-own-copy-of-pyodide" class="level1">
+<h1>Your own copy of Pyodide</h1>
+<p>Keep Python and its packages on your own site if your readers’ network blocks Pyodide’s servers, or to stay on the versions you have tested. <a href="https://coatless-wasm.github.io/pyodidarian/">pyodidarian</a> collects the files:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> pip install pyodidarian</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pyodidarian</span> catalog library <span class="at">--template</span> minimal</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> library</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pyodidarian</span> acquire-package pandas cowsay pyodide-http</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pyodidarian</span> bind <span class="at">--offline</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Copy the folder with the version number from <code>library/_site/pyodide/</code> next to your document and name it <code>pyodide/full</code>. Then point the <a href="./qpyodide-document-options.html#base-url"><code>base-url</code></a> option at it, and have Quarto publish the folder with the page:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span><span class="kw">:</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">html</span><span class="kw">:</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">resources</span><span class="kw">:</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="at">pyodide</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="fu">pyodide</span><span class="kw">:</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">base-url</span><span class="kw">:</span><span class="at"> pyodide/</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Cells import these packages like the ones that Pyodide ships, so leave them out of <code>packages</code>. With <code>pyodide-http</code> among them, <code>requests</code> can read files from the web. The code editor and its icons still come from jsDelivr and cdnjs.</p>
+<p>Start from the <a href="./qpyodide-deployment-templates.html#your-own-copy-of-pyodide-template">example project</a> to have a script do all of this when Quarto renders.</p>
 </section>
 <section id="when-a-package-doesnt-work" class="level1">
 <h1>When a package doesn’t work</h1>
