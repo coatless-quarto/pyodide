@@ -52,6 +52,8 @@ quarto-pyodide supports the options in the tables below. Other Quarto cell optio
 | `warning` | `true` | `false` silences Python warnings. |
 | `message` | `true` | `false` hides text written to standard error. |
 | `comment` | `""` | Text put in front of every printed line, such as `"#>"`. |
+| `row-numbers` | as the library has them | `false` hides the numbers of the rows in data frames. Names of rows stay. |
+| `column-types` | as the library has them | `true` shows the types of the columns under their names in data frames, `false` hides them. |
 
 ## Figures
 
@@ -370,6 +372,28 @@ for word in ["one", "two"]:
 for word in ["one", "two"]:
     print(word)
 ```
+
+## `row-numbers` and `column-types`
+
+Data frames show as the library behind them has them: pandas with row numbers and without types, polars the other way around. Hide the row numbers with `row-numbers: false`, and show the types under the names of the columns with `column-types: true`:
+
+````md
+```{pyodide-python}
+#| row-numbers: false
+#| column-types: true
+import pandas as pd
+pd.DataFrame({"day": ["Mon", "Tue"], "steps": [4120, 7310]})
+```
+````
+
+```{pyodide-python}
+#| row-numbers: false
+#| column-types: true
+import pandas as pd
+pd.DataFrame({"day": ["Mon", "Tue"], "steps": [4120, 7310]})
+```
+
+An index with names, such as the one of `describe()`, always shows.
 
 ## `fig-width`, `fig-height` and `dpi`
 

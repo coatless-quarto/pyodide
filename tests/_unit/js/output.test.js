@@ -32,6 +32,35 @@ describe('output renderer', () => {
     expect(row.innerHTML + c.querySelector('td').innerHTML).toBe('row_1a_b')
   })
 
+  describe('data frames', () => {
+    const cells = (tag, values) => values.map((value) => `<${tag}>${value}</${tag}>`).join('')
+    const frame = (names, rows, types = '') => `<table class="dataframe"><thead><tr>${cells('th', names)}</tr>${types}</thead><tbody>${rows.map(([label, ...values]) => `<tr>${label === null ? '' : `<th>${label}</th>`}${cells('td', values)}</tr>`).join('')}</tbody></table>`
+    const shown = async (options, html, types) => {
+      c.replaceChildren()
+      await make(options).display({ 'text/html': html }, types ? { 'text/html': { types } } : {})
+      return [...c.querySelectorAll('tr')].map((row) => [...row.cells].map((cell) => cell.textContent).join(' '))
+    }
+    const pandas = frame(['', 'a', 'b'], [[0, 1, 2], ['...', '...', '...'], [9, 3, 4]])
+
+    it('lose their row numbers, but no names, with row-numbers: false', async () => {
+      const without = { 'row-numbers': 'false' }
+      expect(await shown({}, pandas)).toEqual([' a b', '0 1 2', '... ... ...', '9 3 4'])
+      expect(await shown(without, pandas)).toEqual(['a b', '1 2', '... ...', '3 4'])
+      expect(await shown(without, frame(['', 'a'], [['mean', 1], [2, 3]]))).toEqual([' a', 'mean 1', '2 3'])
+      expect(await shown(without, frame(['a'], [[null, 1]]))).toEqual(['a', '1'])
+    })
+
+    it('have the types of their columns with column-types', async () => {
+      const polars = frame(['a'], [[null, 1]], '<tr><td>i64</td></tr>')
+      expect(await shown({}, pandas, ['int64', 'object'])).toHaveLength(4)
+      expect((await shown({ 'column-types': 'true' }, pandas, ['int64', 'object']))[1]).toBe(' int64 object')
+      expect((await shown({ 'column-types': 'true', 'row-numbers': 'false' }, pandas, ['int64', 'object']))[1]).toBe('int64 object')
+      expect((await shown({ 'column-types': 'true' }, frame(['', 'a', '...', 'z'], [[0, 1, '...', 2]]), ['int64', 'bool', 'bool', 'object']))[1]).toBe(' int64  object')
+      expect(await shown({ 'column-types': 'true' }, polars, ['Int64'])).toEqual(['a', 'i64', '1'])
+      expect(await shown({ 'column-types': 'false' }, polars)).toEqual(['a', '1'])
+    })
+  })
+
   it('marks the sides that hide part of a wide table', async () => {
     let measure
     ctx.ResizeObserver = class { constructor(fn) { measure = () => fn([{ contentRect: { width: 100 } }]) } observe() {} disconnect() {} }

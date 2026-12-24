@@ -175,6 +175,8 @@ function M.buildDefaultCellOptions(isRevealJS)
     ["warning"] = "true",
     ["message"] = "true",
     ["comment"] = "",
+    ["row-numbers"] = "",
+    ["column-types"] = "",
     ["fig-width"] = "",
     ["fig-height"] = "",
     ["dpi"] = "",

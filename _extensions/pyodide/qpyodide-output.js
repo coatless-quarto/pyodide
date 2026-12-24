@@ -221,6 +221,36 @@
 
   const isFalse = (value) => String(value) === 'false'
 
+  // Change data frames as the `row-numbers` and `column-types` options say. Libraries
+  // write their tables themselves, without the `types` of the columns, or like polars
+  // with them in a second row of the header.
+  function applyTableOptions(root, options, types) {
+    for (const table of root.querySelectorAll('table:is(.dataframe, [id^="T_"])')) {
+      const titles = [...(table.tHead?.rows ?? [])]
+      if (!titles.length) continue
+      const rows = [...table.tBodies].flatMap((body) => [...body.rows])
+      const labels = (row) => row.querySelectorAll('th').length
+      // Names stay, and so do numbers with a meaning, in an index of several levels.
+      const counts = (row) => labels(row) === 1 && /^\s*(\d+|\.\.\.)\s*$/.test(row.cells[0].textContent)
+      if (isFalse(options['row-numbers']) && rows.length && rows.every(counts)) {
+        for (const row of [...titles, ...rows]) row.cells[0].remove()
+      }
+
+      const own = titles.find((row) => row.querySelector('td'))
+      if (isFalse(options['column-types'])) own?.remove()
+      if (String(options['column-types']) !== 'true' || own || !types?.length) continue
+      const names = [...titles[0].cells]
+      const before = rows.length ? labels(rows[0]) : Math.max(names.length - types.length, 0)
+      const count = names.length - before
+      // A wide table shows "..." for the columns in the middle.
+      const gap = types.length > count ? names.findIndex((name) => name.textContent.trim() === '...') : names.length
+      const line = table.tHead.insertRow()
+      names.forEach((_, i) => {
+        line.insertCell().textContent = (i < before || i === gap ? '' : types[i < gap ? i - before : types.length - names.length + i]) ?? ''
+      })
+    }
+  }
+
   class OutputRenderer {
     constructor(
       container,
@@ -313,6 +343,7 @@
         case 'text/html': {
           const element = this.append('div', 'qpyodide-output-html')
           element.innerHTML = value
+          applyTableOptions(element, this.options, metadata['text/html']?.types)
           breakColumnNames(element)
           // Scripts from successive outputs run in the order they arrived.
           const { signal } = this.scriptsAbort
