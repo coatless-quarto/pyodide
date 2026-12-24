@@ -1,0 +1,27 @@
+---
+title: "Your Own Copy of Pyodide"
+subtitle: "Python and its packages from the same site as the page"
+engine: markdown
+format: html
+filters:
+  - pyodide
+pyodide:
+  base-url: pyodide/
+---
+
+Python on this page doesn't come from Pyodide's servers. It is in the `pyodide` folder next to the page, along with the packages that the cells need:
+
+```{pyodide-python}
+#| autorun: true
+import cowsay
+
+cowsay.cow("Moo from our own site")
+```
+
+The script `get-pyodide.py` puts them there with [pyodidarian](https://coatless-wasm.github.io/pyodidarian/) before Quarto renders the page. To add a package, write its name into the list in the script and delete the `pyodide` folder:
+
+```python
+PACKAGES = ["cowsay", "pyodide-http"]
+```
+
+Cells import these packages without installing them first. Others still come from PyPI if a cell asks for them with `micropip.install()`.

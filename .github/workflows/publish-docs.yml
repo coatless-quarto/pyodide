@@ -27,6 +27,9 @@ jobs:
       - name: "Install Jupyter"
         run: python -m pip install jupyter
 
+      - name: "Install pyodidarian for an example"
+        run: python -m pip install pyodidarian
+
       - name: "Set up Quarto"
         uses: quarto-dev/quarto-actions/setup@v2
         with:
@@ -75,6 +78,11 @@ jobs:
         with:
           path: "examples/book"
   
+      - name: Render template with its own copy of Pyodide
+        uses: quarto-dev/quarto-actions/render@v2
+        with:
+          path: "examples/own-pyodide"
+
       - name: Render test suite
         uses: quarto-dev/quarto-actions/render@v2
         with:
@@ -91,7 +99,8 @@ jobs:
           cp -rp examples/blog/_site staging/examples/blog && \
           cp -rp examples/html-document/ staging/examples/html-document && \
           cp -rp examples/revealjs/ staging/examples/revealjs && \
-          cp -rp examples/readme/ staging/examples/readme
+          cp -rp examples/readme/ staging/examples/readme && \
+          cp -rp examples/own-pyodide/ staging/examples/own-pyodide
 
       # Remove symlinks
       - name: Delete symlinks

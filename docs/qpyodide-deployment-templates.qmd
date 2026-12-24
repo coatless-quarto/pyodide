@@ -40,3 +40,10 @@ The book template is designed for creating interactive web-based books or docume
 
 - **Example**: You can view an example of a book template [here](https://quarto.thecoatlessprofessor.com/pyodide/examples/book).
 - **Source Code**: Access the source code for this template [here](https://github.com/coatless-quarto/pyodide/tree/main/examples/book).
+
+# Your Own Copy of Pyodide Template
+
+This template loads Python and its packages from the same site as the page. A script gets them with [pyodidarian](https://coatless-wasm.github.io/pyodidarian/) before Quarto renders.
+
+- **Example**: You can view an example of a page with its own copy of Pyodide [here](https://quarto.thecoatlessprofessor.com/pyodide/examples/own-pyodide/).
+- **Source Code**: Access the source code for this template [here](https://github.com/coatless-quarto/pyodide/tree/main/examples/own-pyodide).
