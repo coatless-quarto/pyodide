@@ -48,6 +48,12 @@ format:
 
 These are the variables you are most likely to want:
 
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/colors.svg >}}
+</div>
+```
+
 | Variable | Light | Dark | Colors |
 |---|---|---|---|
 | `--qpyodide-toolbar-bg` | `#f6f7f8` | `#2b2f33` | the bar with the Run button |
@@ -107,6 +113,12 @@ A page with a single dark theme gets dark cells. Slides work the same way with a
 
 For anything beyond colors, these classes name the parts of a cell:
 
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/classes.svg >}}
+</div>
+```
+
 | Class | Part |
 |---|---|
 | `.qpyodide-interactive-area` | the whole cell |
@@ -116,7 +128,7 @@ For anything beyond colors, these classes name the parts of a cell:
 | `.qpyodide-run-number` | the number of the last run, such as `[3]` |
 | `.qpyodide-cell-status` | how the last run went and how long it took |
 | `.qpyodide-editor` | the code |
-| `.qpyodide-activity` | the line that says what a busy cell is doing |
+| `.qpyodide-activity` | the line below the code while a cell is busy |
 | `.qpyodide-output` | everything the code gave |
 | `.qpyodide-output-stdout` | printed text |
 | `.qpyodide-output-error` | an error |

@@ -1,0 +1,65 @@
+<svg id="drawing-colors" xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 768 396" role="img" aria-label="Which variable colors which part of a cell. --qpyodide-toolbar-bg is the bar on top, --qpyodide-border the frame, --qpyodide-logo the logo, --qpyodide-button-bg and --qpyodide-button-border the Run button, --qpyodide-text its label, --qpyodide-muted the run number, --qpyodide-stdout the printed text, --qpyodide-stderr and --qpyodide-error-bg an error, and --qpyodide-ready the dot in the panel.">
+  <style>
+    #drawing-colors { --text: var(--qpyodide-text, #212529); --muted: var(--qpyodide-muted, #6c757d); --border: var(--qpyodide-border, #dee2e6); --toolbar-bg: var(--qpyodide-toolbar-bg, #f6f7f8); --button-bg: var(--qpyodide-button-bg, #ffffff); --button-border: var(--qpyodide-button-border, #c9ced4); --ready: var(--qpyodide-ready, #0d7a20); --stderr: var(--qpyodide-stderr, #b3261e); --logo: var(--qpyodide-logo, #3776ab); --code-keyword: var(--qpyodide-code-keyword, #0000ff); --code-number: var(--qpyodide-code-number, #098658); --stdout: var(--qpyodide-stdout, #111111); --error-bg: var(--qpyodide-error-bg, #fdecea); --error-border: var(--qpyodide-error-border, #f1aeb5); }
+    .quarto-dark #drawing-colors { --text: var(--qpyodide-text, #e9ecef); --muted: var(--qpyodide-muted, #adb5bd); --border: var(--qpyodide-border, #3d4247); --toolbar-bg: var(--qpyodide-toolbar-bg, #2b2f33); --button-bg: var(--qpyodide-button-bg, #363b40); --button-border: var(--qpyodide-button-border, #545b62); --ready: var(--qpyodide-ready, #5cd17a); --stderr: var(--qpyodide-stderr, #ff8a80); --logo: var(--qpyodide-logo, #6ea8d8); --code-keyword: var(--qpyodide-code-keyword, #569cd6); --code-number: var(--qpyodide-code-number, #b5cea8); --stdout: var(--qpyodide-stdout, #eeeeee); --error-bg: var(--qpyodide-error-bg, #3b1d1d); --error-border: var(--qpyodide-error-border, #7a2e2e); }
+    #drawing-colors { display:block; width:100%; min-width:31rem; height:auto; margin:1rem 0; font-family:var(--bs-body-font-family,system-ui,sans-serif); font-size:13.5px }
+    #drawing-colors text { fill:var(--text); white-space:pre }
+    #drawing-colors .muted { fill:var(--muted) }
+    #drawing-colors .mono { font-family:var(--bs-font-monospace,ui-monospace,Menlo,Consolas,monospace); font-size:13px }
+    #drawing-colors .small { font-size:12px }
+    #drawing-colors .head2 { font-weight:600 }
+    #drawing-colors .frame { fill:none; stroke:var(--border) }
+    #drawing-colors .bar { fill:var(--toolbar-bg) }
+    #drawing-colors .paper { fill:var(--bs-body-bg,#fff) }
+    #drawing-colors .button { fill:var(--button-bg); stroke:var(--button-border) }
+    #drawing-colors .icon { fill:var(--text) }
+    #drawing-colors .icon.muted { fill:var(--muted) }
+    #drawing-colors .kw { fill:var(--code-keyword) }
+    #drawing-colors .num { fill:var(--code-number) }
+    #drawing-colors .bad { fill:var(--stderr) }
+    #drawing-colors .out { fill:var(--stdout) }
+    #drawing-colors .swatch { stroke:var(--muted); stroke-opacity:.6 }
+    #drawing-colors .note text { fill:var(--logo) }
+    #drawing-colors .lead { fill:none; stroke:var(--logo); stroke-width:1.25 }
+    #drawing-colors .dot { fill:var(--logo) }
+    #drawing-colors .ring { fill:var(--logo); fill-opacity:.1; stroke:var(--logo); stroke-width:1.5; opacity:0; transition:opacity .15s }
+    #drawing-colors .note { transition:opacity .15s }
+    #drawing-colors .note:hover .ring { opacity:1 }
+    #drawing-colors:has(.note:hover) .note:not(:hover) { opacity:.25 }
+  </style>
+  <rect x="0.5" y="128.5" width="539" height="189" rx="8" class="paper"/>
+  <path d="M.5 168V136.5a8 8 0 0 1 8-8H531.5a8 8 0 0 1 8 8V168z" class="bar"/>
+  <path d="M.5 266h539v43.5a8 8 0 0 1-8 8H8.5a8 8 0 0 1-8-8z" style="fill:var(--error-bg)"/>
+  <path d="M0 266.5H540" fill="none" style="stroke:var(--error-border)"/>
+  <text x="48" y="290" class="mono small bad">NameError: name 'step' is not defined</text>
+  <rect x="0.5" y="128.5" width="539" height="189" rx="8" class="frame"/>
+  <path d="M0 168.5L540 168.5" class="frame"/>
+  <path d="M0 226.5L540 226.5" class="frame"/>
+  <g transform="translate(12 140) scale(0.0312)" class="icon" style="fill:var(--logo)"><!--! Font Awesome Free 6.5.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc. --><path d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6zM286.2 404c11.1 0 20.1 9.1 20.1 20.3 0 11.3-9 20.4-20.1 20.4-11 0-20.1-9.2-20.1-20.4.1-11.3 9.1-20.3 20.1-20.3zM167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4zm-6.7-142.6c-11.1 0-20.1-9.1-20.1-20.3.1-11.3 9-20.4 20.1-20.4 11 0 20.1 9.2 20.1 20.4s-9 20.3-20.1 20.3z"/></g>
+  <rect x="40" y="134" width="64" height="28" rx="4" class="button"/>
+  <g transform="translate(48 140) scale(1.0)" class="icon"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"/></g>
+  <text x="68" y="152.8">Run</text>
+  <text x="118" y="153" class="mono muted">[1]</text>
+  <g transform="translate(151 142) scale(0.812)" class="icon bad"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></g>
+  <text x="169" y="153" class="bad">Error</text>
+  <g transform="translate(510 141) scale(0.875)" class="icon muted"><path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"/></g>
+  <text x="34" y="192" class="mono muted" text-anchor="end">1</text>
+  <text x="48" y="192" class="mono"><tspan class="kw">print</tspan>(sum([<tspan class="num">4</tspan>, <tspan class="num">7</tspan>])) </text>
+  <text x="34" y="213" class="mono muted" text-anchor="end">2</text>
+  <text x="48" y="213" class="mono">step</text>
+  <text x="48" y="251" class="mono out">11</text>
+  <text x="12" y="358" class="head2">Python</text>
+  <circle cx="70" cy="353.5" r="4.25" style="fill:var(--ready)"/>
+  <text x="12" y="380" class="muted">Ready</text>
+  <g class="note"><rect x="-3" y="125" width="546" height="196" rx="4" class="ring"/><path d="M476 6L476 128.5" class="lead"/><circle cx="476" cy="128.5" r="2.5" class="dot"/><rect x="456.5" y="6.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--border)"/><text x="449" y="16" class="mono small" text-anchor="end">--qpyodide-border</text></g>
+  <g class="note"><rect x="3" y="269" width="534" height="46" rx="4" class="ring"/><path d="M480 305L558 305" class="lead"/><circle cx="480" cy="305" r="2.5" class="dot"/><rect x="566.5" y="299.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--error-bg)"/><text x="584" y="309.3" class="mono small">--qpyodide-error-bg</text></g>
+  <g class="note"><rect x="2" y="130" width="536" height="37" rx="4" class="ring"/><path d="M420 75L420 148" class="lead"/><circle cx="420" cy="148" r="2.5" class="dot"/><rect x="400.5" y="75.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--toolbar-bg)"/><text x="393" y="85" class="mono small" text-anchor="end">--qpyodide-toolbar-bg</text></g>
+  <g class="note"><rect x="42" y="273" width="279.1" height="26" rx="4" class="ring"/><path d="M323.1 286L558 286" class="lead"/><circle cx="323.1" cy="286" r="2.5" class="dot"/><rect x="566.5" y="280.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--stderr)"/><text x="584" y="290.3" class="mono small">--qpyodide-stderr</text></g>
+  <g class="note"><rect x="38" y="132" width="68" height="32" rx="4" class="ring"/><path d="M48 29L48 134" class="lead"/><circle cx="48" cy="134" r="2.5" class="dot"/><rect x="56.5" y="29.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--button-border)"/><text x="74" y="39" class="mono small">--qpyodide-button-border</text></g>
+  <g class="note"><rect x="43" y="137" width="58" height="22" rx="4" class="ring"/><path d="M62 52L62 141" class="lead"/><circle cx="62" cy="141" r="2.5" class="dot"/><rect x="70.5" y="52.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--button-bg)"/><text x="88" y="62" class="mono small">--qpyodide-button-bg</text></g>
+  <g class="note"><rect x="113" y="135" width="32" height="26" rx="4" class="ring"/><path d="M128 98L128 139" class="lead"/><circle cx="128" cy="139" r="2.5" class="dot"/><rect x="136.5" y="98.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--muted)"/><text x="154" y="108" class="mono small">--qpyodide-muted</text></g>
+  <g class="note"><rect x="64" y="137" width="36" height="22" rx="4" class="ring"/><path d="M82 75L82 141" class="lead"/><circle cx="82" cy="141" r="2.5" class="dot"/><rect x="90.5" y="75.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--text)"/><text x="108" y="85" class="mono small">--qpyodide-text</text></g>
+  <g class="note"><rect x="42" y="233" width="30" height="26" rx="4" class="ring"/><path d="M73.6 246.5L558 246.5" class="lead"/><circle cx="73.6" cy="246.5" r="2.5" class="dot"/><rect x="566.5" y="241" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--stdout)"/><text x="584" y="250.8" class="mono small">--qpyodide-stdout</text></g>
+  <g class="note"><rect x="8" y="136" width="24" height="24" rx="4" class="ring"/><path d="M20 6L20 137" class="lead"/><circle cx="20" cy="137" r="2.5" class="dot"/><rect x="28.5" y="6.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--logo)"/><text x="46" y="16" class="mono small">--qpyodide-logo</text></g>
+  <g class="note"><rect x="61" y="344.5" width="18" height="18" rx="4" class="ring"/><path d="M84 353.5L558 353.5" class="lead"/><circle cx="84" cy="353.5" r="2.5" class="dot"/><rect x="566.5" y="348" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--ready)"/><text x="584" y="357.8" class="mono small">--qpyodide-ready</text></g>
+</svg>
