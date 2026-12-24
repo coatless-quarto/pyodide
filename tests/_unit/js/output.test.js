@@ -42,7 +42,13 @@ describe('output renderer', () => {
     }
     const pandas = frame(['', 'a', 'b'], [[0, 1, 2], ['...', '...', '...'], [9, 3, 4]])
 
-    it('lose their row numbers, but no names, with row-numbers: false', async () => {
+    it("keeps a table's scoped style to the table", async () => {
+    await r.display({ 'text/html': '<div><style scoped>th { text-align: right }</style><table class="dataframe"></table></div>' }, {})
+    await r.display({ 'text/html': '<style>.mine { color: red }</style>' }, {})
+    expect([...c.querySelectorAll('style')].map((style) => style.textContent)).toEqual(['@scope { th { text-align: right } }', '.mine { color: red }'])
+  })
+
+  it('lose their row numbers, but no names, with row-numbers: false', async () => {
       const without = { 'row-numbers': 'false' }
       expect(await shown({}, pandas)).toEqual([' a b', '0 1 2', '... ... ...', '9 3 4'])
       expect(await shown(without, pandas)).toEqual(['a b', '1 2', '... ...', '3 4'])
