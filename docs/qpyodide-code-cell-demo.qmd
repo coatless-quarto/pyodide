@@ -275,15 +275,39 @@ In most browsers Stop interrupts the cell and keeps your variables. In Safari it
 
 ## Running every cell
 
-"Run all cells" in the Python panel queues each cell on the page and runs them in order. It ends at the first error. Meanwhile the panel names the running cell and counts the ones waiting, the table of contents marks each section, and "Stop all cells" takes the link's place. The [`panel`](qpyodide-document-options.qmd#panel) option moves the panel or turns it off.
+Click "Run all cells" in the Python panel to run each cell on the page in order. It ends at the first error. Meanwhile you can stop them all, or jump to the one that is running:
+
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/runall.svg >}}
+</div>
+```
+
+The [`panel`](qpyodide-document-options.qmd#panel) option moves the panel or turns it off.
 
 ## Seeing your variables
 
-"View variables" in the Python panel opens a window that lists everything the cells have defined so far, with its type and a short value. Tables and arrays show their size, functions and classes their arguments. Click a data frame to open it, 100 rows at a time. That works for pandas, polars, pyarrow and narwhals. While cells are still running, the window keeps up with them and marks what each run changed. Modules and other imports are left out, and so are names that start with an underscore.
+Click "View variables" in the Python panel to list everything the cells have defined so far:
+
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/variables.svg >}}
+</div>
+```
+
+Tables and arrays show their size, functions and classes their arguments. Data frames from pandas, polars, pyarrow and narwhals open with a click, 100 rows at a time. While cells are still running, the window keeps up with them and marks what each run changed. Modules and other imports are left out, and so are names that start with an underscore.
 
 ## Looking back at your runs
 
-"View history" in the Python panel opens a window with every run so far: its number, the cell, how it went, how long it took and the code. It also shows where Python restarted. You can download it all as a `.py` file, which editors such as VS Code and Spyder split into cells.
+Click "View history" in the Python panel to see every run so far, and where Python restarted:
+
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/history.svg >}}
+</div>
+```
+
+Editors such as VS Code and Spyder split the downloaded `.py` file into cells.
 
 ## Practicing with exercises
 
