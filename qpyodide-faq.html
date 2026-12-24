@@ -2995,6 +2995,9 @@ globalThis.qpyodideConfig = {"cells":[{"code":"name = input(\"What's your name? 
       lineDecorationsWidth: 12,
       // Otherwise the page stops scrolling whenever the pointer is over a cell.
       scrollbar: { alwaysConsumeMouseWheel: false },
+      // In Chrome, Monaco would otherwise type into a plain element. The shortcuts
+      // of slides and of Quarto's search only spare text fields, and take the keys.
+      editContext: false,
       readOnly: options['read-only'] === 'true',
       quickSuggestions: options['editor-quick-suggestions'] === 'true',
       wordWrap: options['editor-word-wrap'] === 'true' ? 'on' : 'off',
@@ -5623,7 +5626,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"name = input(\"What's your name? 
     <div>
     <div class="quarto-title-meta-heading">Modified</div>
     <div class="quarto-title-meta-contents">
-      <p class="date-modified">December 23, 2026</p>
+      <p class="date-modified">December 24, 2026</p>
     </div>
   </div>
     
