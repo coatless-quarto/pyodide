@@ -269,9 +269,14 @@ def capture_figures(pixel_ratio=1.0, dpi=None):
         return
     from matplotlib._pylab_helpers import Gcf
 
-    for manager in Gcf.get_all_fig_managers():
-        data, metadata = _figure_bundle(manager.canvas.figure, pixel_ratio, dpi)
-        _send({"type": "display", "data": data, "metadata": metadata})
+    bundles = []
+    try:
+        for manager in Gcf.get_all_fig_managers():
+            bundles.append(_figure_bundle(manager.canvas.figure, pixel_ratio, dpi))
+    finally:
+        # Together, as drawing takes a while and slides make room for all of them.
+        for data, metadata in bundles:
+            _send({"type": "display", "data": data, "metadata": metadata})
     pyplot.close("all")
 
 

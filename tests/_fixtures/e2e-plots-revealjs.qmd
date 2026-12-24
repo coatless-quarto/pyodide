@@ -1,0 +1,55 @@
+---
+title: Plots on slides
+engine: markdown
+format: revealjs
+filters: [pyodide]
+---
+
+## Beside
+
+```{pyodide-python}
+#| label: beside
+import matplotlib.pyplot as plt
+speed = [4, 7, 9, 12, 15, 18, 20, 24]
+dist = [2, 13, 10, 24, 26, 42, 48, 70]
+plt.scatter(speed, dist)
+plt.xlabel("speed")
+plt.show()
+print("Fastest:", max(speed))
+```
+
+## Two
+
+```{pyodide-python}
+#| label: two
+import matplotlib.pyplot as plt
+_, _ = plt.figure(), plt.plot([1, 2, 3])
+_, _ = plt.figure(), plt.bar([1, 2, 3], [3, 1, 2])
+```
+
+## Long
+
+```{pyodide-python}
+#| label: long
+import matplotlib.pyplot as plt
+for i in range(40): print(i, i ** 2)
+_ = plt.plot([1, 2, 3])
+```
+
+A line below the cell.
+
+## Scrollable {.scrollable}
+
+```{pyodide-python}
+#| label: scrollable
+import matplotlib.pyplot as plt
+_ = plt.plot([1, 2, 3])
+```
+
+## Centered {.center}
+
+```{pyodide-python}
+#| label: centered
+import matplotlib.pyplot as plt
+_ = plt.plot([1, 2, 3])
+```

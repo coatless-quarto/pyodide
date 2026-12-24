@@ -59,6 +59,7 @@ format:
 - "View history" lists every run with its number, cell, result, time and highlighted code, and shows where Python restarted. It downloads the lot as a `.py` file that editors such as VS Code and Spyder split into cells. Set the new `history` cell option to `false` to leave out a cell's code.
 - Editors follow Quarto's light and dark mode toggle.
 - Figures have a download button.
+- Plots fit on slides. They go below the code, or next to it if that makes them larger, and several plots share a row. Output that is still too long scrolls inside its cell. Slides with the class `.scrollable` keep plots at their full size.
 - Updated the version of Pyodide from 0.26.2 to 0.27.2  ([#26](https://github.com/coatless-quarto/pyodide/pull/26))
 - New code cell option that set the interactive cell to be read-only. ([#4](https://github.com/coatless-quarto/pyodide/issues/4))
 

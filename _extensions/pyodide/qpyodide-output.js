@@ -207,6 +207,11 @@
     const width = options['out-width'] || (metadata.width ? `${metadata.width}px` : '')
     if (width) img.style.width = width
     if (options['out-height']) img.style.height = options['out-height']
+    // Browsers keep room of this shape until they have read the image.
+    if (metadata.width && metadata.height) {
+      img.width = metadata.width
+      img.height = metadata.height
+    }
     figure.appendChild(img)
 
     const mime = src.slice('data:'.length, src.indexOf(';'))
