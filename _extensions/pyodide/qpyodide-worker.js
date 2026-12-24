@@ -132,10 +132,20 @@ const PATIENCE_MS = 10000
 const RETRY_MS = 4000
 const LAST_CHANCE_MS = 60000
 
+// jsDelivr sends files through several networks and picks one for each reader. The
+// second address is always the same one of them.
+const JSDELIVR = ['https://cdn.jsdelivr.net/', 'https://fastly.jsdelivr.net/']
+
+/** The address of the same file on another server, or null if there is none. */
+function elsewhere(url) {
+  const at = JSDELIVR.findIndex((server) => String(url).startsWith(server))
+  return at === -1 ? null : JSDELIVR[1 - at] + String(url).slice(JSDELIVR[at].length)
+}
+
 /**
  * Gets past connections that are very slow for no reason the reader can do
- * anything about: a new one is often many times faster. The file is requested
- * again while the first request goes on. If the reader's own connection is slow
+ * anything about: a new one is often many times faster, or another server. The file
+ * is requested again while the first request goes on. If the reader's own connection is slow
  * the second is no faster, so it soon ends, to leave the bandwidth to the first.
  * Each round takes twice as long as the one before.
  */
@@ -146,33 +156,43 @@ function createRescuer({ fetch, onSlow = () => {} }) {
     return new Response(await response.arrayBuffer(), { status, statusText, headers })
   }
 
+  /** What `work` gives before the time is over. It has to end the requests it gets the signal for. */
+  async function within(ms, work) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), ms)
+    try {
+      return await work(controller.signal)
+    } finally {
+      clearTimeout(timer)
+      // Nobody reads the answer to a request without CORS. If it is still open when
+      // the worker ends, the browser drops the file from the cache.
+      controller.abort()
+    }
+  }
+
+  /** The file if all of it arrives, or null. */
+  async function copy(url, options, signal) {
+    try {
+      const response = await fetch(url, { ...options, signal })
+      return response.ok ? await complete(response) : null
+    } catch {
+      return null
+    }
+  }
+
   /**
    * The file over another connection, or null. Browsers don't use the same
    * connection for requests with and without credentials. The page may not read
    * the answer to this one, but Chrome and Edge keep it in the cache for the
    * next request. In others it doesn't help, and the first download goes on.
    */
-  const freshCopy = (url, options, ms) => copy(url, options, ms, async (signal) => {
-    await fetch(url, { mode: 'no-cors', credentials: 'include', cache: 'reload', signal })
-  })
-
-  /** The file if all of it arrives in time, or null. `prepare` comes first. */
-  async function copy(url, options, ms, prepare = () => {}) {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), ms)
+  async function freshCopy(url, options, signal) {
     try {
-      const { signal } = controller
-      await prepare(signal)
-      const response = await fetch(url, { ...options, signal })
-      return response.ok ? await complete(response) : null
+      await fetch(url, { mode: 'no-cors', credentials: 'include', cache: 'reload', signal })
     } catch {
       return null
-    } finally {
-      clearTimeout(timer)
-      // Nobody reads the answer to `prepare`. If it is still open when the worker
-      // ends, the browser drops the file from the cache.
-      controller.abort()
     }
+    return copy(url, options, signal)
   }
 
   /**
@@ -221,31 +241,49 @@ function createRescuer({ fetch, onSlow = () => {} }) {
   }
 
   return {
-    /** fetch() that looks after the files under `base`. The rest are requests by the reader's code. */
-    fetchFrom: (base) => (input, options) => {
-      const download = fetch(input, options)
-      if (!String(input).startsWith(base)) return download
-      return either(download.then(complete), async (ms) => (await freshCopy(input, options, ms)) ?? undefined)
+    /**
+     * fetch() that looks after the files under `base`. The rest are requests by the
+     * reader's code. Once another server has been faster, files come from there.
+     */
+    fetchFrom(base) {
+      let moved = false
+      return (input, options) => {
+        if (!String(input).startsWith(base)) return fetch(input, options)
+        const url = moved ? elsewhere(input) : input
+        const other = elsewhere(url)
+        const before = moved
+        return either(fetch(url, options).then(complete), async (ms) => {
+          const file = other && (await within(ms, (signal) => copy(other, options, signal)))
+          if (file) moved = !before
+          return file ?? (await within(ms, (signal) => freshCopy(url, options, signal))) ?? undefined
+        })
+      }
     },
 
     /**
      * What `download` gives, or null once there are copies of the `files` it
-     * still waits for. Starting again then finds them in the browser's cache.
+     * still waits for. Starting again then finds them in the browser's cache. If
+     * they are from another server, `moved` is called first.
      */
-    load(download, files, arrived) {
+    load(download, files, arrived, moved = () => {}) {
       // The browser lists these as arrived, whether or not they did.
       const copied = new Map()
       const missing = () => files().filter((url) => !(copied.get(url) ?? arrived(url)))
       const replace = async (ms) => {
-        await Promise.all(missing().map(async (url) => copied.set(url, (await freshCopy(url, {}, ms)) !== null)))
+        const others = missing().map(elsewhere)
+        if (others.every((url) => url) && (await within(ms, (signal) => Promise.all(others.map((url) => copy(url, {}, signal))))).every((file) => file)) {
+          moved()
+          return null
+        }
+        await within(ms, (signal) => Promise.all(missing().map(async (url) => copied.set(url, (await freshCopy(url, {}, signal)) !== null))))
         return missing().length === 0 ? null : undefined
       }
       return either(download, replace, () => missing().length > 0, async (ms, cause) => {
         // The browser also lists a file that broke off, or an error page in its
         // place. Whole files come from the cache now, and the others again.
         const listed = files().filter((url) => !missing().includes(url))
-        await Promise.all(listed.map(async (url) => copied.set(url, (await copy(url, {}, ms)) !== null)))
-        if ((await replace(ms)) === null) return null
+        await within(ms, (signal) => Promise.all(listed.map(async (url) => copied.set(url, (await copy(url, {}, signal)) !== null))))
+        if (missing().length === 0 || (await replace(ms)) === null) return null
         const lost = new URL(missing()[0])
         throw new Error(`Couldn't download ${lost.pathname.split('/').pop()} from ${lost.host}.`, { cause })
       })
@@ -466,7 +504,10 @@ async function installPackages(packages) {
   }
 }
 
-/** Download and start Pyodide. Null means that a new worker would be faster. */
+/**
+ * Download and start Pyodide. Null means that a new worker would be faster, and the
+ * page has been told from which address.
+ */
 async function loadCore({ indexURL, homeDir, mayStartAgain }) {
   const rescuer = createRescuer({
     fetch: self.fetch.bind(self),
@@ -484,7 +525,9 @@ async function loadCore({ indexURL, homeDir, mayStartAgain }) {
   }
   const files = () => coreFiles(indexURL, release)
   const arrived = (url) => performance.getEntriesByName(url).length > 0
-  const core = await (mayStartAgain ? rescuer.load(start(), files, arrived) : start())
+  let from = indexURL
+  const core = await (mayStartAgain ? rescuer.load(start(), files, arrived, () => { from = elsewhere(indexURL) }) : start())
+  if (!core) post({ type: 'stuck', indexURL: from })
   // Only packages from here on. Browsers can't start a script again, and they
   // keep the compiled WebAssembly only if Pyodide downloads it by itself.
   self.fetch = rescuer.fetchFrom(indexURL)
@@ -495,10 +538,7 @@ async function init(message) {
   const { indexURL, homeDir, packages = [], runtimeSource, exercisesSource, interruptBuffer } = message
   try {
     pyodide = await loadCore(message)
-    if (!pyodide) {
-      post({ type: 'stuck' })
-      return
-    }
+    if (!pyodide) return
     pyodide.setStdout(streamWriter('stdout'))
     pyodide.setStderr(streamWriter('stderr'))
     pyodide.setStdin({ error: true })
