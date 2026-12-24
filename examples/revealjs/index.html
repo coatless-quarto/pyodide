@@ -234,6 +234,24 @@
     scroll-margin-top: 5rem;
   }
 
+  /* Tabs and callouts have their own room around their content. What browsers
+     without JavaScript show instead of a cell comes after it. */
+  :is(.tab-pane, .callout-body-container) > :first-child > .qpyodide-interactive-area {
+    margin-top: 0;
+  }
+
+  :is(.tab-pane, .callout-body-container) > :has(+ noscript:last-child) > .qpyodide-interactive-area {
+    margin-bottom: 0;
+  }
+
+  .callout-body-container > :has(> .qpyodide-interactive-area):has(+ noscript:last-child) {
+    padding-bottom: 0.5rem;
+  }
+
+  .callout-body-container .qpyodide-interactive-area {
+    padding-bottom: 0;
+  }
+
   .qpyodide-editor-toolbar {
     width: 100%;
     display: flex;
@@ -5467,7 +5485,7 @@ plt.show()</code></pre></div>
 <section id="quarto-pyodide-countdown" class="slide level2">
 <h2>quarto-{pyodide + countdown}</h2>
 <p>Pair code cells with a <a href="https://github.com/gadenbuie/countdown/tree/main/quarto">countdown timer</a> to allow for practice</p>
-<countdown-timer id="timer_88d5d1a2c46627987409e7fed16c4acb1b3c4995" minutes="00" seconds="05" class="countdown" warn-when="0" update-every="1" play-sound="false" blink-colon="false" start-immediately="false" tabindex="0" style="top: 0;right: 0;">
+<countdown-timer id="timer_734123df3853240b3ba84630df40b4335b310c10" minutes="00" seconds="05" class="countdown" warn-when="0" update-every="1" play-sound="false" blink-colon="false" start-immediately="false" tabindex="0" style="top: 0;right: 0;">
  </countdown-timer>
 <p>Fill in the following function to say hi!</p>
 <div id="qpyodide-insertion-location-3"><pre class="qpyodide-static" style="font-size: 0.5em"><code>def say_hello(name):
