@@ -23,6 +23,8 @@ body {
   --qpyodide-focus: #0d6efd;
   --qpyodide-on-focus: #ffffff;
   --qpyodide-input-bg: rgba(13, 110, 253, 0.06);
+  --qpyodide-table-header-bg: #eceef0;
+  --qpyodide-table-stripe: rgba(33, 37, 41, 0.04);
   /* The colours of Monaco's `vs` theme, and `vs-dark` below. */
   --qpyodide-code-keyword: #0000ff;
   --qpyodide-code-string: #a31515;
@@ -54,6 +56,8 @@ body:is(.quarto-dark, .qpyodide-dark),
   --qpyodide-focus: #6ea8fe;
   --qpyodide-on-focus: #0b1a33;
   --qpyodide-input-bg: rgba(110, 168, 254, 0.1);
+  --qpyodide-table-header-bg: #343a40;
+  --qpyodide-table-stripe: rgba(255, 255, 255, 0.045);
   --qpyodide-code-keyword: #569cd6;
   --qpyodide-code-string: #ce9178;
   --qpyodide-code-comment: #608b4e;
@@ -357,40 +361,70 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 /* ----------------------------------------------------------------- output */
 
-/* pandas tables come with a plain black border and no spacing. */
-.qpyodide-output table.dataframe {
+/* What all tables share: a band with the names, and stripes instead of lines.
+   Authors can bring the lines back with `--qpyodide-table-line`. */
+.qpyodide-output table:is(.dataframe, [id^="T_"]) thead :is(th, td),
+.qpyodide-table thead th,
+.qpyodide-table thead tr::after {
+  color: var(--qpyodide-table-header-text, inherit);
+  background-color: var(--qpyodide-table-header-bg);
+}
+
+/* On the cells and as an image, to cover row names, which have a color of their
+   own to stay in view. Cells that belong to several rows have no stripe. */
+:is(.qpyodide-output table:is(.dataframe, [id^="T_"]), .qpyodide-table) tbody tr:nth-child(even) > :not([rowspan]),
+.qpyodide-table tbody tr:nth-child(even)::after {
+  background-image: linear-gradient(var(--qpyodide-table-stripe), var(--qpyodide-table-stripe));
+}
+
+/* pandas tables come with a plain black border and no spacing. Those with a
+   style have no class, only an id that starts with T_. */
+.qpyodide-output table:is(.dataframe, [id^="T_"]) {
   margin: 0.35rem 0;
   font-size: 0.85em;
   font-variant-numeric: tabular-nums;
   border: none;
-  border-collapse: collapse;
+  border-bottom: 1px solid var(--qpyodide-table-line, var(--qpyodide-border));
+  border-spacing: 0;
+  border-collapse: separate;
 }
 
-.qpyodide-output table.dataframe :is(th, td) {
-  padding: 0.25rem 0.5rem;
+.qpyodide-output table:is(.dataframe, [id^="T_"]) :is(th, td) {
+  padding: 0.3rem 0.7rem;
   text-align: right;
   white-space: nowrap;
   border: none;
-  border-bottom: 1px solid var(--qpyodide-border);
-}
-
-.qpyodide-output table.dataframe :is(th, td):first-child {
-  padding-left: 0;
+  border-bottom: 1px solid var(--qpyodide-table-line, transparent);
 }
 
 /* Names break at an underscore or a space if the table is short of room. */
-.qpyodide-output table.dataframe thead th {
+.qpyodide-output table:is(.dataframe, [id^="T_"]) thead th {
   white-space: normal;
   line-height: 1.25;
   vertical-align: bottom;
 }
 
-.qpyodide-output table.dataframe tbody th {
+.qpyodide-output table:is(.dataframe, [id^="T_"]) thead tr:first-child th:first-child {
+  border-top-left-radius: 0.3rem;
+}
+
+.qpyodide-output table:is(.dataframe, [id^="T_"]) thead tr:first-child th:last-child {
+  border-top-right-radius: 0.3rem;
+}
+
+.qpyodide-output table:is(.dataframe, [id^="T_"]) tbody th {
   color: var(--qpyodide-muted);
   font-weight: 400;
 }
 
-.qpyodide-output table.dataframe tbody tr:last-child > * {
+/* polars has the types of the columns here. */
+.qpyodide-output table:is(.dataframe, [id^="T_"]) thead td {
+  padding-top: 0;
+  color: color-mix(in srgb, var(--qpyodide-table-header-text, currentColor) 65%, transparent);
+  font-size: 0.875em;
+}
+
+.qpyodide-output table:is(.dataframe, [id^="T_"]) tbody tr:last-child > * {
   border-bottom: none;
 }
 
@@ -408,23 +442,24 @@ body:is(.quarto-dark, .qpyodide-dark),
 }
 
 .qpyodide-variables-list .qpyodide-table :is(th, td) {
-  padding: 0.25rem 0.6rem;
+  padding: 0.3rem 0.7rem;
   text-align: right;
   white-space: nowrap;
   border: none;
-  border-bottom: 1px solid var(--qpyodide-border);
+  border-bottom: 1px solid var(--qpyodide-table-line, transparent);
 }
 
 /* Takes up the room that a narrow table leaves, to keep its columns together. */
 .qpyodide-table tr::after {
   display: table-cell;
   width: 100%;
-  border-bottom: 1px solid var(--qpyodide-border);
+  border-bottom: 1px solid var(--qpyodide-table-line, transparent);
   content: "";
 }
 
-.qpyodide-table thead tr::after {
-  background-color: var(--qpyodide-toolbar-bg);
+.qpyodide-variables-list .qpyodide-table thead tr:last-child th,
+.qpyodide-table thead tr:last-child::after {
+  border-bottom-color: var(--qpyodide-table-line, var(--qpyodide-border));
 }
 
 .qpyodide-variables-list .qpyodide-table tbody tr:last-child > *,
@@ -440,12 +475,11 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 .qpyodide-table thead th {
   vertical-align: bottom;
-  background-color: var(--qpyodide-toolbar-bg);
 }
 
 .qpyodide-table thead small {
   display: block;
-  color: var(--qpyodide-muted);
+  color: color-mix(in srgb, var(--qpyodide-table-header-text, currentColor) 65%, transparent);
   font-size: 0.875em;
   font-weight: 400;
 }
