@@ -1876,7 +1876,7 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 </style>
 <script type="module">
-globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Try this one first\")","id":1,"options":{"autorun":"false","builds-on":"","check":"true","classes":"sunny","column-types":"","comment":"","context":"interactive","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"false","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-1","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","row-numbers":"","save-edits":"true","warning":"true"}}],"homeDir":"/home/pyodide","indexURL":"https://cdn.jsdelivr.net/pyodide/v314.0.8/full/","isolationWorker":"./qpyodide-isolation-worker.js","packages":[],"panel":"margin","showHeaderMessage":false,"showLanguageLogo":"auto"};
+globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Try this one first\")","id":1,"options":{"autorun":"false","builds-on":"","check":"true","classes":"sunny","column-types":"","comment":"","context":"interactive","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"false","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-1","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","row-numbers":"","save-edits":"true","warning":"true"}},{"code":"import pandas as pd\n\npd.DataFrame({\n    \"day\": [\"Mon\", \"Tue\", \"Wed\", \"Thu\"],\n    \"steps\": [4120, 7310, 5005, 9482],\n    \"km\": [3.1, 5.6, 3.8, 7.2],\n})","id":2,"options":{"autorun":"false","builds-on":"","check":"true","classes":"blue-table","column-types":"","comment":"","context":"interactive","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"false","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-2","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","row-numbers":"","save-edits":"true","warning":"true"}}],"homeDir":"/home/pyodide","indexURL":"https://cdn.jsdelivr.net/pyodide/v314.0.8/full/","isolationWorker":"./qpyodide-isolation-worker.js","packages":[],"panel":"margin","showHeaderMessage":false,"showLanguageLogo":"auto"};
 
 </script>
 <script type="application/json" id="qpyodide-worker-source">"// quarto-pyodide worker.\n//\n// The page inlines this file and starts it as a module Web Worker from a blob\n// URL, so Python loads and runs off the main thread and the page stays\n// responsive. It speaks a small message protocol with qpyodide-engine.js:\n//\n//   page -> worker  {type: \"init\", indexURL, homeDir, packages, runtimeSource, exercisesSource, interruptBuffer, mayStartAgain}\n//                   {type: \"run\", runId, code, label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir, exercise, solution, checks, mistakes}\n//                   {type: \"cancel\", runId}\n//                   {type: \"input\", runId, text}\n//                   {type: \"variables\"}\n//                   {type: \"table\", view, envir, name, start}\n//   worker -> page  {type: \"status\", message}\n//                   {type: \"ready\", pyodideVersion, pythonVersion, failedPackages}\n//                   {type: \"fatal\", message}\n//                   {type: \"stuck\"}\n//                   {type: \"slow\", runId}\n//                   {type: \"stream\", runId, name, text}\n//                   {type: \"display\", runId, data, metadata}\n//                   {type: \"packages\", runId, names, wanted}\n//                   {type: \"loaded\", runId}\n//                   {type: \"input\", runId, prompt}\n//                   {type: \"verdict\", runId, correct, message, detail}\n//                   {type: \"done\", runId, error}\n//                   {type: \"variables\", variables}\n//                   {type: \"table\", view, envir, name, table}\n//\n// The file is also evaluated as a classic script by the unit tests, so it\n// uses no import or export statements.\n\n/**\n * Collects stdout and stderr text and posts it in batches, so a loop that\n * prints thousands of lines sends a handful of messages instead of thousands.\n */\nclass StreamBuffer {\n  constructor(post, now = () => performance.now(), maxDelayMs = 50, maxChars = 65536) {\n    this.post = post\n    this.now = now\n    this.maxDelayMs = maxDelayMs\n    this.maxChars = maxChars\n    this.runId = null\n    this.name = null\n    this.text = ''\n    this.lastPost = -Infinity\n    this.timer = null\n  }\n\n  write(name, text) {\n    if (!text) return\n    if (this.text && name !== this.name) this.flush()\n    if (!this.text) {\n      this.name = name\n      // Code that awaits gives the worker's event loop a turn; flush then so\n      // output appears while the cell is still running.\n      if (typeof setTimeout === 'function') {\n        this.timer = setTimeout(() => this.flush(), this.maxDelayMs)\n      }\n    }\n    this.text += text\n    // Synchronous code never gives the timer a turn, so a write decides for\n    // itself: post at once unless something was posted in the last 50 ms.\n    // A print followed by a long computation then shows before it.\n    if (this.text.length >= this.maxChars || this.now() - this.lastPost >= this.maxDelayMs) {\n      this.flush()\n    }\n  }\n\n  flush() {\n    if (this.timer !== null) {\n      clearTimeout(this.timer)\n      this.timer = null\n    }\n    if (!this.text) return\n    const message = { type: 'stream', runId: this.runId, name: this.name, text: this.text }\n    this.text = ''\n    this.name = null\n    this.lastPost = this.now()\n    this.post(message)\n  }\n}\n\n/**\n * Keyword arguments for the runtime's run(). Unset options become undefined:\n * Pyodide converts undefined to None but null to `jsnull`, which Python code\n * comparing against None does not expect.\n */\nfunction runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir, exercise, solution, checks, mistakes, setup, inherit, part }) {\n  const value = (option) => (option === null ? undefined : option)\n  return {\n    label,\n    warning,\n    fig_width: value(figWidth),\n    fig_height: value(figHeight),\n    dpi: value(dpi),\n    pixel_ratio: value(pixelRatio),\n    allow_input: input === true,\n    envir: value(envir),\n    exercise: exercise === true,\n    solution: value(solution),\n    checks: value(checks),\n    mistakes: value(mistakes),\n    setup: value(setup),\n    inherit: inherit !== false,\n    part: part === true,\n  }\n}\n\nconst errorMessage = (error) => (error && error.message) || String(error)\n\n/**\n * The packages among `names` that `code` imports itself. The rest are what\n * those depend on. Empty if Pyodide can't say.\n */\nfunction wantedPackages(pyodide, code, names) {\n  try {\n    const packages = pyodide.lockfile?.packages ?? pyodide._api.lockfile_packages\n    const found = pyodide.pyodide_py.code.find_imports(code)\n    const imported = new Set(found.toJs().map((module) => module.split('.')[0]))\n    found.destroy()\n    return Object.values(packages)\n      .filter(({ name, imports }) => names.includes(name) && imports.some((module) => imported.has(module.split('.')[0])))\n      .map(({ name }) => name)\n      .sort()\n  } catch {\n    return []\n  }\n}\n\n// How long a download may take before the file is requested again, how long that\n// second request may take, and how long if the first one failed altogether.\nconst PATIENCE_MS = 10000\nconst RETRY_MS = 4000\nconst LAST_CHANCE_MS = 60000\n\n/**\n * Gets past connections that are very slow for no reason the reader can do\n * anything about: a new one is often many times faster. The file is requested\n * again while the first request goes on. If the reader's own connection is slow\n * the second is no faster, so it soon ends, to leave the bandwidth to the first.\n * Each round takes twice as long as the one before.\n */\nfunction createRescuer({ fetch, onSlow = () => {} }) {\n  /** The response once all of it is there: a download can also stop halfway. */\n  async function complete(response) {\n    const { status, statusText, headers } = response\n    return new Response(await response.arrayBuffer(), { status, statusText, headers })\n  }\n\n  /**\n   * The file over another connection, or null. Browsers don't use the same\n   * connection for requests with and without credentials. The page may not read\n   * the answer to this one, but Chrome and Edge keep it in the cache for the\n   * next request. In others it doesn't help, and the first download goes on.\n   */\n  const freshCopy = (url, options, ms) => copy(url, options, ms, async (signal) => {\n    await fetch(url, { mode: 'no-cors', credentials: 'include', cache: 'reload', signal })\n  })\n\n  /** The file if all of it arrives in time, or null. `prepare` comes first. */\n  async function copy(url, options, ms, prepare = () => {}) {\n    const controller = new AbortController()\n    const timer = setTimeout(() => controller.abort(), ms)\n    try {\n      const { signal } = controller\n      await prepare(signal)\n      const response = await fetch(url, { ...options, signal })\n      return response.ok ? await complete(response) : null\n    } catch {\n      return null\n    } finally {\n      clearTimeout(timer)\n      // Nobody reads the answer to `prepare`. If it is still open when the worker\n      // ends, the browser drops the file from the cache.\n      controller.abort()\n    }\n  }\n\n  /**\n   * What `download` gives, or what `rescue` gives if that is sooner. `rescue`\n   * gets the time it may take, and gives undefined if that was not enough. After\n   * an error, `recover` does the same.\n   */\n  function either(download, rescue, stuck = () => true, recover = rescue) {\n    return new Promise((resolve, reject) => {\n      let round = 1\n      let timer = null\n      let over = false\n      const finish = (settle, value) => {\n        over = true\n        clearTimeout(timer)\n        settle(value)\n      }\n      const retry = async () => {\n        if (stuck()) {\n          onSlow()\n          const rescued = await rescue(round * RETRY_MS)\n          if (over) return\n          if (rescued !== undefined) {\n            finish(resolve, rescued)\n            return\n          }\n          round *= 2\n        }\n        timer = setTimeout(retry, round * PATIENCE_MS)\n      }\n      timer = setTimeout(retry, round * PATIENCE_MS)\n      download.then(\n        (value) => finish(resolve, value),\n        async (error) => {\n          clearTimeout(timer)\n          try {\n            const rescued = await recover(LAST_CHANCE_MS, error)\n            if (rescued === undefined) finish(reject, error)\n            else finish(resolve, rescued)\n          } catch (reason) {\n            finish(reject, reason)\n          }\n        },\n      )\n    })\n  }\n\n  return {\n    /** fetch() that looks after the files under `base`. The rest are requests by the reader's code. */\n    fetchFrom: (base) => (input, options) => {\n      const download = fetch(input, options)\n      if (!String(input).startsWith(base)) return download\n      return either(download.then(complete), async (ms) => (await freshCopy(input, options, ms)) ?? undefined)\n    },\n\n    /**\n     * What `download` gives, or null once there are copies of the `files` it\n     * still waits for. Starting again then finds them in the browser's cache.\n     */\n    load(download, files, arrived) {\n      // The browser lists these as arrived, whether or not they did.\n      const copied = new Map()\n      const missing = () => files().filter((url) => !(copied.get(url) ?? arrived(url)))\n      const replace = async (ms) => {\n        await Promise.all(missing().map(async (url) => copied.set(url, (await freshCopy(url, {}, ms)) !== null)))\n        return missing().length === 0 ? null : undefined\n      }\n      return either(download, replace, () => missing().length > 0, async (ms, cause) => {\n        // The browser also lists a file that broke off, or an error page in its\n        // place. Whole files come from the cache now, and the others again.\n        const listed = files().filter((url) => !missing().includes(url))\n        await Promise.all(listed.map(async (url) => copied.set(url, (await copy(url, {}, ms)) !== null)))\n        if ((await replace(ms)) === null) return null\n        const lost = new URL(missing()[0])\n        throw new Error(`Couldn't download ${lost.pathname.split('/').pop()} from ${lost.host}.`, { cause })\n      })\n    },\n  }\n}\n\n/**\n * What `start` gives. If Pyodide can't read its WebAssembly file, it only logs\n * that and never finishes. Here, that is an error like any other.\n */\nasync function noticeBrokenWasm(start, wasm = WebAssembly) {\n  const { instantiateStreaming } = wasm\n  try {\n    return await new Promise((resolve, reject) => {\n      wasm.instantiateStreaming = async (...given) => {\n        try {\n          return await instantiateStreaming(...given)\n        } catch (error) {\n          reject(error)\n          throw error\n        }\n      }\n      start().then(resolve, reject)\n    })\n  } finally {\n    wasm.instantiateStreaming = instantiateStreaming\n  }\n}\n\n/** The files that Pyodide loads to start. Releases before 314 have a script with another name. */\nfunction coreFiles(indexURL, version) {\n  const script = version.startsWith('0.') ? 'pyodide.asm.js' : 'pyodide.asm.mjs'\n  return ['pyodide.mjs', script, 'pyodide.asm.wasm', 'pyodide-lock.json', 'python_stdlib.zip'].map((file) => new URL(indexURL + file).href)\n}\n\n// The number Pyodide's interrupt flag has to hold for a KeyboardInterrupt.\nconst SIGINT = 2\n\n/**\n * The page's interrupt flag, for Pyodide. Pyodide reads it and then sets it to\n * 0, which loses a Stop that comes in between. Here, reading does both at once.\n */\nconst interruptFlag = (view) => ({\n  get 0() {\n    return Atomics.exchange(view, 0, 0)\n  },\n  set 0(value) {},\n})\n\nconst INTERRUPTED = { name: 'KeyboardInterrupt', message: 'Execution interrupted.', traceback: '', interrupted: true }\n\n/**\n * Runs cells, one at a time. On a cross-origin isolated page Stop sets the\n * interrupt flag, which stops Python code. Pyodide's package loader must not\n * see it: interrupted, it carries on and leaves a package half installed. Stop\n * also sends `cancel`, and during that phase the run then reports itself\n * interrupted at once and its code never runs. Python that is paused, in\n * input(), time.sleep() or await, does not see the flag either; `cancel` ends\n * the wait.\n */\nfunction createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {}, uninterrupted = (work) => work() }) {\n  let current = null\n\n  return {\n    async run(message) {\n      const { runId, code, solution, checks, mistakes, setup } = message\n      const state = { runId, loading: true, running: false, cancelled: false, answer: null }\n      current = state\n      // Post anything a cancelled run left behind under its own id, which the\n      // page ignores, rather than as this run's output.\n      buffer.flush()\n      buffer.runId = runId\n      let error = null\n      try {\n        let announced = false\n        // Apart, as a mistake in one would hide what the other imports.\n        const prepares = (setup ?? []).map(([, source]) => source)\n        for (const source of [...prepares, code, solution, ...(mistakes ?? []), checks].filter(Boolean)) {\n          await uninterrupted(() => pyodide.loadPackagesFromImports(source, {\n            messageCallback: (text) => {\n              const match = /^Loading (.+)$/.exec(text)\n              if (match && !announced) {\n                announced = true\n                const names = match[1].split(', ')\n                post({ type: 'packages', runId, names, wanted: wantedPackages(pyodide, source, names) })\n              }\n            },\n            errorCallback: (text) => buffer.write('stderr', text + '\\n'),\n          }))\n        }\n        state.loading = false\n        if (state.cancelled) return\n        if (announced) post({ type: 'loaded', runId })\n        state.running = true\n        const result = await runtime.run.callKwargs(code, runKwargs(message))\n        if (typeof result === 'string') error = JSON.parse(result)\n      } catch (caught) {\n        if (state.cancelled) return\n        // Stop can also land just before or after the reader's code.\n        error = caught?.type === 'KeyboardInterrupt'\n          ? INTERRUPTED\n          : { name: 'Error', message: errorMessage(caught), traceback: '', interrupted: false }\n      }\n      state.running = false\n      buffer.flush()\n      post({ type: 'done', runId, error })\n    },\n\n    cancel(runId) {\n      const state = current\n      if (!state || state.runId !== runId || state.cancelled) return\n      if (state.answer) {\n        // The missing answer raises KeyboardInterrupt. The flag would raise a\n        // second one while the first is being handled.\n        clearInterrupt()\n        state.answer(undefined)\n        state.answer = null\n        return\n      }\n      if (state.running) {\n        // This message only gets here while Python is paused. If the flag were\n        // still set, it would go off in the event loop's code.\n        clearInterrupt()\n        runtime.interrupt()\n        return\n      }\n      if (!state.loading) return\n      clearInterrupt()\n      state.cancelled = true\n      buffer.flush()\n      post({ type: 'done', runId, error: INTERRUPTED })\n    },\n\n    /** Tell the page if the run is waiting for packages for longer than usual. */\n    slow() {\n      if (!current?.loading || current.cancelled) return false\n      post({ type: 'slow', runId: current.runId })\n      return true\n    },\n\n    /** Ask the page for a line of input: a promise of the text, or undefined after Stop. */\n    ask(prompt) {\n      const state = current\n      buffer.flush()\n      return new Promise((resolve) => {\n        state.answer = resolve\n        post({ type: 'input', runId: state.runId, prompt })\n      })\n    },\n\n    answer(runId, text) {\n      const state = current\n      if (!state || state.runId !== runId || !state.answer) return\n      state.answer(text)\n      state.answer = null\n    },\n  }\n}\n\n/**\n * Load what cells may need right away: `micropip` to install packages, and what lets\n * `requests` and `urllib` read from the web. A copy of Pyodide that somebody hosts may\n * lack the latter.\n */\nasync function loadHelpers(pyodide) {\n  const quiet = { messageCallback: () => {} }\n  try {\n    await pyodide.loadPackage(['micropip', 'pyodide-http'], quiet)\n  } catch (error) {\n    if (!String(error).includes(\"'pyodide-http'\")) throw error\n    await pyodide.loadPackage(['micropip'], quiet)\n  }\n}\n\nself.qpyodideWorker = { StreamBuffer, interruptFlag, runKwargs, wantedPackages, createRescuer, noticeBrokenWasm, coreFiles, loadHelpers, createRunner }\n\nconst post = (message) => postMessage(message)\nconst buffer = new StreamBuffer(post)\n\nlet pyodide = null\nlet runtime = null\nlet runner = null\nlet ready = null\nlet started = false\nlet queue = Promise.resolve()\nlet interruptView = null\n\nfunction streamWriter(name) {\n  const decoder = new TextDecoder()\n  return {\n    write(bytes) {\n      buffer.write(name, decoder.decode(bytes, { stream: true }))\n      return bytes.length\n    },\n  }\n}\n\nasync function installPackages(packages) {\n  const micropip = pyodide.pyimport('micropip')\n  try {\n    await micropip.install(pyodide.toPy(packages))\n    return []\n  } catch {\n    // One bad name fails the whole batch. Install the rest one at a time so\n    // the reader gets everything that can be installed.\n    const failed = []\n    for (const name of packages) {\n      try {\n        await micropip.install(name)\n      } catch {\n        failed.push(name)\n      }\n    }\n    return failed\n  } finally {\n    micropip.destroy()\n  }\n}\n\n/** Download and start Pyodide. Null means that a new worker would be faster. */\nasync function loadCore({ indexURL, homeDir, mayStartAgain }) {\n  const rescuer = createRescuer({\n    fetch: self.fetch.bind(self),\n    onSlow: () => {\n      if (runner?.slow() || started) return\n      const doing = pyodide ? 'installing packages' : 'loading Python'\n      post({ type: 'status', message: `Still ${doing}. The connection seems slow.` })\n    },\n  })\n  let release = ''\n  const start = async () => {\n    const { loadPyodide, version } = await import(indexURL + 'pyodide.mjs')\n    release = version\n    return noticeBrokenWasm(() => loadPyodide({ indexURL, env: { HOME: homeDir } }))\n  }\n  const files = () => coreFiles(indexURL, release)\n  const arrived = (url) => performance.getEntriesByName(url).length > 0\n  const core = await (mayStartAgain ? rescuer.load(start(), files, arrived) : start())\n  // Only packages from here on. Browsers can't start a script again, and they\n  // keep the compiled WebAssembly only if Pyodide downloads it by itself.\n  self.fetch = rescuer.fetchFrom(indexURL)\n  return core\n}\n\nasync function init(message) {\n  const { indexURL, homeDir, packages = [], runtimeSource, exercisesSource, interruptBuffer } = message\n  try {\n    pyodide = await loadCore(message)\n    if (!pyodide) {\n      post({ type: 'stuck' })\n      return\n    }\n    pyodide.setStdout(streamWriter('stdout'))\n    pyodide.setStderr(streamWriter('stderr'))\n    pyodide.setStdin({ error: true })\n    if (interruptBuffer) {\n      interruptView = new Int32Array(interruptBuffer)\n      pyodide.setInterruptBuffer(interruptFlag(interruptView))\n    }\n\n    post({ type: 'status', message: 'Loading Python…' })\n    await loadHelpers(pyodide)\n\n    pyodide.FS.mkdirTree('/tmp/qpyodide')\n    pyodide.FS.writeFile('/tmp/qpyodide/_qpyodide.py', runtimeSource)\n    if (exercisesSource) pyodide.FS.writeFile('/tmp/qpyodide/_qpyodide_exercises.py', exercisesSource)\n    pyodide.runPython(\"import sys\\nif '/tmp/qpyodide' not in sys.path: sys.path.insert(0, '/tmp/qpyodide')\")\n    runtime = pyodide.pyimport('_qpyodide')\n\n    const emit = (json) => {\n      buffer.flush()\n      post({ ...JSON.parse(json), runId: buffer.runId })\n    }\n    const setInterrupt = (value) => {\n      if (interruptView) Atomics.store(interruptView, 0, value)\n    }\n    const clearInterrupt = () => setInterrupt(0)\n    runtime.setup(emit, homeDir, (prompt) => runner.ask(prompt), { set: () => setInterrupt(SIGINT), clear: clearInterrupt })\n    runner = createRunner({ pyodide, runtime, post, buffer, clearInterrupt, uninterrupted })\n\n    let failedPackages = []\n    if (packages.length > 0) {\n      post({ type: 'status', message: `Installing ${packages.join(', ')}` })\n      failedPackages = await installPackages(packages)\n    }\n\n    started = true\n    post({\n      type: 'ready',\n      pyodideVersion: pyodide.version,\n      pythonVersion: pyodide.runPython('import sys\\nsys.version.split()[0]'),\n      failedPackages,\n    })\n  } catch (error) {\n    post({ type: 'fatal', message: errorMessage(error) })\n    throw error\n  }\n}\n\n/** Do `work` without Python seeing the interrupt flag. */\nasync function uninterrupted(work) {\n  if (!interruptView) return work()\n  pyodide.setInterruptBuffer(undefined)\n  try {\n    return await work()\n  } finally {\n    pyodide.setInterruptBuffer(interruptFlag(interruptView))\n  }\n}\n\n/** List the variables. A Stop meant for the next run must not end this instead. */\nfunction listVariables() {\n  return uninterrupted(() => post({ type: 'variables', variables: JSON.parse(runtime.variables()) }))\n}\n\n/** Read some rows of a table. */\nfunction readTable({ view, envir, name, start }) {\n  return uninterrupted(() => post({ type: 'table', view, envir, name, table: JSON.parse(runtime.table(name, envir ?? '', start)) }))\n}\n\n// Registered before anything is awaited: a module worker drops messages that\n// arrive while its top level is still waiting.\nself.onmessage = (event) => {\n  const message = event.data\n  if (message.type === 'init') {\n    ready = init(message)\n  } else if (message.type === 'cancel') {\n    // Handled at once, not queued: the run it names may be awaiting packages.\n    runner?.cancel(message.runId)\n  } else if (message.type === 'input') {\n    // Also at once: the run is paused until this arrives.\n    runner?.answer(message.runId, message.text)\n  } else if (message.type === 'variables') {\n    // Between runs: code that is still running may be changing them.\n    queue = queue.then(listVariables).catch(() => {})\n  } else if (message.type === 'table') {\n    queue = queue.then(() => readTable(message)).catch(() => {})\n  } else if (message.type === 'run') {\n    // Runs wait for startup and then go one at a time, in the order sent.\n    const startup = ready ?? Promise.reject(new Error('Python has not been started.'))\n    queue = queue\n      .then(() => startup)\n      .then(\n        () => runner.run(message),\n        (error) => post({\n          type: 'done',\n          runId: message.runId,\n          error: { name: 'Error', message: errorMessage(error), traceback: '', interrupted: false },\n        }),\n      )\n  }\n}\n"</script>
@@ -5500,6 +5500,12 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Try this one first\")","i
  <span class="menu-text">Hiding and Running Code</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-slides.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Slides</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -5638,6 +5644,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Try this one first\")","i
   <ul>
   <li><a href="#colors" id="toc-colors" class="nav-link active" aria-current="location" data-scroll-target="#colors">Colors</a></li>
   <li><a href="#some-cells-only" id="toc-some-cells-only" class="nav-link" data-scroll-target="#some-cells-only">Some cells only</a></li>
+  <li><a href="#tables" id="toc-tables" class="nav-link" data-scroll-target="#tables">Tables</a></li>
   <li><a href="#light-and-dark-mode" id="toc-light-and-dark-mode" class="nav-link" data-scroll-target="#light-and-dark-mode">Light and dark mode</a></li>
   <li><a href="#parts-of-a-cell" id="toc-parts-of-a-cell" class="nav-link" data-scroll-target="#parts-of-a-cell">Parts of a cell</a></li>
   </ul>
@@ -5704,6 +5711,74 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Try this one first\")","i
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">html</span><span class="kw">:</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">css</span><span class="kw">:</span><span class="at"> styles.css</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>These are the variables you are most likely to want:</p>
+<div style="overflow-x: auto;">
+<svg id="drawing-colors" xmlns="http://www.w3.org/2000/svg" viewbox="-4 -4 768 396" role="img" aria-label="Which variable colors which part of a cell. --qpyodide-toolbar-bg is the bar on top, --qpyodide-border the frame, --qpyodide-logo the logo, --qpyodide-button-bg and --qpyodide-button-border the Run button, --qpyodide-text its label, --qpyodide-muted the run number, --qpyodide-stdout the printed text, --qpyodide-stderr and --qpyodide-error-bg an error, and --qpyodide-ready the dot in the panel.">
+  <style>
+    #drawing-colors { --text: var(--qpyodide-text, #212529); --muted: var(--qpyodide-muted, #6c757d); --border: var(--qpyodide-border, #dee2e6); --toolbar-bg: var(--qpyodide-toolbar-bg, #f6f7f8); --button-bg: var(--qpyodide-button-bg, #ffffff); --button-border: var(--qpyodide-button-border, #c9ced4); --ready: var(--qpyodide-ready, #0d7a20); --stderr: var(--qpyodide-stderr, #b3261e); --logo: var(--qpyodide-logo, #3776ab); --code-keyword: var(--qpyodide-code-keyword, #0000ff); --code-number: var(--qpyodide-code-number, #098658); --stdout: var(--qpyodide-stdout, #111111); --error-bg: var(--qpyodide-error-bg, #fdecea); --error-border: var(--qpyodide-error-border, #f1aeb5); }
+    .quarto-dark #drawing-colors { --text: var(--qpyodide-text, #e9ecef); --muted: var(--qpyodide-muted, #adb5bd); --border: var(--qpyodide-border, #3d4247); --toolbar-bg: var(--qpyodide-toolbar-bg, #2b2f33); --button-bg: var(--qpyodide-button-bg, #363b40); --button-border: var(--qpyodide-button-border, #545b62); --ready: var(--qpyodide-ready, #5cd17a); --stderr: var(--qpyodide-stderr, #ff8a80); --logo: var(--qpyodide-logo, #6ea8d8); --code-keyword: var(--qpyodide-code-keyword, #569cd6); --code-number: var(--qpyodide-code-number, #b5cea8); --stdout: var(--qpyodide-stdout, #eeeeee); --error-bg: var(--qpyodide-error-bg, #3b1d1d); --error-border: var(--qpyodide-error-border, #7a2e2e); }
+    #drawing-colors { display:block; width:100%; min-width:31rem; height:auto; margin:1rem 0; font-family:var(--bs-body-font-family,system-ui,sans-serif); font-size:13.5px }
+    #drawing-colors text { fill:var(--text); white-space:pre }
+    #drawing-colors .muted { fill:var(--muted) }
+    #drawing-colors .mono { font-family:var(--bs-font-monospace,ui-monospace,Menlo,Consolas,monospace); font-size:13px }
+    #drawing-colors .small { font-size:12px }
+    #drawing-colors .head2 { font-weight:600 }
+    #drawing-colors .frame { fill:none; stroke:var(--border) }
+    #drawing-colors .bar { fill:var(--toolbar-bg) }
+    #drawing-colors .paper { fill:var(--bs-body-bg,#fff) }
+    #drawing-colors .button { fill:var(--button-bg); stroke:var(--button-border) }
+    #drawing-colors .icon { fill:var(--text) }
+    #drawing-colors .icon.muted { fill:var(--muted) }
+    #drawing-colors .kw { fill:var(--code-keyword) }
+    #drawing-colors .num { fill:var(--code-number) }
+    #drawing-colors .bad { fill:var(--stderr) }
+    #drawing-colors .out { fill:var(--stdout) }
+    #drawing-colors .swatch { stroke:var(--muted); stroke-opacity:.6 }
+    #drawing-colors .note text { fill:var(--logo) }
+    #drawing-colors .lead { fill:none; stroke:var(--logo); stroke-width:1.25 }
+    #drawing-colors .dot { fill:var(--logo) }
+    #drawing-colors .ring { fill:var(--logo); fill-opacity:.1; stroke:var(--logo); stroke-width:1.5; opacity:0; transition:opacity .15s }
+    #drawing-colors .note { transition:opacity .15s }
+    #drawing-colors .note:hover .ring { opacity:1 }
+    #drawing-colors:has(.note:hover) .note:not(:hover) { opacity:.25 }
+  </style>
+  <rect x="0.5" y="128.5" width="539" height="189" rx="8" class="paper"></rect>
+  <path d="M.5 168V136.5a8 8 0 0 1 8-8H531.5a8 8 0 0 1 8 8V168z" class="bar"></path>
+  <path d="M.5 266h539v43.5a8 8 0 0 1-8 8H8.5a8 8 0 0 1-8-8z" style="fill:var(--error-bg)"></path>
+  <path d="M0 266.5H540" fill="none" style="stroke:var(--error-border)"></path>
+  <text x="48" y="290" class="mono small bad">NameError: name 'step' is not defined</text>
+  <rect x="0.5" y="128.5" width="539" height="189" rx="8" class="frame"></rect>
+  <path d="M0 168.5L540 168.5" class="frame"></path>
+  <path d="M0 226.5L540 226.5" class="frame"></path>
+  <g transform="translate(12 140) scale(0.0312)" class="icon" style="fill:var(--logo)"><!--! Font Awesome Free 6.5.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc. --><path d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6zM286.2 404c11.1 0 20.1 9.1 20.1 20.3 0 11.3-9 20.4-20.1 20.4-11 0-20.1-9.2-20.1-20.4.1-11.3 9.1-20.3 20.1-20.3zM167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4zm-6.7-142.6c-11.1 0-20.1-9.1-20.1-20.3.1-11.3 9-20.4 20.1-20.4 11 0 20.1 9.2 20.1 20.4s-9 20.3-20.1 20.3z"></path></g>
+  <rect x="40" y="134" width="64" height="28" rx="4" class="button"></rect>
+  <g transform="translate(48 140) scale(1.0)" class="icon"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"></path></g>
+  <text x="68" y="152.8">Run</text>
+  <text x="118" y="153" class="mono muted">[1]</text>
+  <g transform="translate(151 142) scale(0.812)" class="icon bad"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"></path></g>
+  <text x="169" y="153" class="bad">Error</text>
+  <g transform="translate(510 141) scale(0.875)" class="icon muted"><path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"></path></g>
+  <text x="34" y="192" class="mono muted" text-anchor="end">1</text>
+  <text x="48" y="192" class="mono"><tspan class="kw">print</tspan>(sum([<tspan class="num">4</tspan>, <tspan class="num">7</tspan>])) </text>
+  <text x="34" y="213" class="mono muted" text-anchor="end">2</text>
+  <text x="48" y="213" class="mono">step</text>
+  <text x="48" y="251" class="mono out">11</text>
+  <text x="12" y="358" class="head2">Python</text>
+  <circle cx="70" cy="353.5" r="4.25" style="fill:var(--ready)"></circle>
+  <text x="12" y="380" class="muted">Ready</text>
+  <g class="note"><rect x="-3" y="125" width="546" height="196" rx="4" class="ring"></rect><path d="M476 6L476 128.5" class="lead"></path><circle cx="476" cy="128.5" r="2.5" class="dot"></circle><rect x="456.5" y="6.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--border)"></rect><text x="449" y="16" class="mono small" text-anchor="end">--qpyodide-border</text></g>
+  <g class="note"><rect x="3" y="269" width="534" height="46" rx="4" class="ring"></rect><path d="M480 305L558 305" class="lead"></path><circle cx="480" cy="305" r="2.5" class="dot"></circle><rect x="566.5" y="299.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--error-bg)"></rect><text x="584" y="309.3" class="mono small">--qpyodide-error-bg</text></g>
+  <g class="note"><rect x="2" y="130" width="536" height="37" rx="4" class="ring"></rect><path d="M420 75L420 148" class="lead"></path><circle cx="420" cy="148" r="2.5" class="dot"></circle><rect x="400.5" y="75.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--toolbar-bg)"></rect><text x="393" y="85" class="mono small" text-anchor="end">--qpyodide-toolbar-bg</text></g>
+  <g class="note"><rect x="42" y="273" width="279.1" height="26" rx="4" class="ring"></rect><path d="M323.1 286L558 286" class="lead"></path><circle cx="323.1" cy="286" r="2.5" class="dot"></circle><rect x="566.5" y="280.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--stderr)"></rect><text x="584" y="290.3" class="mono small">--qpyodide-stderr</text></g>
+  <g class="note"><rect x="38" y="132" width="68" height="32" rx="4" class="ring"></rect><path d="M48 29L48 134" class="lead"></path><circle cx="48" cy="134" r="2.5" class="dot"></circle><rect x="56.5" y="29.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--button-border)"></rect><text x="74" y="39" class="mono small">--qpyodide-button-border</text></g>
+  <g class="note"><rect x="43" y="137" width="58" height="22" rx="4" class="ring"></rect><path d="M62 52L62 141" class="lead"></path><circle cx="62" cy="141" r="2.5" class="dot"></circle><rect x="70.5" y="52.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--button-bg)"></rect><text x="88" y="62" class="mono small">--qpyodide-button-bg</text></g>
+  <g class="note"><rect x="113" y="135" width="32" height="26" rx="4" class="ring"></rect><path d="M128 98L128 139" class="lead"></path><circle cx="128" cy="139" r="2.5" class="dot"></circle><rect x="136.5" y="98.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--muted)"></rect><text x="154" y="108" class="mono small">--qpyodide-muted</text></g>
+  <g class="note"><rect x="64" y="137" width="36" height="22" rx="4" class="ring"></rect><path d="M82 75L82 141" class="lead"></path><circle cx="82" cy="141" r="2.5" class="dot"></circle><rect x="90.5" y="75.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--text)"></rect><text x="108" y="85" class="mono small">--qpyodide-text</text></g>
+  <g class="note"><rect x="42" y="233" width="30" height="26" rx="4" class="ring"></rect><path d="M73.6 246.5L558 246.5" class="lead"></path><circle cx="73.6" cy="246.5" r="2.5" class="dot"></circle><rect x="566.5" y="241" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--stdout)"></rect><text x="584" y="250.8" class="mono small">--qpyodide-stdout</text></g>
+  <g class="note"><rect x="8" y="136" width="24" height="24" rx="4" class="ring"></rect><path d="M20 6L20 137" class="lead"></path><circle cx="20" cy="137" r="2.5" class="dot"></circle><rect x="28.5" y="6.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--logo)"></rect><text x="46" y="16" class="mono small">--qpyodide-logo</text></g>
+  <g class="note"><rect x="61" y="344.5" width="18" height="18" rx="4" class="ring"></rect><path d="M84 353.5L558 353.5" class="lead"></path><circle cx="84" cy="353.5" r="2.5" class="dot"></circle><rect x="566.5" y="348" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--ready)"></rect><text x="584" y="357.8" class="mono small">--qpyodide-ready</text></g>
+</svg>
+
+</div>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 36%">
@@ -5804,19 +5879,221 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Try this one first\")","i
 <div id="qpyodide-insertion-location-1"><pre class="qpyodide-static" style="font-size: 1em"><code>print("Try this one first")</code></pre></div>
 <noscript>To run the code on this page, open it in a browser with JavaScript.</noscript>
 </section>
+<section id="tables" class="level1">
+<h1>Tables</h1>
+<p>Four more variables color the data frames from pandas and polars, in the output and in the window with the variables:</p>
+<div style="overflow-x: auto;">
+<svg id="drawing-tables" xmlns="http://www.w3.org/2000/svg" viewbox="-4 -4 768 186" role="img" aria-label="The variables that color a table. --qpyodide-table-header-bg is the band behind the names, --qpyodide-table-header-text the names, --qpyodide-table-stripe every other row and --qpyodide-table-line the lines between the rows.">
+  <style>
+    #drawing-tables { --text: var(--qpyodide-text, #212529); --muted: var(--qpyodide-muted, #6c757d); --border: var(--qpyodide-border, #dee2e6); --logo: var(--qpyodide-logo, #3776ab); --table-header-bg: var(--qpyodide-table-header-bg, #eceef0); --table-stripe: var(--qpyodide-table-stripe, rgba(33,37,41,.04)); }
+    .quarto-dark #drawing-tables { --text: var(--qpyodide-text, #e9ecef); --muted: var(--qpyodide-muted, #adb5bd); --border: var(--qpyodide-border, #3d4247); --logo: var(--qpyodide-logo, #6ea8d8); --table-header-bg: var(--qpyodide-table-header-bg, #343a40); --table-stripe: var(--qpyodide-table-stripe, rgba(255,255,255,.045)); }
+    #drawing-tables { display:block; width:100%; min-width:31rem; height:auto; margin:1rem 0; font-family:var(--bs-body-font-family,system-ui,sans-serif); font-size:13.5px }
+    #drawing-tables text { fill:var(--text); white-space:pre }
+    #drawing-tables .muted { fill:var(--muted) }
+    #drawing-tables .mono { font-family:var(--bs-font-monospace,ui-monospace,Menlo,Consolas,monospace); font-size:13px }
+    #drawing-tables .small { font-size:12px }
+    #drawing-tables .head2 { font-weight:600 }
+    #drawing-tables .frame { fill:none; stroke:var(--border) }
+    #drawing-tables .lit { fill:#fff }
+    #drawing-tables .note text { fill:var(--logo) }
+    #drawing-tables .lead { fill:none; stroke:var(--logo); stroke-width:1.25 }
+    #drawing-tables .dot { fill:var(--logo) }
+    #drawing-tables .ring { fill:var(--logo); fill-opacity:.1; stroke:var(--logo); stroke-width:1.5; opacity:0; transition:opacity .15s }
+    #drawing-tables .note { transition:opacity .15s }
+    #drawing-tables .note:hover .ring { opacity:1 }
+    #drawing-tables:has(.note:hover) .note:not(:hover) { opacity:.25 }
+  </style>
+  <text x="0" y="12" class="muted">As it comes</text>
+  <path d="M0 60V33a5 5 0 0 1 5-5H231a5 5 0 0 1 5 5V60z" style="fill:var(--table-header-bg)"></path>
+  <text x="78" y="49" class="head2" text-anchor="end">day</text>
+  <text x="152" y="49" class="head2" text-anchor="end">steps</text>
+  <text x="218" y="49" class="head2" text-anchor="end">km</text>
+  <text x="24" y="79" class="muted" text-anchor="end">0</text>
+  <text x="78" y="79" text-anchor="end">Mon</text>
+  <text x="152" y="79" text-anchor="end">4120</text>
+  <text x="218" y="79" text-anchor="end">3.1</text>
+  <rect x="0" y="88" width="236" height="28" style="fill:var(--table-stripe)"></rect>
+  <text x="24" y="107" class="muted" text-anchor="end">1</text>
+  <text x="78" y="107" text-anchor="end">Tue</text>
+  <text x="152" y="107" text-anchor="end">7310</text>
+  <text x="218" y="107" text-anchor="end">5.6</text>
+  <text x="24" y="135" class="muted" text-anchor="end">2</text>
+  <text x="78" y="135" text-anchor="end">Wed</text>
+  <text x="152" y="135" text-anchor="end">5005</text>
+  <text x="218" y="135" text-anchor="end">3.8</text>
+  <rect x="0" y="144" width="236" height="28" style="fill:var(--table-stripe)"></rect>
+  <text x="24" y="163" class="muted" text-anchor="end">3</text>
+  <text x="78" y="163" text-anchor="end">Thu</text>
+  <text x="152" y="163" text-anchor="end">9482</text>
+  <text x="218" y="163" text-anchor="end">7.2</text>
+  <path d="M0 171.5L236 171.5" class="frame"></path>
+  <text x="524" y="12" class="muted">With your colors</text>
+  <path d="M524 60V33a5 5 0 0 1 5-5H755a5 5 0 0 1 5 5V60z" fill="#3776ab"></path>
+  <text x="602" y="49" class="head2 lit" text-anchor="end">day</text>
+  <text x="676" y="49" class="head2 lit" text-anchor="end">steps</text>
+  <text x="742" y="49" class="head2 lit" text-anchor="end">km</text>
+  <text x="548" y="79" class="muted" text-anchor="end">0</text>
+  <text x="602" y="79" text-anchor="end">Mon</text>
+  <text x="676" y="79" text-anchor="end">4120</text>
+  <text x="742" y="79" text-anchor="end">3.1</text>
+  <path d="M524 87.5h236" stroke="#3776ab55" fill="none"></path>
+  <rect x="524" y="88" width="236" height="28" fill="#3776ab1f"></rect>
+  <text x="548" y="107" class="muted" text-anchor="end">1</text>
+  <text x="602" y="107" text-anchor="end">Tue</text>
+  <text x="676" y="107" text-anchor="end">7310</text>
+  <text x="742" y="107" text-anchor="end">5.6</text>
+  <path d="M524 115.5h236" stroke="#3776ab55" fill="none"></path>
+  <text x="548" y="135" class="muted" text-anchor="end">2</text>
+  <text x="602" y="135" text-anchor="end">Wed</text>
+  <text x="676" y="135" text-anchor="end">5005</text>
+  <text x="742" y="135" text-anchor="end">3.8</text>
+  <path d="M524 143.5h236" stroke="#3776ab55" fill="none"></path>
+  <rect x="524" y="144" width="236" height="28" fill="#3776ab1f"></rect>
+  <text x="548" y="163" class="muted" text-anchor="end">3</text>
+  <text x="602" y="163" text-anchor="end">Thu</text>
+  <text x="676" y="163" text-anchor="end">9482</text>
+  <text x="742" y="163" text-anchor="end">7.2</text>
+  <path d="M524 171.5h236" stroke="#3776ab55" fill="none"></path>
+  <g class="note"><rect x="-3" y="25" width="242" height="38" rx="7" class="ring"></rect><rect x="521" y="25" width="242" height="38" rx="7" class="ring"></rect><path d="M277.8 52C254.9 52 254.9 53 232 53" class="lead"></path><circle cx="232" cy="53" r="2.5" class="dot"></circle><path d="M482.2 52C503.1 52 503.1 53 524 53" class="lead"></path><path d="M524 53H532" stroke="#fff" stroke-width="1.25"></path><circle cx="532" cy="53" r="2.5" class="lit"></circle><text x="380" y="56.5" class="mono small" text-anchor="middle">--qpyodide-table-header-bg</text></g>
+  <g class="note"><rect x="-3" y="86" width="242" height="32" rx="4" class="ring"></rect><rect x="-3" y="142" width="242" height="32" rx="4" class="ring"></rect><rect x="521" y="86" width="242" height="32" rx="4" class="ring"></rect><rect x="521" y="142" width="242" height="32" rx="4" class="ring"></rect><path d="M288.6 102C260.3 102 260.3 102 232 102" class="lead"></path><circle cx="232" cy="102" r="2.5" class="dot"></circle><path d="M471.4 102C499.7 102 499.7 102 528 102" class="lead"></path><circle cx="528" cy="102" r="2.5" class="dot"></circle><text x="380" y="106.5" class="mono small" text-anchor="middle">--qpyodide-table-stripe</text></g>
+  <g class="note"><rect x="44" y="33" width="182" height="22" rx="4" class="ring"></rect><rect x="568" y="33" width="182" height="22" rx="4" class="ring"></rect><path d="M270.5 14C246.2 14 246.2 44 222 44" class="lead"></path><circle cx="222" cy="44" r="2.5" class="dot"></circle><path d="M489.5 14C506.8 14 506.8 44 524 44" class="lead"></path><path d="M524 44H564" stroke="#fff" stroke-width="1.25"></path><circle cx="564" cy="44" r="2.5" class="lit"></circle><text x="380" y="18.5" class="mono small" text-anchor="middle">--qpyodide-table-header-text</text></g>
+  <g class="note"><rect x="-3" y="167" width="242" height="9" rx="4" class="ring"></rect><rect x="521" y="167" width="242" height="9" rx="4" class="ring"></rect><path d="M295.9 152C263.9 152 263.9 171.5 232 171.5" class="lead"></path><circle cx="232" cy="171.5" r="2.5" class="dot"></circle><path d="M464.1 152C496.1 152 496.1 171.5 528 171.5" class="lead"></path><circle cx="528" cy="171.5" r="2.5" class="dot"></circle><text x="380" y="156.5" class="mono small" text-anchor="middle">--qpyodide-table-line</text></g>
+</svg>
+
+</div>
+<p>Set them for the whole site as above, or for some cells with the <a href="./qpyodide-cell-options.html#running"><code>classes</code></a> option. See-through stripes and lines fit light and dark pages alike:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode css code-with-copy"><code class="sourceCode css"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">.blue-table</span> {</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="va">--qpyodide-table-header-bg</span><span class="ch">:</span> <span class="cn">#3776ab</span><span class="op">;</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="va">--qpyodide-table-header-text</span><span class="ch">:</span> <span class="cn">#ffffff</span><span class="op">;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="va">--qpyodide-table-stripe</span><span class="ch">:</span> <span class="fu">rgba(</span><span class="dv">55</span><span class="op">,</span> <span class="dv">118</span><span class="op">,</span> <span class="dv">171</span><span class="op">,</span> <span class="dv">0.12</span><span class="fu">)</span><span class="op">;</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="va">--qpyodide-table-line</span><span class="ch">:</span> <span class="fu">rgba(</span><span class="dv">55</span><span class="op">,</span> <span class="dv">118</span><span class="op">,</span> <span class="dv">171</span><span class="op">,</span> <span class="dv">0.35</span><span class="fu">)</span><span class="op">;</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<style>
+.blue-table {
+  --qpyodide-table-header-bg: #3776ab;
+  --qpyodide-table-header-text: #ffffff;
+  --qpyodide-table-stripe: rgba(55, 118, 171, 0.12);
+  --qpyodide-table-line: rgba(55, 118, 171, 0.35);
+}
+</style>
+<div id="qpyodide-insertion-location-2"><pre class="qpyodide-static" style="font-size: 1em"><code>import pandas as pd
+
+pd.DataFrame({
+    "day": ["Mon", "Tue", "Wed", "Thu"],
+    "steps": [4120, 7310, 5005, 9482],
+    "km": [3.1, 5.6, 3.8, 7.2],
+})</code></pre></div>
+</section>
 <section id="light-and-dark-mode" class="level1">
 <h1>Light and dark mode</h1>
 <p>A site with two themes gets a toggle, and the cells and their editors switch along with it:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span><span class="kw">:</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">html</span><span class="kw">:</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">theme</span><span class="kw">:</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">light</span><span class="kw">:</span><span class="at"> cosmo</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">dark</span><span class="kw">:</span><span class="at"> darkly</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span><span class="kw">:</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">html</span><span class="kw">:</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">theme</span><span class="kw">:</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">light</span><span class="kw">:</span><span class="at"> cosmo</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">dark</span><span class="kw">:</span><span class="at"> darkly</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>A page with a single dark theme gets dark cells. Slides work the same way with a theme such as <code>dark</code> or <code>night</code>.</p>
 </section>
 <section id="parts-of-a-cell" class="level1">
 <h1>Parts of a cell</h1>
 <p>For anything beyond colors, these classes name the parts of a cell:</p>
+<div style="overflow-x: auto;">
+<svg id="drawing-classes" xmlns="http://www.w3.org/2000/svg" viewbox="-4 -4 768 686" role="img" aria-label="The classes of the parts of a cell. .qpyodide-interactive-area is the whole cell. .qpyodide-editor-toolbar is the bar on top, with .qpyodide-language, .qpyodide-button-run, .qpyodide-run-number, .qpyodide-cell-status, .qpyodide-button-reset and .qpyodide-button-copy. Below it is .qpyodide-editor. Then .qpyodide-output holds .qpyodide-output-stdout, .qpyodide-figure and .qpyodide-output-error. A running cell also has .qpyodide-activity, and its data-phase attribute is running.">
+  <style>
+    #drawing-classes { --text: var(--qpyodide-text, #212529); --muted: var(--qpyodide-muted, #6c757d); --border: var(--qpyodide-border, #dee2e6); --toolbar-bg: var(--qpyodide-toolbar-bg, #f6f7f8); --button-bg: var(--qpyodide-button-bg, #ffffff); --button-border: var(--qpyodide-button-border, #c9ced4); --stop: var(--qpyodide-stop, #b3261e); --stderr: var(--qpyodide-stderr, #b3261e); --focus: var(--qpyodide-focus, #0d6efd); --input-bg: var(--qpyodide-input-bg, #f0f6ff); --logo: var(--qpyodide-logo, #3776ab); --code-keyword: var(--qpyodide-code-keyword, #0000ff); --code-number: var(--qpyodide-code-number, #098658); --stdout: var(--qpyodide-stdout, #111111); --error-bg: var(--qpyodide-error-bg, #fdecea); --error-border: var(--qpyodide-error-border, #f1aeb5); }
+    .quarto-dark #drawing-classes { --text: var(--qpyodide-text, #e9ecef); --muted: var(--qpyodide-muted, #adb5bd); --border: var(--qpyodide-border, #3d4247); --toolbar-bg: var(--qpyodide-toolbar-bg, #2b2f33); --button-bg: var(--qpyodide-button-bg, #363b40); --button-border: var(--qpyodide-button-border, #545b62); --stop: var(--qpyodide-stop, #ff8a80); --stderr: var(--qpyodide-stderr, #ff8a80); --focus: var(--qpyodide-focus, #6ea8fe); --input-bg: var(--qpyodide-input-bg, #262d38); --logo: var(--qpyodide-logo, #6ea8d8); --code-keyword: var(--qpyodide-code-keyword, #569cd6); --code-number: var(--qpyodide-code-number, #b5cea8); --stdout: var(--qpyodide-stdout, #eeeeee); --error-bg: var(--qpyodide-error-bg, #3b1d1d); --error-border: var(--qpyodide-error-border, #7a2e2e); }
+    #drawing-classes { display:block; width:100%; min-width:31rem; height:auto; margin:1rem 0; font-family:var(--bs-body-font-family,system-ui,sans-serif); font-size:13.5px }
+    #drawing-classes text { fill:var(--text); white-space:pre }
+    #drawing-classes .muted { fill:var(--muted) }
+    #drawing-classes .mono { font-family:var(--bs-font-monospace,ui-monospace,Menlo,Consolas,monospace); font-size:13px }
+    #drawing-classes .small { font-size:12px }
+    #drawing-classes .frame { fill:none; stroke:var(--border) }
+    #drawing-classes .bar { fill:var(--toolbar-bg) }
+    #drawing-classes .paper { fill:var(--bs-body-bg,#fff) }
+    #drawing-classes .button { fill:var(--button-bg); stroke:var(--button-border) }
+    #drawing-classes .icon { fill:var(--text) }
+    #drawing-classes .icon.muted { fill:var(--muted) }
+    #drawing-classes .kw { fill:var(--code-keyword) }
+    #drawing-classes .num { fill:var(--code-number) }
+    #drawing-classes .bad { fill:var(--stderr) }
+    #drawing-classes .out { fill:var(--stdout) }
+    #drawing-classes .note text { fill:var(--logo) }
+    #drawing-classes .lead { fill:none; stroke:var(--logo); stroke-width:1.25 }
+    #drawing-classes .dot { fill:var(--logo) }
+    #drawing-classes .ring { fill:var(--logo); fill-opacity:.1; stroke:var(--logo); stroke-width:1.5; opacity:0; transition:opacity .15s }
+    #drawing-classes .note { transition:opacity .15s }
+    #drawing-classes .note:hover .ring { opacity:1 }
+    #drawing-classes:has(.note:hover) .note:not(:hover) { opacity:.25 }
+  </style>
+  <rect x="0.5" y="106.5" width="539" height="361" rx="8" class="paper"></rect>
+  <path d="M.5 146V114.5a8 8 0 0 1 8-8H531.5a8 8 0 0 1 8 8V146z" class="bar"></path>
+  <path d="M.5 428h539v31.5a8 8 0 0 1-8 8H8.5a8 8 0 0 1-8-8z" style="fill:var(--error-bg)"></path>
+  <path d="M0 428.5H540" fill="none" style="stroke:var(--error-border)"></path>
+  <text x="48" y="452" class="mono small bad">NameError: name 'step' is not defined</text>
+  <rect x="0.5" y="106.5" width="539" height="361" rx="8" class="frame"></rect>
+  <path d="M0 146.5L540 146.5" class="frame"></path>
+  <path d="M0 282.5L540 282.5" class="frame"></path>
+  <g transform="translate(12 118) scale(0.0312)" class="icon" style="fill:var(--logo)"><!--! Font Awesome Free 6.5.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc. --><path d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6zM286.2 404c11.1 0 20.1 9.1 20.1 20.3 0 11.3-9 20.4-20.1 20.4-11 0-20.1-9.2-20.1-20.4.1-11.3 9.1-20.3 20.1-20.3zM167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4zm-6.7-142.6c-11.1 0-20.1-9.1-20.1-20.3.1-11.3 9-20.4 20.1-20.4 11 0 20.1 9.2 20.1 20.4s-9 20.3-20.1 20.3z"></path></g>
+  <rect x="40" y="112" width="64" height="28" rx="4" class="button"></rect>
+  <g transform="translate(48 118) scale(1.0)" class="icon"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"></path></g>
+  <text x="68" y="130.8">Run</text>
+  <text x="118" y="131" class="mono muted">[1]</text>
+  <g transform="translate(151 120) scale(0.812)" class="icon bad"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"></path></g>
+  <text x="169" y="131" class="bad">Error</text>
+  <g transform="translate(436 119) scale(0.875)" class="icon muted"><path fill-rule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2z"></path><path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466"></path></g>
+  <text x="454" y="131" class="muted">Reset</text>
+  <g transform="translate(510 119) scale(0.875)" class="icon muted"><path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"></path></g>
+  <text x="34" y="169" class="mono muted" text-anchor="end">1</text>
+  <text x="48" y="169" class="mono"><tspan class="kw">import</tspan> matplotlib.pyplot <tspan class="kw">as</tspan> plt</text>
+  <text x="34" y="189" class="mono muted" text-anchor="end">2</text>
+  <text x="48" y="189" class="mono">steps = [<tspan class="num">4</tspan>, <tspan class="num">7</tspan>, <tspan class="num">5</tspan>, <tspan class="num">9</tspan>]</text>
+  <text x="34" y="209" class="mono muted" text-anchor="end">3</text>
+  <text x="48" y="209" class="mono"><tspan class="kw">print</tspan>(sum(steps))</text>
+  <text x="34" y="229" class="mono muted" text-anchor="end">4</text>
+  <text x="48" y="229" class="mono">plt.plot(steps)</text>
+  <text x="34" y="249" class="mono muted" text-anchor="end">5</text>
+  <text x="48" y="249" class="mono">plt.show()</text>
+  <text x="34" y="269" class="mono muted" text-anchor="end">6</text>
+  <text x="48" y="269" class="mono">step</text>
+  <text x="48" y="306" class="mono out">25</text>
+  <path d="M48 330v88h200" fill="none" stroke-width="1" style="stroke:var(--muted)"></path>
+  <path d="M68 406L120 367L172 393L224 341" fill="none" stroke="#1f77b4" stroke-width="2" stroke-linejoin="round"></path>
+  <rect x="0.5" y="530.5" width="539" height="109" rx="8" class="paper"></rect>
+  <path d="M.5 570V538.5a8 8 0 0 1 8-8H531.5a8 8 0 0 1 8 8V570z" class="bar"></path>
+  <path d="M.5 606h539v25.5a8 8 0 0 1-8 8H8.5a8 8 0 0 1-8-8z" style="fill:var(--input-bg)"></path>
+  <rect x="0.5" y="530.5" width="539" height="109" rx="8" class="frame"></rect>
+  <path d="M0 570.5L540 570.5" class="frame"></path>
+  <path d="M0 606.5L540 606.5" class="frame"></path>
+  <g transform="translate(12 542) scale(0.0312)" class="icon" style="fill:var(--logo)"><!--! Font Awesome Free 6.5.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc. --><path d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6zM286.2 404c11.1 0 20.1 9.1 20.1 20.3 0 11.3-9 20.4-20.1 20.4-11 0-20.1-9.2-20.1-20.4.1-11.3 9.1-20.3 20.1-20.3zM167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4zm-6.7-142.6c-11.1 0-20.1-9.1-20.1-20.3.1-11.3 9-20.4 20.1-20.4 11 0 20.1 9.2 20.1 20.4s-9 20.3-20.1 20.3z"></path></g>
+  <g transform="translate(48 542) scale(1.0)" class="icon muted"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"></path></g>
+  <text x="68" y="554.8" class="muted">Run</text>
+  <text x="118" y="555" class="mono muted">[2]</text>
+  <g transform="translate(510 543) scale(0.875)" class="icon muted"><path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"></path></g>
+  <text x="34" y="593" class="mono muted" text-anchor="end">1</text>
+  <text x="48" y="593" class="mono">time.sleep(<tspan class="num">5</tspan>)</text>
+  <path d="M20 617a6 6 0 1 0 6 6" fill="none" stroke-width="2" stroke-linecap="round" style="stroke:var(--focus)"></path>
+  <text x="36" y="627.5">Running <tspan class="muted">3 s</tspan></text>
+  <rect x="466" y="610.5" width="66" height="25" rx="4" class="button"></rect>
+  <g transform="translate(473 615) scale(1.0)" class="icon" style="fill:var(--stop)"><path d="M5 3.5h6A1.5 1.5 0 0 1 12.5 5v6a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 11V5A1.5 1.5 0 0 1 5 3.5"></path></g>
+  <text x="493" y="627.5">Stop</text>
+  <g class="note"><rect x="-3" y="103" width="546" height="368" rx="10" class="ring"></rect><path d="M.5 475v4H539.5v-4M270.0 479v7" class="lead"></path><text x="270" y="499" class="mono small" text-anchor="middle">.qpyodide-interactive-area</text></g>
+  <g class="note"><rect x="2" y="284" width="536" height="183" rx="5" class="ring"></rect><path d="M546 285.5h4V465.5h-4M550 375h8" class="lead"></path><text x="562" y="379.3" class="mono small">.qpyodide-output</text></g>
+  <g class="note"><rect x="2" y="148" width="536" height="133" rx="5" class="ring"></rect><path d="M546 149.5h4V279.5h-4M550 214h8" class="lead"></path><text x="562" y="218.3" class="mono small">.qpyodide-editor</text></g>
+  <g class="note"><rect x="-3" y="527" width="546" height="116" rx="10" class="ring"></rect><path d="M.5 647v4H539.5v-4M270.0 651v7" class="lead"></path><text x="270" y="671" class="mono small" text-anchor="middle">.qpyodide-interactive-area[data-phase="running"]</text></g>
+  <g class="note"><rect x="40" y="324" width="212" height="100" rx="4" class="ring"></rect><path d="M254 374L344 374" class="lead"></path><circle cx="254" cy="374" r="2.5" class="dot"></circle><text x="351" y="378.3" class="mono small">.qpyodide-figure</text></g>
+  <g class="note"><rect x="2" y="108" width="536" height="37" rx="5" class="ring"></rect><path d="M546 109.5h4V143.5h-4M550 126h8" class="lead"></path><text x="562" y="130.3" class="mono small">.qpyodide-editor-toolbar</text></g>
+  <g class="note"><rect x="3" y="431" width="534" height="34" rx="4" class="ring"></rect><path d="M323.1 448L344 448" class="lead"></path><circle cx="323.1" cy="448" r="2.5" class="dot"></circle><text x="351" y="452.3" class="mono small">.qpyodide-output-error</text></g>
+  <g class="note"><rect x="2" y="608" width="536" height="31" rx="5" class="ring"></rect><path d="M546 609.5h4V637.5h-4M550 623h8" class="lead"></path><text x="562" y="627.3" class="mono small">.qpyodide-activity</text></g>
+  <g class="note"><rect x="38" y="110" width="68" height="32" rx="4" class="ring"></rect><path d="M72 30L72 112" class="lead"></path><circle cx="72" cy="112" r="2.5" class="dot"></circle><text x="80" y="40" class="mono small">.qpyodide-button-run</text></g>
+  <g class="note"><rect x="430" y="112" width="64" height="28" rx="4" class="ring"></rect><path d="M443 30L443 115" class="lead"></path><circle cx="443" cy="115" r="2.5" class="dot"></circle><text x="435" y="40" class="mono small" text-anchor="end">.qpyodide-button-reset</text></g>
+  <g class="note"><rect x="146" y="113" width="60" height="26" rx="4" class="ring"></rect><path d="M157 78L157 117" class="lead"></path><circle cx="157" cy="117" r="2.5" class="dot"></circle><text x="165" y="88" class="mono small">.qpyodide-cell-status</text></g>
+  <g class="note"><rect x="113" y="113" width="32" height="26" rx="4" class="ring"></rect><path d="M128 54L128 117" class="lead"></path><circle cx="128" cy="117" r="2.5" class="dot"></circle><text x="136" y="64" class="mono small">.qpyodide-run-number</text></g>
+  <g class="note"><rect x="503" y="112" width="28" height="28" rx="4" class="ring"></rect><path d="M517 6L517 115" class="lead"></path><circle cx="517" cy="115" r="2.5" class="dot"></circle><text x="509" y="16" class="mono small" text-anchor="end">.qpyodide-button-copy</text></g>
+  <g class="note"><rect x="42" y="289" width="30" height="25" rx="4" class="ring"></rect><path d="M73.6 301.5L344 301.5" class="lead"></path><circle cx="73.6" cy="301.5" r="2.5" class="dot"></circle><text x="351" y="305.8" class="mono small">.qpyodide-output-stdout</text></g>
+  <g class="note"><rect x="8" y="114" width="24" height="24" rx="4" class="ring"></rect><path d="M20 6L20 115" class="lead"></path><circle cx="20" cy="115" r="2.5" class="dot"></circle><text x="28" y="16" class="mono small">.qpyodide-language</text></g>
+</svg>
+
+</div>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 40%">
@@ -5859,7 +6136,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Try this one first\")","i
 </tr>
 <tr class="even">
 <td><code>.qpyodide-activity</code></td>
-<td>the line that says what a busy cell is doing</td>
+<td>the line below the code while a cell is busy</td>
 </tr>
 <tr class="odd">
 <td><code>.qpyodide-output</code></td>
@@ -5883,10 +6160,120 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Try this one first\")","i
 </tr>
 </tbody>
 </table>
-<p>From its first run on, the whole cell also has a <code>data-phase</code> attribute with the state it is in: <code>queued</code>, <code>installing</code>, <code>running</code>, <code>waiting</code>, <code>done</code>, <code>error</code>, <code>stopped</code> or <code>skipped</code>. This rule outlines the cell that is running:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode css code-with-copy"><code class="sourceCode css"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">.qpyodide-interactive-area</span><span class="ex">[</span><span class="ss">data-phase</span><span class="op">=</span><span class="st">"running"</span><span class="ex">]</span> {</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">outline</span><span class="ch">:</span> <span class="dv">2</span><span class="dt">px</span> <span class="dv">solid</span> <span class="fu">var(</span><span class="va">--qpyodide-focus</span><span class="fu">)</span><span class="op">;</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>From its first run on, the whole cell also has a <code>data-phase</code> attribute with the state it is in, so that you can style each one:</p>
+<div style="overflow-x: auto;">
+<svg id="drawing-phases" xmlns="http://www.w3.org/2000/svg" viewbox="-4 -4 768 404" role="img" aria-label="The values of the data-phase attribute. A cell starts as queued. If it is taken out of the queue, it is skipped. While its packages install, it is installing. While its code runs, it is running, and waiting while a question from input() is open. In the end it is done, error or stopped.">
+  <style>
+    #drawing-phases { --text: var(--qpyodide-text, #212529); --muted: var(--qpyodide-muted, #6c757d); --border: var(--qpyodide-border, #dee2e6); --toolbar-bg: var(--qpyodide-toolbar-bg, #f6f7f8); --button-bg: var(--qpyodide-button-bg, #ffffff); --button-border: var(--qpyodide-button-border, #c9ced4); --stop: var(--qpyodide-stop, #b3261e); --stderr: var(--qpyodide-stderr, #b3261e); --focus: var(--qpyodide-focus, #0d6efd); --input-bg: var(--qpyodide-input-bg, #f0f6ff); --logo: var(--qpyodide-logo, #3776ab); }
+    .quarto-dark #drawing-phases { --text: var(--qpyodide-text, #e9ecef); --muted: var(--qpyodide-muted, #adb5bd); --border: var(--qpyodide-border, #3d4247); --toolbar-bg: var(--qpyodide-toolbar-bg, #2b2f33); --button-bg: var(--qpyodide-button-bg, #363b40); --button-border: var(--qpyodide-button-border, #545b62); --stop: var(--qpyodide-stop, #ff8a80); --stderr: var(--qpyodide-stderr, #ff8a80); --focus: var(--qpyodide-focus, #6ea8fe); --input-bg: var(--qpyodide-input-bg, #262d38); --logo: var(--qpyodide-logo, #6ea8d8); }
+    #drawing-phases { display:block; width:100%; min-width:31rem; height:auto; margin:1rem 0; font-family:var(--bs-body-font-family,system-ui,sans-serif); font-size:13.5px }
+    #drawing-phases text { fill:var(--text); white-space:pre }
+    #drawing-phases .muted { fill:var(--muted) }
+    #drawing-phases .mono { font-family:var(--bs-font-monospace,ui-monospace,Menlo,Consolas,monospace); font-size:13px }
+    #drawing-phases .frame { fill:none; stroke:var(--border) }
+    #drawing-phases .bar { fill:var(--toolbar-bg) }
+    #drawing-phases .paper { fill:var(--bs-body-bg,#fff) }
+    #drawing-phases .button { fill:var(--button-bg); stroke:var(--button-border) }
+    #drawing-phases .icon { fill:var(--text) }
+    #drawing-phases .icon.muted { fill:var(--muted) }
+    #drawing-phases .bad { fill:var(--stderr) }
+    #drawing-phases .note text { fill:var(--logo) }
+    #drawing-phases .key { font-weight:600 }
+    #drawing-phases .lead { fill:none; stroke:var(--logo); stroke-width:1.25 }
+    #drawing-phases .ring { fill:var(--logo); fill-opacity:.1; stroke:var(--logo); stroke-width:1.5; opacity:0; transition:opacity .15s }
+    #drawing-phases .note { transition:opacity .15s }
+    #drawing-phases .note:hover .ring { opacity:1 }
+    #drawing-phases:has(.note:hover) .note:not(:hover) { opacity:.25 }
+  </style>
+  <rect x="0.5" y="20.5" width="329" height="61" rx="7" class="paper"></rect>
+  <path d="M0.5 54V27.5a7 7 0 0 1 7-7H322.5a7 7 0 0 1 7 7V54z" class="bar"></path>
+  <g transform="translate(6 24.5) scale(.89)"><g transform="translate(8 6) scale(1.0)" class="icon muted"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"></path></g><text x="28" y="18.8" class="muted">Run</text></g>
+  <path d="M0.5 54h329v20.5a7 7 0 0 1-7 7H7.5a7 7 0 0 1-7-7z" style="fill:var(--input-bg)"></path>
+  <path d="M0 54.5L330 54.5" class="frame"></path>
+  <circle cx="18" cy="68" r="5" fill="none" stroke-width="1.8" style="stroke:var(--focus)"></circle>
+  <text x="32" y="72.5">Queued <tspan class="muted"></tspan></text>
+  <g transform="translate(272 60.5) scale(0.938)" class="icon" style="fill:var(--stop)"><path d="M5 3.5h6A1.5 1.5 0 0 1 12.5 5v6a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 11V5A1.5 1.5 0 0 1 5 3.5"></path></g>
+  <text x="289" y="72.5">Stop</text>
+  <rect x="0.5" y="20.5" width="329" height="61" rx="7" class="frame"></rect>
+  <rect x="0.5" y="124.5" width="329" height="61" rx="7" class="paper"></rect>
+  <path d="M0.5 158V131.5a7 7 0 0 1 7-7H322.5a7 7 0 0 1 7 7V158z" class="bar"></path>
+  <g transform="translate(6 128.5) scale(.89)"><g transform="translate(8 6) scale(1.0)" class="icon muted"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"></path></g><text x="28" y="18.8" class="muted">Run</text></g>
+  <text x="74" y="145.5" class="mono muted">[4]</text>
+  <path d="M0.5 158h329v20.5a7 7 0 0 1-7 7H7.5a7 7 0 0 1-7-7z" style="fill:var(--input-bg)"></path>
+  <path d="M0 158.5L330 158.5" class="frame"></path>
+  <g transform="translate(12 166) scale(.88)"><path d="M6 0a6 6 0 1 0 6 6" fill="none" stroke-width="2" stroke-linecap="round" style="stroke:var(--focus)"></path></g>
+  <text x="32" y="176.5">Installing cowsay <tspan class="muted"></tspan></text>
+  <g transform="translate(272 164.5) scale(0.938)" class="icon" style="fill:var(--stop)"><path d="M5 3.5h6A1.5 1.5 0 0 1 12.5 5v6a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 11V5A1.5 1.5 0 0 1 5 3.5"></path></g>
+  <text x="289" y="176.5">Stop</text>
+  <rect x="0.5" y="124.5" width="329" height="61" rx="7" class="frame"></rect>
+  <path d="M306 86V118m-4-5l4 5l4-5" class="lead"></path>
+  <rect x="0.5" y="228.5" width="329" height="61" rx="7" class="paper"></rect>
+  <path d="M0.5 262V235.5a7 7 0 0 1 7-7H322.5a7 7 0 0 1 7 7V262z" class="bar"></path>
+  <g transform="translate(6 232.5) scale(.89)"><g transform="translate(8 6) scale(1.0)" class="icon muted"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"></path></g><text x="28" y="18.8" class="muted">Run</text></g>
+  <text x="74" y="249.5" class="mono muted">[4]</text>
+  <path d="M0.5 262h329v20.5a7 7 0 0 1-7 7H7.5a7 7 0 0 1-7-7z" style="fill:var(--input-bg)"></path>
+  <path d="M0 262.5L330 262.5" class="frame"></path>
+  <g transform="translate(12 270) scale(.88)"><path d="M6 0a6 6 0 1 0 6 6" fill="none" stroke-width="2" stroke-linecap="round" style="stroke:var(--focus)"></path></g>
+  <text x="32" y="280.5">Running <tspan class="muted">3 s</tspan></text>
+  <g transform="translate(272 268.5) scale(0.938)" class="icon" style="fill:var(--stop)"><path d="M5 3.5h6A1.5 1.5 0 0 1 12.5 5v6a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 11V5A1.5 1.5 0 0 1 5 3.5"></path></g>
+  <text x="289" y="280.5">Stop</text>
+  <rect x="0.5" y="228.5" width="329" height="61" rx="7" class="frame"></rect>
+  <path d="M306 190V222m-4-5l4 5l4-5" class="lead"></path>
+  <rect x="0.5" y="332.5" width="329" height="61" rx="7" class="paper"></rect>
+  <path d="M0.5 366V339.5a7 7 0 0 1 7-7H322.5a7 7 0 0 1 7 7V366z" class="bar"></path>
+  <g transform="translate(6 336.5) scale(.89)"><g transform="translate(8 6) scale(1.0)" class="icon muted"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"></path></g><text x="28" y="18.8" class="muted">Run</text></g>
+  <text x="74" y="353.5" class="mono muted">[4]</text>
+  <path d="M0.5 366h329v20.5a7 7 0 0 1-7 7H7.5a7 7 0 0 1-7-7z" style="fill:var(--input-bg)"></path>
+  <path d="M0 366.5L330 366.5" class="frame"></path>
+  <circle cx="18" cy="380" r="5" fill="none" stroke-width="1.8" style="stroke:var(--focus)"></circle>
+  <text x="32" y="384.5">Waiting for your answer <tspan class="muted"></tspan></text>
+  <g transform="translate(272 372.5) scale(0.938)" class="icon" style="fill:var(--stop)"><path d="M5 3.5h6A1.5 1.5 0 0 1 12.5 5v6a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 11V5A1.5 1.5 0 0 1 5 3.5"></path></g>
+  <text x="289" y="384.5">Stop</text>
+  <rect x="0.5" y="332.5" width="329" height="61" rx="7" class="frame"></rect>
+  <path d="M306 294V326m-4-5l4 5l4-5" class="lead"></path><path d="M322 326V294m-4 5l4-5l4 5" class="lead"></path>
+  <rect x="470.5" y="20.5" width="289" height="33" rx="7" class="paper"></rect>
+  <rect x="470.5" y="20.5" width="289" height="33" rx="7" class="bar"></rect>
+  <g transform="translate(476 24.5) scale(.89)"><rect x="0" y="0" width="64" height="28" rx="4" class="button"></rect><g transform="translate(8 6) scale(1.0)" class="icon"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"></path></g><text x="28" y="18.8">Run</text></g>
+  <text x="577" y="41.5" class="muted">Not run</text>
+  <rect x="470.5" y="20.5" width="289" height="33" rx="7" class="frame"></rect>
+  <path d="M338 37.0H462m-5-4l5 4l-5 4" class="lead"></path>
+  <path d="M338 124h6V394h-6M344 259H413" class="lead"></path>
+  <rect x="470.5" y="124.5" width="289" height="33" rx="7" class="paper"></rect>
+  <rect x="470.5" y="124.5" width="289" height="33" rx="7" class="bar"></rect>
+  <g transform="translate(476 128.5) scale(.89)"><rect x="0" y="0" width="64" height="28" rx="4" class="button"></rect><g transform="translate(8 6) scale(1.0)" class="icon"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"></path></g><text x="28" y="18.8">Run</text></g>
+  <text x="544" y="145.5" class="mono muted">[4]</text>
+  <g transform="translate(577 135) scale(0.75)" class="icon muted"><path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"></path></g>
+  <text x="594" y="145.5" class="muted">3.2 s</text>
+  <rect x="470.5" y="124.5" width="289" height="33" rx="7" class="frame"></rect>
+  <rect x="470.5" y="242.5" width="289" height="33" rx="7" class="paper"></rect>
+  <rect x="470.5" y="242.5" width="289" height="33" rx="7" class="bar"></rect>
+  <g transform="translate(476 246.5) scale(.89)"><rect x="0" y="0" width="64" height="28" rx="4" class="button"></rect><g transform="translate(8 6) scale(1.0)" class="icon"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"></path></g><text x="28" y="18.8">Run</text></g>
+  <text x="544" y="263.5" class="mono muted">[4]</text>
+  <g transform="translate(577 253) scale(0.75)" class="icon bad"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"></path></g>
+  <text x="594" y="263.5" class="bad">Error</text>
+  <rect x="470.5" y="242.5" width="289" height="33" rx="7" class="frame"></rect>
+  <rect x="470.5" y="360.5" width="289" height="33" rx="7" class="paper"></rect>
+  <rect x="470.5" y="360.5" width="289" height="33" rx="7" class="bar"></rect>
+  <g transform="translate(476 364.5) scale(.89)"><rect x="0" y="0" width="64" height="28" rx="4" class="button"></rect><g transform="translate(8 6) scale(1.0)" class="icon"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"></path></g><text x="28" y="18.8">Run</text></g>
+  <text x="544" y="381.5" class="mono muted">[4]</text>
+  <text x="577" y="381.5" class="muted">Stopped</text>
+  <rect x="470.5" y="360.5" width="289" height="33" rx="7" class="frame"></rect>
+  <path d="M413 141.0V377.0M413 141.0H462m-5-4l5 4l-5 4M413 259.0H462m-5-4l5 4l-5 4M413 377.0H462m-5-4l5 4l-5 4" class="lead"></path>
+  <g class="note"><rect x="-3" y="-3" width="336" height="88" rx="9" class="ring"></rect><text x="0" y="12"><tspan class="mono key">queued</tspan><tspan class="muted" dx="9">Waits for its turn</tspan></text></g>
+  <g class="note"><rect x="-3" y="101" width="336" height="88" rx="9" class="ring"></rect><text x="0" y="116"><tspan class="mono key">installing</tspan><tspan class="muted" dx="9">Gets the packages it needs</tspan></text></g>
+  <g class="note"><rect x="-3" y="205" width="336" height="88" rx="9" class="ring"></rect><text x="0" y="220"><tspan class="mono key">running</tspan><tspan class="muted" dx="9">Runs the code</tspan></text></g>
+  <g class="note"><rect x="-3" y="309" width="336" height="88" rx="9" class="ring"></rect><text x="0" y="324"><tspan class="mono key">waiting</tspan><tspan class="muted" dx="9">Asks something with input()</tspan></text></g>
+  <g class="note"><rect x="467" y="-3" width="296" height="60" rx="9" class="ring"></rect><text x="470" y="12"><tspan class="mono key">skipped</tspan><tspan class="muted" dx="9">Left the queue before its turn</tspan></text></g>
+  <g class="note"><rect x="467" y="101" width="296" height="60" rx="9" class="ring"></rect><text x="470" y="116"><tspan class="mono key">done</tspan><tspan class="muted" dx="9">Got to its end</tspan></text></g>
+  <g class="note"><rect x="467" y="219" width="296" height="60" rx="9" class="ring"></rect><text x="470" y="234"><tspan class="mono key">error</tspan><tspan class="muted" dx="9">Ended with an error</tspan></text></g>
+  <g class="note"><rect x="467" y="337" width="296" height="60" rx="9" class="ring"></rect><text x="470" y="352"><tspan class="mono key">stopped</tspan><tspan class="muted" dx="9">Cut short with Stop</tspan></text></g>
+</svg>
+
+</div>
+<p>This rule outlines the cell that is running:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode css code-with-copy"><code class="sourceCode css"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">.qpyodide-interactive-area</span><span class="ex">[</span><span class="ss">data-phase</span><span class="op">=</span><span class="st">"running"</span><span class="ex">]</span> {</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">outline</span><span class="ch">:</span> <span class="dv">2</span><span class="dt">px</span> <span class="dv">solid</span> <span class="fu">var(</span><span class="va">--qpyodide-focus</span><span class="fu">)</span><span class="op">;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Outside the cells, <code>.qpyodide-panel</code> is the Python panel in the margin, <code>.qpyodide-toc-mark</code> the marks in the table of contents, <code>.qpyodide-dialog</code> the windows with the variables and the history, and <code>.qpyodide-toast</code> the message on slides.</p>
 <p>A cell with <code>context: output</code> has the class <code>.qpyodide-output-area</code> instead, with a <code>.qpyodide-output</code> inside.</p>
 

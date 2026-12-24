@@ -5500,6 +5500,12 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd\n\npenguins =
  <span class="menu-text">Hiding and Running Code</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-slides.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Slides</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -5638,7 +5644,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"import pandas as pd\n\npenguins =
   <ul>
   <li><a href="#from-the-web" id="toc-from-the-web" class="nav-link active" aria-current="location" data-scroll-target="#from-the-web">From the web</a>
   <ul class="collapse">
-  <li><a href="#sites-that-say-no" id="toc-sites-that-say-no" class="nav-link" data-scroll-target="#sites-that-say-no">Sites that say no</a></li>
+  <li><a href="#loading-a-file-that-a-site-blocks" id="toc-loading-a-file-that-a-site-blocks" class="nav-link" data-scroll-target="#loading-a-file-that-a-site-blocks">Loading a file that a site blocks</a></li>
   </ul></li>
   <li><a href="#files-next-to-your-document" id="toc-files-next-to-your-document" class="nav-link" data-scroll-target="#files-next-to-your-document">Files next to your document</a></li>
   <li><a href="#small-tables-in-the-page" id="toc-small-tables-in-the-page" class="nav-link" data-scroll-target="#small-tables-in-the-page">Small tables in the page</a></li>
@@ -5697,8 +5703,8 @@ penguins.head()</code></pre></div>
 
 repo = requests.get("https://api.github.com/repos/coatless-quarto/pyodide").json()
 repo["description"]</code></pre></div>
-<section id="sites-that-say-no" class="level2">
-<h2 class="anchored" data-anchor-id="sites-that-say-no">Sites that say no</h2>
+<section id="loading-a-file-that-a-site-blocks" class="level2">
+<h2 class="anchored" data-anchor-id="loading-a-file-that-a-site-blocks">Loading a file that a site blocks</h2>
 <p>Browsers only let a page read from another site if that site agrees, through a rule called <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS">CORS</a>. A file can open fine in a browser tab and still fail here with an error like this:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>NetworkError: Failed to execute 'send' on 'XMLHttpRequest'</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Nothing in your code can change that. Put a copy of the file somewhere that allows it. GitHub does, both for files on GitHub Pages and for the “Raw” address of a file in a public repository. The address also has to start with <code>https://</code>.</p>
