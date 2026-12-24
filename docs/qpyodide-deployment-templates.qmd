@@ -47,3 +47,34 @@ This template loads Python and its packages from the same site as the page. A sc
 
 - **Example**: You can view an example of a page with its own copy of Pyodide [here](https://quarto.thecoatlessprofessor.com/pyodide/examples/own-pyodide/).
 - **Source Code**: Access the source code for this template [here](https://github.com/coatless-quarto/pyodide/tree/main/examples/own-pyodide).
+
+# Keep Variables When Readers Press Stop
+
+Where you publish decides what Stop does. If the page arrives with two response headers, Stop ends the code and keeps the reader's variables. If it doesn't, Stop has to restart Python, which clears them. `input()` works either way.
+
+| Where you publish | What you do | What Stop does |
+|---|---|---|
+| Netlify, Cloudflare Pages | Add the `_headers` file below | Keeps the variables |
+| Vercel | Set the two headers in [`vercel.json`](https://vercel.com/docs/project-configuration/vercel-json) | Keeps the variables |
+| Your own server | Set the two headers | Keeps the variables |
+| GitHub Pages, Quarto Pub | Nothing. They don't let you set headers, so quarto-pyodide [adds them in the reader's browser](qpyodide-document-options.qmd#cross-origin-isolation). | Keeps the variables, except in Safari |
+| A file that readers open from disk | Nothing helps here | Restarts Python |
+
+For [Netlify](https://docs.netlify.com/manage/routing/headers/) or [Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/headers/), save this as `_headers` next to your `_quarto.yml`:
+
+```
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+```
+
+Then have Quarto publish it with your site:
+
+```yaml
+project:
+  type: website
+  resources:
+    - _headers
+```
+
+The headers also stop videos, comments and images from other sites that don't allow embedding. If your site has some, replace `/*` with the folder of your Python pages, such as `/lessons/*`. To check a published page, set [`show-header-message: true`](qpyodide-document-options.qmd#show-header-message).

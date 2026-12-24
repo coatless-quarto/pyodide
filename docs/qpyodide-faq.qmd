@@ -111,14 +111,7 @@ It interrupts Python as if you pressed Ctrl+C. The cell ends with "Execution int
 
 Browsers only allow this on *cross-origin isolated* pages. Quarto-pyodide isolates pages by itself where it can, on GitHub Pages too, which is why a page may reload once on your first visit. On any other page Stop restarts Python instead. Your variables are cleared, the setup cells run again and the cell says so. That is the case in Safari, on pages with embedded videos or comments, and on pages opened from disk. [`cross-origin-isolation`](qpyodide-document-options.qmd#cross-origin-isolation) has the details and turns it off, and [`show-header-message`](qpyodide-document-options.qmd#show-header-message) shows which case applies to a page.
 
-If you can set response headers on your host, these two do the same without the reload, and in Safari as well:
-
-```
-Cross-Origin-Opener-Policy: same-origin
-Cross-Origin-Embedder-Policy: require-corp
-```
-
-`require-corp` blocks content from other sites that doesn't opt in to being embedded, so check that the rest of your site still loads.
+Hosts such as Netlify let you set two response headers that do the same without the reload, and in Safari as well. GitHub Pages doesn't. [Deployment](qpyodide-deployment-templates.qmd#keep-variables-when-readers-press-stop) shows what to do on each.
 
 Pressing Stop on a cell that is only queued removes it from the queue.
 
