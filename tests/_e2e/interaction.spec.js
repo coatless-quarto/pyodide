@@ -57,16 +57,15 @@ test.describe('plain page', () => {
     await expect(cellOutput(page, BUSY)).toHaveText('busy done\n')
   })
 
-  test('suggestions show in full around a line of code @firefox', async ({ page }) => {
+  test('suggestions show while typing, and in full around a line of code @firefox', async ({ page }) => {
     await page.goto(fixture.url)
     await waitReady(page)
     await runCell(page, PLAIN)
     await editorOf(page, PLAIN).locator('.view-line').last().click()
     await page.keyboard.press('End')
     await page.keyboard.type(', suggest_a, suggest_b, suggest_c, sugg')
-    await page.keyboard.press('Control+Space')
     const list = editorOf(page, PLAIN).locator('.suggest-widget.visible')
-    await expect(list.locator('.monaco-list-row')).toHaveCount(3)
+    await expect(list.locator('.monaco-list-row')).toHaveCount(3, { timeout: 10000 })
     // Where the list is, and which of its rows are on top there.
     const look = () => list.evaluate((each) => [Math.round(each.getBoundingClientRect().top), ...[...each.querySelectorAll('.monaco-list-row')].map((row) => {
       const { left, top, width, height } = row.getBoundingClientRect()
@@ -78,6 +77,20 @@ test.describe('plain page', () => {
       const after = await look()
       return String(before) === String(after) && after.slice(1)
     }, { message: 'every row is in sight', timeout: 10000 }).toEqual([true, true, true])
+
+    // The keys do what they do without the list, unless a suggestion adds to the word.
+    const lastLine = () => editorOf(page, PLAIN).evaluate((node) => globalThis.monaco.editor.getEditors()
+      .find((editor) => editor.getDomNode() === node).getValue().split('\n').at(-1))
+    await page.keyboard.type('est_b')
+    await expect(list).toBeVisible()
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('sugg')
+    await expect(list).toBeVisible({ timeout: 10000 })
+    expect(await lastLine()).toBe('sugg')
+    await page.keyboard.press('Shift+Enter')
+    await expect(cellStatus(page, PLAIN)).toHaveText(/^Error/)
+    await expect(list).toBeHidden({ timeout: 5000 })
+    expect(await lastLine()).toBe('sugg')
   })
 
   test('a print flood keeps the page responsive and truncates', async ({ page }) => {
