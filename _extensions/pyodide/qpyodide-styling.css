@@ -282,6 +282,15 @@ body:is(.quarto-dark, .qpyodide-dark),
   overflow: hidden;
 }
 
+/* Suggestions hang above or below the line they are for, over the buttons, the
+   output and what comes after the cell. */
+.qpyodide-interactive-area:has(.suggest-widget.visible),
+.qpyodide-editor:has(.suggest-widget.visible) {
+  position: relative;
+  z-index: 3;
+  overflow: visible;
+}
+
 .qpyodide-editor .monaco-editor {
   --vscode-editorLineNumber-foreground: var(--qpyodide-muted);
 }
