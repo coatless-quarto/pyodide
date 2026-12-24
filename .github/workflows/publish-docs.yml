@@ -102,11 +102,13 @@ jobs:
           cp -rp examples/readme/ staging/examples/readme && \
           cp -rp examples/own-pyodide/ staging/examples/own-pyodide
 
-      # Remove symlinks
-      - name: Delete symlinks
+      # Remove symlinks, and the lists of files that shouldn't be in this repository.
+      # What they name belongs on the site, such as the copy of Pyodide.
+      - name: Delete symlinks and .gitignore files
         run: |
           rm -rf staging/examples/*/_extensions && \
-          rm -rf staging/tests/_extensions
+          rm -rf staging/tests/_extensions && \
+          find staging -name .gitignore -delete
 
       # Publish the docs directory onto gh-pages
       - name: Deploy 🚀
