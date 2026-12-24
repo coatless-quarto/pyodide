@@ -3,7 +3,7 @@ import { loadBrowserScripts } from '../../_harness/load-globals.js'
 
 const PAGE = '<div id="quarto-content"><main id="quarto-document-content"><p>doc</p></main></div>'
 
-const load = (bodyHtml = PAGE, globals = {}) => loadBrowserScripts(['qpyodide-dialog.js', 'qpyodide-history.js', 'qpyodide-cells.js'], { bodyHtml, globals })
+const load = (bodyHtml = PAGE, globals = {}) => loadBrowserScripts(['qpyodide-output.js', 'qpyodide-dialog.js', 'qpyodide-history.js', 'qpyodide-cells.js'], { bodyHtml, globals })
 
 describe('python history', () => {
   it('history formats entries', () => {
@@ -197,6 +197,22 @@ describe('python history', () => {
       ['qpyodide-code-number', '1'],
     ])
     expect(pre.textContent).toBe(code)
+  })
+
+  it('the dialog shows on which sides long code goes on', () => {
+    const ctx = load()
+    ctx.qpyodide.history.log('cell-1', 'x = 1')
+    const code = ctx.qpyodide.history.openDialog().querySelector('pre')
+    Object.defineProperties(code, { scrollWidth: { value: 500 }, clientWidth: { value: 300 } })
+    const scrollTo = (left) => {
+      code.scrollLeft = left
+      code.dispatchEvent(new ctx.Event('scroll'))
+      return ['qpyodide-more-left', 'qpyodide-more-right'].filter((name) => code.classList.contains(name))
+    }
+    expect(scrollTo(0)).toEqual(['qpyodide-more-right'])
+    expect(code.tabIndex, 'for the keyboard').toBe(0)
+    expect(scrollTo(100)).toEqual(['qpyodide-more-left', 'qpyodide-more-right'])
+    expect(scrollTo(200)).toEqual(['qpyodide-more-left'])
   })
 
   it('the dialog keeps plain code when the editor cannot load', async () => {
