@@ -269,9 +269,12 @@ body:is(.quarto-dark, .qpyodide-dark),
   min-height: 1em;
 }
 
-.qpyodide-button:hover {
-  background-color: var(--qpyodide-button-hover);
-  border-color: var(--qpyodide-border);
+/* Only for a mouse: a touch screen keeps the hover style on after a tap. */
+@media (hover: hover) {
+  .qpyodide-button:hover {
+    background-color: var(--qpyodide-button-hover);
+    border-color: var(--qpyodide-border);
+  }
 }
 
 .qpyodide-button:focus-visible,
@@ -299,9 +302,11 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-color: var(--qpyodide-button-border);
 }
 
-.qpyodide-button-run:not(:disabled):hover,
-.qpyodide-button-stop:hover {
-  border-color: var(--qpyodide-muted);
+@media (hover: hover) {
+  .qpyodide-button-run:not(:disabled):hover,
+  .qpyodide-button-stop:hover {
+    border-color: var(--qpyodide-muted);
+  }
 }
 
 .qpyodide-button-run i,

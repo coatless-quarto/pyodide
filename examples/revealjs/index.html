@@ -323,9 +323,12 @@
     min-height: 1em;
   }
 
-  .qpyodide-button:hover {
-    background-color: var(--qpyodide-button-hover);
-    border-color: var(--qpyodide-border);
+  /* Only for a mouse: a touch screen keeps the hover style on after a tap. */
+  @media (hover: hover) {
+    .qpyodide-button:hover {
+      background-color: var(--qpyodide-button-hover);
+      border-color: var(--qpyodide-border);
+    }
   }
 
   .qpyodide-button:focus-visible,
@@ -353,9 +356,11 @@
     border-color: var(--qpyodide-button-border);
   }
 
-  .qpyodide-button-run:not(:disabled):hover,
-  .qpyodide-button-stop:hover {
-    border-color: var(--qpyodide-muted);
+  @media (hover: hover) {
+    .qpyodide-button-run:not(:disabled):hover,
+    .qpyodide-button-stop:hover {
+      border-color: var(--qpyodide-muted);
+    }
   }
 
   .qpyodide-button-run i,
@@ -373,25 +378,10 @@
     color: var(--qpyodide-muted);
   }
 
-  /* Authors choose the name, so it can be long. */
-  .qpyodide-button-envir {
-    min-width: 0;
-  }
-
   /* While its variables show right below it. */
   .qpyodide-button-envir[aria-expanded="true"] {
     color: var(--qpyodide-text);
     background-color: var(--qpyodide-button-hover);
-  }
-
-  .qpyodide-button-envir span {
-    max-width: 10rem;
-    /* Room for the letters that reach below the line. */
-    margin: -0.2em 0;
-    line-height: 1.4;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   /* Above the line numbers, so that Run starts where the code does. */
@@ -443,6 +433,15 @@
 
   .qpyodide-editor {
     overflow: hidden;
+  }
+
+  /* Suggestions hang above or below the line they are for, over the buttons, the
+     output and what comes after the cell. */
+  .qpyodide-interactive-area:has(.suggest-widget.visible),
+  .qpyodide-editor:has(.suggest-widget.visible) {
+    position: relative;
+    z-index: 3;
+    overflow: visible;
   }
 
   .qpyodide-editor .monaco-editor {
@@ -1398,7 +1397,12 @@
     border-top: 1px solid var(--qpyodide-border);
   }
 
-  .qpyodide-variables-shared :is(button, span) {
+  .qpyodide-cell-variables .qpyodide-variables-envir {
+    padding-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+
+  :is(.qpyodide-variables-envir, .qpyodide-variables-shared) :is(button, span) {
     font-family: var(--bs-font-monospace, var(--r-code-font, monospace));
   }
 
@@ -4121,7 +4125,7 @@
       }
     }
 
-    /** The variables of one environment, inside a cell that uses it. The `tag` with its name opens and closes them. */
+    /** The variables of one environment, inside a cell that uses it. The button `tag` opens and closes them. */
     class CellVariables extends VariablesView {
       constructor(engine, { id, envir, tag, prepared = false, inherit = true }) {
         super(engine, 'Back to the variables')
@@ -4165,7 +4169,7 @@
         if (hadFocus) this.home.focus({ preventScroll: true })
       }
 
-      /** The list needs no title: it opens below the name of the environment. */
+      /** Only an open table has a title. The list names its environment itself. */
       title(table, nodes) {
         this.header?.remove()
         if (!table) return
@@ -4182,8 +4186,13 @@
         const names = new Set(own.map(({ name }) => name))
         const shared = this.inherit ? variables.filter(({ envir, name }) => !envir && !names.has(name)) : []
         const nodes = [own.length ? this.tableOf(own.map((variable) => this.row(variable, changed))) : element('p', '', this.prepared ? EMPTY_PREPARED : EMPTY_CELL)]
-        // What the columns are goes without saying next to so few.
-        if (own.length) nodes[0].tHead.className = 'qpyodide-visually-hidden'
+        if (own.length) {
+          // What the columns are goes without saying next to so few.
+          nodes[0].tHead.className = 'qpyodide-visually-hidden'
+          const line = element('p', 'qpyodide-variables-envir', 'In ')
+          line.append(element('span', '', this.envir))
+          nodes.unshift(line)
+        }
         if (shared.length) {
           const line = element('p', 'qpyodide-variables-shared', 'Also available: ')
           shared.forEach((variable, index) => {
@@ -5128,12 +5137,11 @@
         if (this.checkButton) this.checkButton.disabled = !runnable
       }
 
-      /** The name of the environment that keeps the cell's variables, if they aren't shared by all. */
+      /** A button for the variables of the cell, if they aren't shared by all. */
       environmentTag() {
         const { envir } = this.options
         if (!envir || envir === 'global') return []
         const tag = iconButton(`qpyodide-button-envir-${this.id}`, 'qpyodide-button-envir', 'fa-solid fa-table', `Environment ${envir}`)
-        tag.append(element('span', { text: envir }))
         tag.title = `This cell keeps its variables in the environment “${envir}”. Click to view them.`
         this.variables = new qpyodide.CellVariables(this.engine, { id: `qpyodide-variables-${this.id}`, envir, tag, prepared: Boolean(this.setup), inherit: this.options.inherit !== 'false' })
         return [tag]
@@ -5485,7 +5493,7 @@ plt.show()</code></pre></div>
 <section id="quarto-pyodide-countdown" class="slide level2">
 <h2>quarto-{pyodide + countdown}</h2>
 <p>Pair code cells with a <a href="https://github.com/gadenbuie/countdown/tree/main/quarto">countdown timer</a> to allow for practice</p>
-<countdown-timer id="timer_734123df3853240b3ba84630df40b4335b310c10" minutes="00" seconds="05" class="countdown" warn-when="0" update-every="1" play-sound="false" blink-colon="false" start-immediately="false" tabindex="0" style="top: 0;right: 0;">
+<countdown-timer id="timer_2822c05d7bd7125a42054571608d105b806c6163" minutes="00" seconds="05" class="countdown" warn-when="0" update-every="1" play-sound="false" blink-colon="false" start-immediately="false" tabindex="0" style="top: 0;right: 0;">
  </countdown-timer>
 <p>Fill in the following function to say hi!</p>
 <div id="qpyodide-insertion-location-3"><pre class="qpyodide-static" style="font-size: 0.5em"><code>def say_hello(name):
