@@ -66,7 +66,14 @@ test.describe('core cells', () => {
   test('shows a DataFrame as an HTML table', async ({ page }) => {
     await page.goto(fixture.url)
     await runCell(page, 4)
-    await expect(cellOutput(page, 4).locator('.qpyodide-output-html table.dataframe')).toHaveCount(1)
+    const table = cellOutput(page, 4).locator('.qpyodide-output-html table.dataframe')
+    await expect(table).toHaveCount(1)
+
+    // Every other row has a stripe, and authors choose the colors.
+    await page.addStyleTag({ content: 'html body { --qpyodide-table-header-bg: rgb(1, 2, 3); --qpyodide-table-stripe: rgb(4, 5, 6) }' })
+    await expect(table.locator('thead th').first()).toHaveCSS('background-color', 'rgb(1, 2, 3)', { timeout: 5000 })
+    await expect(table.locator('tbody th').nth(0)).toHaveCSS('background-image', 'none')
+    await expect(table.locator('tbody th').nth(1)).toHaveCSS('background-image', /rgb\(4, 5, 6\)/, { timeout: 5000 })
   })
 
   test('shows a matplotlib figure without plt.show() and no stderr', { tag: '@firefox' }, async ({ page }) => {
