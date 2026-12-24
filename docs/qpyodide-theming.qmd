@@ -95,6 +95,49 @@ print("Try this one first")
 print("Try this one first")
 ```
 
+# Tables
+
+Four more variables color the data frames from pandas and polars, in the output and in the window with the variables:
+
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/tables.svg >}}
+</div>
+```
+
+Set them for the whole site as above, or for some cells with the [`classes`](qpyodide-cell-options.qmd#running) option. See-through stripes and lines fit light and dark pages alike:
+
+```css
+.blue-table {
+  --qpyodide-table-header-bg: #3776ab;
+  --qpyodide-table-header-text: #ffffff;
+  --qpyodide-table-stripe: rgba(55, 118, 171, 0.12);
+  --qpyodide-table-line: rgba(55, 118, 171, 0.35);
+}
+```
+
+```{=html}
+<style>
+.blue-table {
+  --qpyodide-table-header-bg: #3776ab;
+  --qpyodide-table-header-text: #ffffff;
+  --qpyodide-table-stripe: rgba(55, 118, 171, 0.12);
+  --qpyodide-table-line: rgba(55, 118, 171, 0.35);
+}
+</style>
+```
+
+```{pyodide-python}
+#| classes: blue-table
+import pandas as pd
+
+pd.DataFrame({
+    "day": ["Mon", "Tue", "Wed", "Thu"],
+    "steps": [4120, 7310, 5005, 9482],
+    "km": [3.1, 5.6, 3.8, 7.2],
+})
+```
+
 # Light and dark mode
 
 A site with two themes gets a toggle, and the cells and their editors switch along with it:
