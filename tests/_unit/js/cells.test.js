@@ -660,11 +660,12 @@ describe('cells', () => {
       .toEqual({ label: 'b', warning: false, figWidth: null, figHeight: null, dpi: null, envir: null, exercise: false, inherit: true })
   })
 
-  it('says which environment it belongs to, if it is not the shared one', () => {
+  it('has a button for its variables, if it does not share them with all', () => {
     const cell = interactive({ envir: 'exercise-1' })
     const tag = $(cell, '.qpyodide-button-envir')
-    expect(tag.textContent).toBe('exercise-1')
+    expect(tag.textContent, 'only a picture, so that the buttons fit on one line').toBe('')
     expect(tag.getAttribute('aria-label')).toBe('Environment exercise-1')
+    expect(tag.title).toContain('exercise-1')
     engine.requestVariables = () => {}
     tag.click()
     const list = $(cell, '.qpyodide-cell-variables')

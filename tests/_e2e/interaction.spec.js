@@ -539,12 +539,13 @@ test.describe('environments', () => {
     await expect(variables).not.toContainText('Also available')
   })
 
-  test('a cell names its environment and shows what is in it', async ({ page }) => {
+  test('a cell shows what is in its environment', async ({ page }) => {
     await page.goto(fixture.url)
     await waitReady(page)
-    await expect(page.locator('.qpyodide-button-envir')).toHaveText(['exercise-1', 'exercise-1', 'clean'])
+    await expect(page.locator('.qpyodide-button-envir')).toHaveText(['', '', ''])
     const variables = (id) => page.locator(`#qpyodide-interactive-area-${id}`).getByRole('group', { name: 'Variables in exercise-1' })
     for (const id of [3, 4]) await page.locator(`#qpyodide-interactive-area-${id}`).getByRole('button', { name: 'Environment exercise-1' }).click()
+    await expect(variables(3)).toContainText('In exercise-1')
     await expect(variables(3).locator('tbody tr')).toHaveText(['startint10'])
     await expect(variables(3)).not.toContainText('Also available')
     await runCell(page, 2)

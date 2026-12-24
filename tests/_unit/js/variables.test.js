@@ -278,7 +278,7 @@ describe('the variables inside a cell', () => {
   const button = (label) => view.root.querySelector(`button[aria-label="${label}"]`)
   const press = (key, target = ctx.document.activeElement) => target.dispatchEvent(new ctx.KeyboardEvent('keydown', { key, bubbles: true }))
 
-  it('open and close with the name of the environment', () => {
+  it('open and close with the button', () => {
     expect(view.root.hidden).toBe(false)
     expect(view.root.getAttribute('aria-label')).toBe('Variables in ex01')
     expect(tag.getAttribute('aria-expanded')).toBe('true')
@@ -295,12 +295,12 @@ describe('the variables inside a cell', () => {
   it('are those of that environment, then the names it can also use', () => {
     engine.emit('variables', [table('prices'), int('total', 1), int('x', 1), { ...int('x', 5), envir: 'ex01' }, { ...int('y', 6), envir: 'ex02' }])
     expect(rows()).toEqual([['x', 'int', '5']])
-    expect(lines()).toEqual(['Also available: prices, total'])
+    expect(lines()).toEqual(['In ex01', 'Also available: prices, total'])
     engine.emit('variables', [{ ...int('x', 5), envir: 'ex01' }])
-    expect(lines()).toEqual([])
+    expect(lines()).toEqual(['In ex01'])
     view.inherit = false
     engine.emit('variables', [int('total', 1), { ...int('x', 5), envir: 'ex01' }])
-    expect(lines(), 'a clean environment can use no others').toEqual([])
+    expect(lines(), 'a clean environment can use no others').toEqual(['In ex01'])
   })
 
   it('say so when there are none yet', () => {
