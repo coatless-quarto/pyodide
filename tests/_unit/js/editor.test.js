@@ -188,6 +188,11 @@ describe('createEditor', () => {
     expect(monaco.created[0].options.scrollbar).toMatchObject({ alwaysConsumeMouseWheel: false })
   })
 
+  it('types into a text field, which keyboard shortcuts of the page leave alone', async () => {
+    await create()
+    expect(monaco.created[0].options).toMatchObject({ editContext: false })
+  })
+
   it('tells the page where the code starts, so output can line up with it', async () => {
     await create()
     expect(element.parentElement.style.getPropertyValue('--qpyodide-gutter')).toBe('42px')
