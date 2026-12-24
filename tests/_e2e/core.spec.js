@@ -119,6 +119,25 @@ test.describe('core cells', () => {
   })
 })
 
+test.describe('on a phone', () => {
+  const fixture = useFixture('e2e-exercise')
+  test.use({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true })
+
+  test('a button looks the same after a tap', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    for (const button of [page.locator('.qpyodide-button-run').first(), page.locator('.qpyodide-button-check').first()]) {
+      const look = () => button.evaluate((each) => {
+        const { backgroundColor, borderColor } = getComputedStyle(each)
+        return each.disabled ? 'disabled' : `${backgroundColor}, ${borderColor}`
+      })
+      const before = await look()
+      await button.tap()
+      await expect.poll(look, { timeout: 20000 }).toBe(before)
+    }
+  })
+})
+
 test.describe('startup cells', () => {
   const fixture = useFixture('e2e-contexts')
 
