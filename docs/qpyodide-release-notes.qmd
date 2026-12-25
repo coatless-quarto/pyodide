@@ -85,6 +85,7 @@ format:
      ([#3](https://github.com/coatless-quarto/pyodide/issues/3))
   - `pyodide_http` provides the necessary shims to ensure uses of `requests` and `urllib3` are 
      able to be processed instead of returning a URL error. ([#9](https://github.com/coatless-quarto/pyodide/issues/9))
+- Pages, dashboards and slides also work with the pre-release of [Quarto 2](https://github.com/quarto-dev/q2). Its slides have no menu yet, so the links to the variables, the history and the restart are missing there.
 
 # 0.0.1: What does the Python Say? (02-19-2024)
 
