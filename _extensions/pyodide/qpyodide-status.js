@@ -39,6 +39,9 @@
     constructor(deck, lines) {
       this.timer = null
       this.starting = false
+      this.waiting = false
+      this.ready = false
+      this.needless = false
       this.hint = null
       this.root = document.createElement('div')
       this.root.className = 'qpyodide-toast'
@@ -82,17 +85,31 @@
       const starting = phase === 'starting'
       if (problem || (starting && !this.starting)) {
         // The reader has seen it, or has something more important to read.
-        if (problem || this.root.hidden) this.hint?.remove()
+        if (problem || (this.root.hidden && !this.waiting)) this.hint?.remove()
         this.root.hidden = false
+        // The run that made Python load says so before Python starts to.
+        if (!this.waiting) this.needless = false
       }
       this.starting = starting
+      this.waiting = phase === 'idle'
       // Nothing happens until the reader runs something.
-      if (phase === 'idle') this.root.hidden = true
-      else if (!starting && !problem) this.leave()
+      if (this.waiting) this.root.hidden = true
+      this.ready = !starting && !problem && !this.waiting
+      if (this.ready) this.leave()
+    }
+
+    /** The reader knows that code can run, and the message would cover the output. */
+    dismiss() {
+      this.needless = true
+      if (this.ready) this.hide()
     }
 
     /** Go away in a moment, but not from under the reader's pointer. */
     leave() {
+      if (this.needless) {
+        this.hide()
+        return
+      }
       this.timer = setTimeout(() => {
         if (this.root.matches(':hover, :focus-within')) this.leave()
         else this.hide()
@@ -207,6 +224,11 @@
       const missing = failedPackages.length ? `Couldn't install: ${failedPackages.join(', ')}` : ''
       const line = `Ready (version ${pythonVersion})`
       show('ready', missing ? `${line}. ${missing}` : line, { headline: 'Python is ready', detail: missing, problem: Boolean(missing) })
+    },
+
+    /** The reader runs a cell. */
+    runStarted() {
+      toast?.dismiss()
     },
 
     // A page that hides the status still needs to know why nothing runs.

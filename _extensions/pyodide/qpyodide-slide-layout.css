@@ -1,0 +1,122 @@
+/* Where plots and long output go on a slide, which qpyodide-slide-layout.js decides */
+
+/* A run holds the height of the one before, which has the padding in it. */
+.reveal .qpyodide-output {
+  box-sizing: border-box;
+}
+
+.reveal .qpyodide-output > .qpyodide-figure[hidden] {
+  display: none;
+}
+
+/* Captions are as wide as their plot, also when it has become smaller. */
+.reveal .qpyodide-figure figcaption {
+  contain: inline-size;
+}
+
+/* Several plots share each row. */
+.reveal .qpyodide-output.qpyodide-columns {
+  display: grid;
+  grid-template-columns: repeat(var(--qpyodide-columns), max-content) minmax(0, 1fr);
+}
+
+.qpyodide-columns > :not(.qpyodide-figure) {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.reveal .qpyodide-output > .qpyodide-figure-next {
+  padding-left: 0;
+}
+
+/* The code and its text on the left, and the plots on the right. The buttons and the
+   list of variables above, and a verdict below, are as wide as both. */
+.reveal div.qpyodide-interactive-area.qpyodide-beside {
+  display: grid;
+  grid-template-columns: var(--qpyodide-code-width) minmax(0, 1fr);
+  grid-template-rows: auto auto [code] auto auto auto auto 1fr [rest];
+}
+
+.qpyodide-beside > * {
+  grid-column: 1 / -1;
+}
+
+.qpyodide-beside > .qpyodide-cell-variables {
+  grid-row: 2;
+}
+
+.qpyodide-beside > :is(.qpyodide-editor, .qpyodide-help, .qpyodide-activity, .qpyodide-output) {
+  grid-column: 1;
+  min-width: 0;
+}
+
+.qpyodide-beside > .qpyodide-editor {
+  grid-row: 3;
+}
+
+.qpyodide-beside > .qpyodide-help {
+  grid-row: 4;
+}
+
+.qpyodide-beside > .qpyodide-activity {
+  grid-row: 5;
+}
+
+.qpyodide-beside > .qpyodide-output {
+  grid-row: 6;
+}
+
+.qpyodide-beside > .qpyodide-verdict {
+  grid-row: 8;
+}
+
+.qpyodide-output-plots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-content: flex-start;
+  grid-row: code / rest;
+  grid-column: 2;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 6px 12px;
+  border-left: 1px solid var(--qpyodide-border);
+}
+
+.reveal .qpyodide-output-plots > .qpyodide-figure {
+  margin: 0;
+}
+
+.reveal .qpyodide-output-plots img {
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+}
+
+/* Text gets a scroll bar once there is no more room for it, and not before. */
+.reveal :is(.qpyodide-beside, .qpyodide-output-scrolls) div.qpyodide-output pre {
+  max-height: none;
+}
+
+/* The list of suggestions hangs out of the code, so only the output scrolls. */
+.qpyodide-output-scrolls > .qpyodide-output {
+  max-height: var(--qpyodide-text-room);
+  overflow: hidden auto;
+}
+
+.qpyodide-output-scrolls > .qpyodide-output-plots {
+  max-height: var(--qpyodide-room);
+  overflow: hidden auto;
+}
+
+/* If the code leaves too little room for that, all of the cell scrolls below its buttons. */
+.reveal div.qpyodide-cell-scrolls {
+  max-height: var(--qpyodide-room);
+  overflow-y: auto;
+}
+
+.qpyodide-cell-scrolls > .qpyodide-editor-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+}

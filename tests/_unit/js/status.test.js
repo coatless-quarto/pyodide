@@ -160,6 +160,33 @@ describe('status message on slides', () => {
     expect(toast().hidden).toBe(true)
   })
 
+  it('goes once the reader runs something, as it would cover the output', () => {
+    status.mount(SHOW)
+    status.progress('Loading Python…')
+    status.runStarted()
+    expect(toast().hidden, 'Python is not ready yet, which is still news').toBe(false)
+    status.ready('3.14.2')
+    expect(toast().hidden).toBe(true)
+    status.progress('Restarting Python…')
+    status.ready('3.14.2')
+    expect(toast().hidden).toBe(false)
+    status.runStarted()
+    expect(toast().hidden).toBe(true)
+  })
+
+  it('does not stay over the output of the run that made Python load', () => {
+    status.offerTools(() => {})
+    status.mount(SHOW)
+    status.waiting()
+    expect(toast().hidden).toBe(true)
+    status.runStarted()
+    status.progress('Loading Python…')
+    expect(toast().hidden).toBe(false)
+    expect(hint(), 'nobody has read it yet').not.toBe(null)
+    status.ready('3.14.2')
+    expect(toast().hidden).toBe(true)
+  })
+
   it('waits for a reader who is pointing at it', () => {
     status.mount(SHOW)
     const matches = vi.spyOn(toast(), 'matches').mockReturnValue(true)

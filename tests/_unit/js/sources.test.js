@@ -19,11 +19,13 @@ const INLINED = [
   'qpyodide-variables.js',
   'qpyodide-panel.js',
   'qpyodide-exercises.js',
+  'qpyodide-slide-layout.js',
   'qpyodide-cells.js',
   'qpyodide-startup.js',
   'qpyodide-document-settings.js',
   'qpyodide-styling.css',
   'qpyodide-exercises.css',
+  'qpyodide-slide-layout.css',
 ]
 
 describe('inlined sources', () => {

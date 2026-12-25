@@ -246,6 +246,7 @@
         // Hold the height meanwhile, so the page doesn't jump.
         this.output.style.minHeight = `${this.output.offsetHeight || 0}px`
         this.renderer.clear()
+        qpyodide.clearPlots?.(this)
       }
 
       let entry = null
@@ -266,9 +267,18 @@
           })
           onStart?.()
         },
-        onInput: (prompt, reply) => hooks.onInput?.(prompt, reply),
-        onStream: (name, text) => this.renderer.stream(name, text),
-        onDisplay: (data, metadata) => this.renderer.display(data, metadata),
+        onInput: (prompt, reply) => {
+          hooks.onInput?.(prompt, reply)
+          qpyodide.fitCell?.(this)
+        },
+        onStream: (name, text) => {
+          this.renderer.stream(name, text)
+          qpyodide.fitCell?.(this)
+        },
+        onDisplay: (data, metadata) => {
+          this.renderer.display(data, metadata)
+          qpyodide.fitCell?.(this)
+        },
         onVerdict: (verdict) => hooks.onVerdict?.(verdict),
         onDone: (result) => {
           state.done = true
@@ -281,6 +291,7 @@
           if (result.restarted) this.renderer.notice(qpyodide.RESTART_NOTICE)
           if (entry) qpyodide.history.finish(entry, result)
           hooks.onDone?.(result)
+          qpyodide.fitCell?.(this)
         },
       }
 
@@ -558,6 +569,7 @@
     /** Run the reader's code. If it is only a `part` of what the cell has, an exercise doesn't start over. */
     run(code = this.code, { front = false, onStart, onDone, startup = false, check = false, part = false } = {}) {
       let showActivity = null
+      if (!startup) qpyodide.status?.runStarted()
       return this.execute(code, {
         onPending: () => {
           this.setRunnable(false)

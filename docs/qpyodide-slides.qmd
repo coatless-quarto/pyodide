@@ -58,7 +58,15 @@ pyodide:
     editor-max-height: 300
 ```
 
-Long output scrolls inside its cell by itself.
+# Showing plots and long output
+
+Plots take the room that is left on the slide. They go below the code, or next to it if that makes them larger, and several plots share a row. Output that is still too long scrolls inside its cell.
+
+To show plots at the size of [`out-width`](qpyodide-cell-options.qmd#out-width-and-out-height) instead, let the slide scroll:
+
+```md
+## Residuals {.scrollable}
+```
 
 # Using a dark theme
 

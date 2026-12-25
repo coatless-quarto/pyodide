@@ -368,6 +368,11 @@ local function ensurePyodideSetup()
     quarto.doc.include_text("in-header", wrap(readTemplateFile(file), "module"))
   end
 
+  if quarto.doc.is_format("revealjs") then
+    quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-slide-layout.css"), "css"))
+    quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-slide-layout.js"), "module"))
+  end
+
   if next(exercises) then
     quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-exercises.css"), "css"))
     quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-exercises.js"), "module"))
