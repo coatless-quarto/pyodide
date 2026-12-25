@@ -336,6 +336,24 @@ local PAGE_SCRIPTS = {
 ---@type table<string, boolean>
 local exercises = {}
 
+--- Put the service worker next to the pages. Quarto 2 doesn't do that for a
+--- dependency yet, so there we copy the file ourselves.
+--- https://github.com/quarto-dev/q2/issues/1505
+local function provideIsolationWorker()
+  if quarto.version[1] < 2 then
+    quarto.doc.add_html_dependency({
+      name = "qpyodide-isolation-worker",
+      serviceworkers = { ISOLATION_WORKER },
+    })
+    return
+  end
+  local folder = quarto.project.output_directory
+  pandoc.system.make_directory(folder, true)
+  local copy = assert(io.open(pandoc.path.join({ folder, ISOLATION_WORKER }), "w"))
+  copy:write(readTemplateFile(ISOLATION_WORKER))
+  copy:close()
+end
+
 --- Add everything the page needs, once, after every cell has been seen.
 local function ensurePyodideSetup()
   local indexURL = utils.buildIndexUrl(customBaseUrl, pyodideVersion, buildVariant)
@@ -349,10 +367,7 @@ local function ensurePyodideSetup()
   -- The service worker looks for this mark, so it comes before the scripts.
   if usesIsolationWorker() then
     quarto.doc.include_text("in-header", '<meta name="quarto-isolation" content="' .. crossOriginIsolation .. '">')
-    quarto.doc.add_html_dependency({
-      name = "qpyodide-isolation-worker",
-      serviceworkers = { ISOLATION_WORKER },
-    })
+    provideIsolationWorker()
   end
 
   -- Nothing here loads from another server: that would leave the page blank
