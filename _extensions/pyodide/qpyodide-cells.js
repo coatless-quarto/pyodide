@@ -440,6 +440,7 @@
       const tag = iconButton(`qpyodide-button-envir-${this.id}`, 'qpyodide-button-envir', 'fa-solid fa-table', `Environment ${envir}`)
       tag.title = `This cell keeps its variables in the environment “${envir}”. Click to view them.`
       this.variables = new qpyodide.CellVariables(this.engine, { id: `qpyodide-variables-${this.id}`, envir, tag, prepared: Boolean(this.setup), inherit: this.options.inherit !== 'false' })
+      if (this.options['read-only'] !== 'true') this.variables.adder = () => ({ add: (code) => this.addCode(code) })
       return [tag]
     }
 
@@ -480,6 +481,22 @@
 
     get code() {
       return this.editor ? this.editor.getValue() : this.initialCode
+    }
+
+    /** Add a line at the end of the code, which Undo takes back. */
+    async addCode(code) {
+      const editor = await this.ensureEditor()
+      if (!editor) return
+      const model = editor.getModel()
+      const { endLineNumber, endColumn } = model.getFullModelRange()
+      const range = { startLineNumber: endLineNumber, startColumn: endColumn, endLineNumber, endColumn }
+      editor.pushUndoStop()
+      editor.executeEdits('variables', [{ range, text: (model.getLineContent(endLineNumber).trim() ? '\n' : '') + code }])
+      editor.pushUndoStop()
+      const last = model.getLineCount()
+      editor.setPosition({ lineNumber: last, column: model.getLineMaxColumn(last) })
+      editor.revealLine(last)
+      editor.focus()
     }
 
     /** The short note next to Copy: how the last run went. */
@@ -731,6 +748,32 @@
         },
       }, { front, onStart })
     }
+  }
+
+  // The part of the page with the cell that the reader clicked or typed in last.
+  let lastUsed = null
+  for (const event of ['focusin', 'pointerdown']) {
+    document.addEventListener(event, ({ target }) => { lastUsed = target.closest?.('.qpyodide-interactive-area') ?? lastUsed })
+  }
+
+  /**
+   * The cell that code for variables in `envir` goes to from the window: the one
+   * used last, or the closest one to the middle of the screen.
+   */
+  qpyodide.cellFor = function cellFor(envir = 'global') {
+    const cells = qpyodide.page.cells.filter(({ options, element }) => {
+      if (options.context !== 'interactive' || options['read-only'] === 'true') return false
+      // Not in a tab, a callout or a panelize block that shows something else.
+      if (element.closest('[hidden]:not(section), .tab-pane:not(.active), .collapse:not(.show)')) return false
+      const own = options.envir || 'global'
+      return own === envir || (envir === 'global' && options.inherit !== 'false')
+    })
+    const away = ({ element }) => {
+      const { top, bottom } = element.getBoundingClientRect()
+      // Those on other slides have no place.
+      return element.offsetWidth ? Math.abs((top + bottom - innerHeight) / 2) : Infinity
+    }
+    return cells.find(({ element }) => element === lastUsed) ?? cells.sort((one, other) => away(one) - away(other))[0]
   }
 
   /** `showLanguageLogo` is the document option: `auto`, `true` or `false`. */

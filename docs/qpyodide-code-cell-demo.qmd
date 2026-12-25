@@ -319,7 +319,17 @@ Click "View variables" in the Python panel to list everything the cells have def
 </div>
 ```
 
-Tables and arrays show their size, functions and classes their arguments. Data frames from pandas, polars, pyarrow and narwhals open with a click, 100 rows at a time. Click a column title to sort the rows, once more to turn the order around, and a third time to put them back. Your data stays as it is. NumPy arrays open in the same way. Click a list, tuple, set or dictionary to see what is in it, and click on to go deeper. The title shows the code that gets you there, such as `config['sizes'][0]`. While cells are still running, the window keeps up with them and marks what each run changed. Modules and other imports are left out, and so are names that start with an underscore.
+Tables and arrays show their size, functions and classes their arguments. Data frames from pandas, polars, pyarrow and narwhals open with a click, 100 rows at a time. NumPy arrays open in the same way. Click a list, tuple, set or dictionary to see what is in it, and click on to go deeper. The title shows the code that gets you there, such as `config["sizes"][0]`. While cells are still running, the window keeps up with them and marks what each run changed. Modules and other imports are left out, and so are names that start with an underscore.
+
+Sort an open table, or select what you need from it as in a spreadsheet, and take the code for it along:
+
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/select.svg >}}
+</div>
+```
+
+The code is for the library the table comes from. Click the arrows once more to turn the order around, and a third time to put the rows back. Your data stays as it is. Click further rows or columns to add them, or hold Shift to select all in between. A second click takes them back. "Copy values" copies the whole table as long as nothing is selected.
 
 ## Looking back at your runs
 

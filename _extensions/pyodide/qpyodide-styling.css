@@ -554,43 +554,63 @@ body:is(.quarto-dark, .qpyodide-dark),
   font-weight: 400;
 }
 
-/* A click on a title sorts. The arrow is between the columns, so that titles
-   stay in line with what is below them. */
-.qpyodide-variables-list .qpyodide-table-sort {
-  position: relative;
-  margin: -0.3rem -0.7rem;
+/* The name selects the column, and the arrows sort by it. They are on the left, as
+   the name is in line with the values below it. */
+.qpyodide-table-title {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+}
+
+.qpyodide-variables-list .qpyodide-table-name {
   max-width: none;
-  padding: 0.3rem 0.7rem;
   color: inherit;
   text-align: inherit;
 }
 
-.qpyodide-variables-list .qpyodide-table-sort:hover {
+.qpyodide-variables-list .qpyodide-table-name:hover {
   text-decoration: none;
 }
 
-.qpyodide-table-sort::after {
-  position: absolute;
-  top: 0.95em;
-  right: 0.1rem;
-  width: 0.55em;
-  height: 0.38em;
-  background-color: currentColor;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-  opacity: 0;
-  content: "";
+.qpyodide-variables-list .qpyodide-table-sort {
+  flex: none;
+  max-width: none;
+  margin: -0.3rem 0 -0.3rem -0.45rem;
+  padding: 0.4rem 0.35rem 0.3rem;
+  color: inherit;
+  line-height: 1;
 }
 
-.qpyodide-table-sort:is(:hover, :focus-visible)::after {
-  opacity: 0.4;
+.qpyodide-table-sort svg {
+  display: block;
+  width: 0.75em;
+  height: 1.2em;
+  fill: currentColor;
 }
 
-[aria-sort] > .qpyodide-table-sort::after {
+@media (pointer: coarse) {
+  .qpyodide-variables-list .qpyodide-table-sort {
+    margin-left: -0.6rem;
+    padding: 0.5rem 0.6rem;
+  }
+}
+
+.qpyodide-table-sort path {
+  opacity: 0.35;
+}
+
+.qpyodide-table-sort:is(:hover, :focus-visible) path {
+  opacity: 0.7;
+}
+
+[aria-sort="ascending"] .qpyodide-table-sort path:first-child,
+[aria-sort="descending"] .qpyodide-table-sort path:last-child {
   opacity: 1;
 }
 
-[aria-sort="descending"] > .qpyodide-table-sort::after {
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
+[aria-sort="ascending"] .qpyodide-table-sort path:last-child,
+[aria-sort="descending"] .qpyodide-table-sort path:first-child {
+  opacity: 0;
 }
 
 .qpyodide-table tbody th {
@@ -1000,6 +1020,10 @@ body:is(.quarto-dark, .qpyodide-dark),
 }
 
 @media (max-width: 480px) {
+  .qpyodide-dialog > header {
+    padding-inline: 0.85rem;
+  }
+
   .qpyodide-dialog > header .qpyodide-dialog-action {
     padding-inline: 0.2rem;
   }
@@ -1323,6 +1347,10 @@ button.qpyodide-button.qpyodide-close:hover {
   text-decoration: underline;
 }
 
+.qpyodide-variables-list.qpyodide-by-mouse:focus-visible {
+  outline: none;
+}
+
 .qpyodide-variables-list button:focus-visible {
   outline: 2px solid var(--qpyodide-focus);
   outline-offset: -2px;
@@ -1339,6 +1367,84 @@ button.qpyodide-button.qpyodide-close:hover {
 
 .qpyodide-table-position {
   margin-right: 0.25rem;
+}
+
+/* The code for what is open or selected, or how to get some. It stays as high as
+   its buttons, so that nothing moves once they come. */
+.qpyodide-variables-code {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.15rem;
+  box-sizing: border-box;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.85rem;
+  color: var(--qpyodide-muted);
+  font-size: 0.875em;
+  background-color: var(--qpyodide-toolbar-bg);
+  border-top: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-variables-code[hidden] {
+  display: none;
+}
+
+.qpyodide-variables-about {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qpyodide-variables-code .qpyodide-button,
+button.qpyodide-button.qpyodide-variables-copy {
+  flex: none;
+  gap: 0.4em;
+  font-size: inherit;
+}
+
+.qpyodide-dialog > header button.qpyodide-variables-copy {
+  font-size: 0.875rem;
+}
+
+.qpyodide-variables-code .qpyodide-button i,
+.qpyodide-variables-copy i {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .qpyodide-variables-type {
+    display: none;
+  }
+}
+
+.qpyodide-table tbody td {
+  cursor: default;
+}
+
+/* Selected as in a spreadsheet, with the names of whole rows and columns darker */
+.qpyodide-variables-list .qpyodide-table tbody {
+  user-select: none;
+}
+
+.qpyodide-variables-list .qpyodide-table-labeled tbody th {
+  cursor: pointer;
+}
+
+.qpyodide-variables-list .qpyodide-table tbody > tr > td.qpyodide-selected {
+  background-color: color-mix(in srgb, var(--qpyodide-focus) 14%, transparent);
+}
+
+.qpyodide-variables-list .qpyodide-table tr > th.qpyodide-selected {
+  color: var(--qpyodide-text);
+  background-color: color-mix(in srgb, var(--qpyodide-focus) 28%, var(--bs-body-bg, #ffffff));
+}
+
+.qpyodide-one-value td.qpyodide-selected,
+.qpyodide-variables-table tr.qpyodide-picked {
+  outline: 2px solid var(--qpyodide-focus);
+  outline-offset: -2px;
 }
 
 /* The variables of a cell's environment, between its buttons and its code. */
@@ -1400,7 +1506,7 @@ button.qpyodide-button.qpyodide-close:hover {
 .qpyodide-cell-variables-header {
   display: grid;
   flex: none;
-  grid-template-columns: var(--qpyodide-gutter, 2.6rem) 1fr;
+  grid-template-columns: var(--qpyodide-gutter, 2.6rem) 1fr auto;
   align-items: center;
   padding: 0.1rem 2.4rem 0.1rem 0;
   border-bottom: 1px solid var(--qpyodide-border);
@@ -1423,6 +1529,13 @@ button.qpyodide-button.qpyodide-close:hover {
   color: var(--qpyodide-muted);
   font-size: inherit;
   font-weight: 400;
+}
+
+@media (max-width: 480px) {
+  .qpyodide-dialog h2 small,
+  .qpyodide-cell-variables-title small {
+    font-size: 0.75rem;
+  }
 }
 
 .qpyodide-cell-variables .qpyodide-table-pages {

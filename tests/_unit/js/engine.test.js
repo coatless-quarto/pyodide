@@ -604,4 +604,23 @@ describe('PyodideEngine', () => {
     workers[0].emit(answer)
     expect(answers).toEqual([answer])
   })
+
+  it('gets a table as text, or some rows and columns of it', async () => {
+    const engine = makeEngine()
+    engine.start()
+    workers[0].emit(READY)
+    const opened = { envir: 'ex01', name: 'df', path: [0], start: 100, sort: { column: 1, name: 't', down: true } }
+    const [one, other] = [{ rows: [], columns: [] }, { rows: [4, 2], columns: [1] }].map((copied) => engine.copyTable({ ...opened, copied }))
+    const [first, second] = workers[0].posted.slice(-2)
+    expect(second).toEqual({ type: 'copy', id: second.id, envir: 'ex01', name: 'df', path: [0], sort: opened.sort, rows: [4, 2], columns: [1] })
+    workers[0].emit({ type: 'copy', id: second.id, text: 'b' })
+    workers[0].emit({ type: 'copy', id: first.id, text: 'a' })
+    expect(await Promise.all([one, other])).toEqual(['a', 'b'])
+    const failed = engine.copyTable({ ...opened, copied: { rows: [], columns: [] } })
+    workers[0].emit({ type: 'copy', id: workers[0].posted.at(-1).id, text: null })
+    await expect(failed).rejects.toThrow("couldn't copy")
+    const lost = engine.copyTable({ ...opened, copied: { rows: [], columns: [] } })
+    engine.restart()
+    await expect(lost, 'nobody waits for a worker that is gone').rejects.toThrow('restarted')
+  })
 })

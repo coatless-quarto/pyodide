@@ -9,7 +9,8 @@
 //                   {type: "cancel", runId}
 //                   {type: "input", runId, text}
 //                   {type: "variables"}
-//                   {type: "table", view, envir, name, start}
+//                   {type: "part", view, envir, name, path, start, sort}
+//                   {type: "copy", id, envir, name, path, sort, rows, columns}
 //   worker -> page  {type: "status", message}
 //                   {type: "ready", pyodideVersion, pythonVersion, failedPackages}
 //                   {type: "fatal", message}
@@ -23,7 +24,8 @@
 //                   {type: "verdict", runId, correct, message, detail}
 //                   {type: "done", runId, error}
 //                   {type: "variables", variables}
-//                   {type: "table", view, envir, name, table}
+//                   {type: "part", view, envir, name, path, part}
+//                   {type: "copy", id, text}
 //
 // The file is also evaluated as a classic script by the unit tests, so it
 // uses no import or export statements.
@@ -571,6 +573,14 @@ function lookInto({ view, envir, name, path, start, sort }) {
   })
 }
 
+/** Get a table, or some rows and columns of it, as text for a spreadsheet. */
+function copyTable({ id, envir, name, path, sort, rows, columns }) {
+  return uninterrupted(() => {
+    const text = runtime.copy_table(name, path, envir ?? '', sort?.column ?? -1, sort?.down ?? false, rows, columns)
+    post({ type: 'copy', id, text })
+  })
+}
+
 // Registered before anything is awaited: a module worker drops messages that
 // arrive while its top level is still waiting.
 self.onmessage = (event) => {
@@ -588,6 +598,8 @@ self.onmessage = (event) => {
     queue = queue.then(listVariables).catch(() => {})
   } else if (message.type === 'part') {
     queue = queue.then(() => lookInto(message)).catch(() => {})
+  } else if (message.type === 'copy') {
+    queue = queue.then(() => copyTable(message)).catch(() => post({ type: 'copy', id: message.id, text: null }))
   } else if (message.type === 'run') {
     // Runs wait for startup and then go one at a time, in the order sent.
     const startup = ready ?? Promise.reject(new Error('Python has not been started.'))

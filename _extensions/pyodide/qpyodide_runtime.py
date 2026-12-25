@@ -22,6 +22,7 @@ import inspect
 import io
 import itertools
 import json
+import math
 import linecache
 import logging
 import os
@@ -856,13 +857,47 @@ def variables():
     return json.dumps(listed)
 
 
+def _literal(value):
+    """A value as it stands in code, with text in double quotes, or None if it needs more than that."""
+    if type(value) is str:
+        return json.dumps(value, ensure_ascii=False)
+    if type(value) is tuple:
+        parts = [_literal(each) for each in value]
+        return None if None in parts else f"({', '.join(parts)}{',' if len(parts) == 1 else ''})"
+    if value is None or type(value) in (int, bool) or type(value) is float and math.isfinite(value):
+        return repr(value)
+    return None
+
+
 def _items(obj, start, most):
-    """Up to `most` items of a collection from `start` on, each with what gets it out of there."""
+    """Up to `most` items of a collection from `start` on, each with its name, what comes around the code for `obj`, and the value.
+
+    A set has no place to find an item at again, so its items have no code.
+    """
     if isinstance(obj, dict):
-        return [(_summary.repr(key), value) for key, value in itertools.islice(obj.items(), start, start + most)]
+        some = enumerate(itertools.islice(obj.items(), start, start + most), start)
+        codes = lambda key, i: ("list(", f".values())[{i}]") if _literal(key) is None else ("", f"[{_literal(key)}]")
+        return [(_summary.repr(key), codes(key, i), value) for i, (key, value) in some]
     if isinstance(obj, (set, frozenset)):
-        return [("", value) for value in itertools.islice(obj, start, start + most)]
-    return [(str(start + i), value) for i, value in enumerate(obj[start:start + most])]
+        return [("", None, value) for value in itertools.islice(obj, start, start + most)]
+    return [(f"[{start + i}]", ("", f"[{start + i}]"), value) for i, value in enumerate(obj[start:start + most])]
+
+
+def _find(name, path, envir):
+    """What the numbers in `path` lead to in a variable, and its code. That is None if it is gone.
+
+    (1, 0) is the first item of the second one.
+    """
+    values = GLOBALS if envir in (None, "", "global") else ENVIRONMENTS.get(envir, {})
+    # Not values[name], which would look in the shared ones as well.
+    obj, code = values.get(name), name
+    for place in path:
+        found = _items(obj, place, 1) if _opens_as(obj) == "items" else []
+        if not found or not found[0][1]:
+            return None, None
+        _, (before, after), obj = found[0]
+        code = before + code + after
+    return obj, code
 
 
 def _first_of(start, rows):
@@ -870,15 +905,16 @@ def _first_of(start, rows):
     return max(0, min(start, rows - 1)) // TABLE_ROWS * TABLE_ROWS
 
 
-def _part_of_items(obj, start):
-    """Some items of a collection, described like the variables."""
+def _part_of_items(obj, start, code):
+    """Some items of a collection, described like the variables, each with its code."""
     rows = len(obj)
     start = _first_of(start, rows)
     entries = []
-    for key, value in _items(obj, start, TABLE_ROWS):
-        entry = _entry(key if isinstance(obj, dict) or not key else f"[{key}]", value, item=True)
-        if not key:
-            # Nothing in a set has a place to find it at again.
+    for name, around, value in _items(obj, start, TABLE_ROWS):
+        entry = _entry(name, value, item=True)
+        if around:
+            entry["code"] = around[0] + code + around[1]
+        else:
             entry.pop("opens", None)
         entries.append(entry)
     size = f"{rows} item" + ("" if rows == 1 else "s")
@@ -886,27 +922,18 @@ def _part_of_items(obj, start):
 
 
 def look_into(name, path=(), start=0, envir=None, by=-1, down=False):
-    """What is in a variable, from the row or item `start` on, as a JSON string.
+    """What is in a variable, or at the end of `path` in it, from the row or item `start` on, as a JSON string.
 
-    The numbers in `path` lead to something inside it: (1, 0) is the first item
-    of the second one. `code` says how to get that in Python. The rows of a
-    table are in the order of the column `by`, up or `down`, if there is one
-    with that number. The answer is null if it is gone or doesn't open any more.
+    `code` says how to get that in Python. The rows of a table are in the order
+    of the column `by`, up or `down`, if there is one with that number. The
+    answer is null if it is gone or doesn't open any more.
     """
-    values = GLOBALS if envir in (None, "", "global") else ENVIRONMENTS.get(envir, {})
-    # Not values[name], which would look in the shared ones as well.
-    obj, code = values.get(name), name
-    for place in path:
-        found = _items(obj, place, 1) if _opens_as(obj) == "items" else []
-        if not found or not found[0][0]:
-            return "null"
-        key, obj = found[0]
-        code += f"[{key}]"
+    obj, code = _find(name, path, envir)
     opens = _opens_as(obj)
     if not opens:
         return "null"
     try:
-        part = _part_of_table(obj, start, by, down) if opens == "table" else _part_of_items(obj, start)
+        part = _part_of_table(obj, start, by, down, code) if opens == "table" else _part_of_items(obj, start, code)
         return json.dumps({"code": code, **part})
     except Exception as error:  # noqa: BLE001 - what is in it may do anything
         return json.dumps({"error": f"{type(error).__name__}: {error}"})
@@ -1062,41 +1089,225 @@ _SORTING = {
 }
 
 
-def _sorted_part(library, obj, by, down, start):
-    """The same as _PARTS, once the column `by` has sorted all rows."""
-    column_of, order_of, take = _SORTING[library]
-    column = obj if len(obj.shape) == 1 else column_of(obj, by)
+def _shape(table):
+    """How many rows and columns a table has. A series has one column."""
+    return table.shape if len(table.shape) > 1 else (len(table), 1)
+
+
+def _order_of(library, table, by, down):
+    """The rows in the order of the column `by`, or None if there is no such column."""
+    if not 0 <= by < _shape(table)[1]:
+        return None
+    column_of, order_of, _ = _SORTING[library]
+    column = table if len(table.shape) == 1 else column_of(table, by)
     try:
-        order = order_of(column, down)
+        return order_of(column, down)
     except Exception:  # noqa: BLE001 - values that don't compare, such as numbers and text
         texts = [str(value) for value in column]
-        order = sorted(range(len(texts)), key=texts.__getitem__, reverse=down)
-    rows = order[start:start + TABLE_ROWS]
-    # The rows of the others know their labels, or have none.
-    labels = {"labels": rows} if library == "numpy" else {}
-    return _PARTS[library](take(obj, rows), 0, **labels)
+        return sorted(range(len(texts)), key=texts.__getitem__, reverse=down)
 
 
-def _part_of_table(obj, start, by, down):
+def _part_of_table(obj, start, by, down, code):
     """Some rows of a table, in the order of the column `by` if there is one with that number."""
-    library, native = _table_of(obj)
+    library, table = _table_of(obj)
     rows = len(obj)
     start = _first_of(start, rows)
-    if 0 <= by < (native.shape[1] if len(native.shape) > 1 else 1):
-        part, types, markup = _sorted_part(library, native, by, down, start)
+    order = _order_of(library, table, by, down)
+    if order is None:
+        places = list(range(start, min(rows, start + TABLE_ROWS)))
+        part, types, markup = _PARTS[library](table, start)
     else:
-        part, types, markup = _PARTS[library](native, start)
+        shown = order[start:start + TABLE_ROWS]
+        places = _values(shown)
+        # The rows of the others know their labels, or have none.
+        labels = {"labels": shown} if library == "numpy" else {}
+        part, types, markup = _PARTS[library](_SORTING[library][2](table, shown), 0, **labels)
+    columns = part.shape[1]
     return {
         "type": type(obj).__name__,
         "size": _size(obj),
         "rows": rows,
         "start": start,
         "count": len(part),
-        "columns": part.shape[1],
-        "width": min(part.shape[1], TABLE_COLUMNS),
+        "columns": columns,
+        "width": min(columns, TABLE_COLUMNS),
         "types": None if types is None else [str(each) for each in types],
         "html": markup,
+        "how": {"places": places, **_how(obj, library, table, code, places, by, down, order)},
     }
+
+
+def _values(column):
+    """A column or an order of any library as a list."""
+    if isinstance(column, list):
+        return column
+    return next(getattr(column, name) for name in ("to_pylist", "to_list", "tolist") if hasattr(column, name))()
+
+
+# --------------------------------------------------------------------------
+# Code for what the reader selects in a table
+
+#: Ways to write code for some columns, for some rows, and for some of both.
+_LABELS = "{table}[{columns}]", "{table}.loc[{rows}]", "{table}.loc[{rows}, {columns}]"
+_NAMES = "{table}[{columns}]", "{table}.iloc[{rows}]", "{table}[{columns}].iloc[{rows}]"
+_NUMBERS = "{table}.iloc[:, {columns}]", "{table}.iloc[{rows}]", "{table}.iloc[{rows}, {columns}]"
+_BRACKETS = "{table}[{columns}]", "{table}[{rows}]", "{table}[{rows}, {columns}]"
+_GRID = "{table}[:, {columns}]", "{table}[{rows}]", "{table}[{rows}, {columns}]"
+
+
+def _forms(of_columns, of_rows, of_both):
+    """These for one, some, or a range of rows and one or some columns. Lists have brackets of their own."""
+    lists = lambda form, rows, columns: form.replace(
+        "{rows}", "[{rows}]" if rows == "some" else "{rows}").replace("{columns}", "[{columns}]" if columns == "some" else "{columns}")
+    forms = {f"none {columns}": lists(of_columns, "", columns) for columns in ("one", "some")}
+    for rows in ("one", "some", "range"):
+        forms[f"{rows} none"] = lists(of_rows, rows, "")
+        forms.update({f"{rows} {columns}": lists(of_both, rows, columns) for columns in ("one", "some")})
+    return forms
+
+
+def _arrow_forms():
+    columns = {"none": "{table}", "one": "{table}[{columns}]", "some": "{table}.select([{columns}])"}
+    rows = {"none": "", "one": ".take([{rows}])", "some": ".take([{rows}])", "range": "[{rows}]"}
+    forms = {f"{row} {column}": columns[column] + rows[row] for row in rows for column in columns}
+    return {**forms, "one one": "{table}[{columns}][{rows}]"}
+
+
+def _plain(labels):
+    """Labels as they stand in code if all are text or whole numbers, or else None."""
+    return [_literal(label) for label in labels] if all(type(label) in (int, str) for label in labels) else None
+
+
+def _how(obj, library, table, code, places, by, down, order):
+    """What the page puts together the code for a selection from.
+
+    `forms` are by how many rows and columns there are. In those go the names of
+    `rows` and `columns`. A range of rows goes from the name of its first one to
+    the one in `ends` for its last one. A series has no columns. `order` is the
+    code for the table in the order it is in, or empty if there is none.
+    """
+    numbers = [str(place) for place in places]
+    how = {"rows": numbers, "ends": [str(place + 1) for place in places]}
+    width = min(_shape(table)[1], TABLE_COLUMNS)
+    is_series = len(obj.shape) == 1
+    names = None if is_series or library == "numpy" else _plain(_column_names(table)[:width])
+    if names and len(set(_column_names(table))) < len(_column_names(table)):
+        names = None
+    how["columns"] = [] if is_series else names or [str(i) for i in range(width)]
+
+    if library == "numpy":
+        # Two lists would pair up.
+        forms = {**_forms(*_GRID), "some some": "{table}[[{rows}]][:, [{columns}]]"}
+    elif type(obj) is not type(table) or library == "polars":
+        forms = _forms(*(_BRACKETS if names or is_series else _GRID))
+    elif library == "pyarrow":
+        forms = _arrow_forms()
+        if not names:
+            how["columns"] = [str(i) for i in range(width)]
+    else:
+        labels = _plain(table.index[places].tolist()) if table.index.is_unique and (names or is_series) else None
+        if labels:
+            how["rows"] = how["ends"] = labels
+        forms = _forms(*(_LABELS if labels else _NAMES if names or is_series else _NUMBERS))
+    how["forms"] = forms
+
+    name = "" if is_series else names[by] if names and order is not None and by < width else None
+    how["order"] = "" if order is None or library != "numpy" and name is None else _order_code(obj, library, table, code, name, by, down, order)
+    return how
+
+
+def _column_names(table):
+    """The names of a data frame's columns, as a list."""
+    return list(getattr(table, "column_names", None) or table.columns)
+
+
+def _order_code(obj, library, table, code, name, by, down, order):
+    """The code that puts all rows in this order: the shortest that does, or nothing."""
+    wanted = _values(order)
+    for write, sort in _ways_to_sort(obj, library, table, name, by, down):
+        try:
+            if _values(sort()) == wanted:
+                return write(code)
+        except Exception:  # noqa: BLE001 - values that don't compare, or have no negative
+            continue
+    return ""
+
+
+def _ways_to_sort(obj, library, table, name, by, down):
+    """Ways to sort by a column, the usual one first. Each is a function that writes the code, and one that does it and returns the order."""
+    def call(method, options, direction):
+        given = [name] if name else []
+        return lambda code: f"{code}.{method}({', '.join(given + [f'{key}={_literal(value)}' for key, value in {**direction, **options}.items()])})"
+
+    if library == "numpy":
+        column = table if len(table.shape) == 1 else table[:, by]
+        of = (lambda code: code) if len(table.shape) == 1 else (lambda code: f"{code}[:, {by}]")
+        for kind in ({}, {"kind": "stable"}):
+            inside = 'kind="stable"' if kind else ""
+            if down:
+                yield (lambda code, inside=inside: f"{code}[(-{of(code)}).argsort({inside})]"), lambda kind=kind: (-column).argsort(**kind)
+            else:
+                yield (lambda code, inside=inside: f"{code}[{of(code)}.argsort({inside})]"), lambda kind=kind: column.argsort(**kind)
+    elif library == "pyarrow" and type(obj) is type(table):
+        direction = "descending" if down else "ascending"
+        write = (lambda code: f'{code}.sort_by([({name}, "descending")])') if down else (lambda code: f"{code}.sort_by({name})")
+        # This is how the page sorts, too.
+        yield write, lambda: _pyarrow_order(table.column(by), direction == "descending")
+    elif library == "pandas" and type(obj) is type(table):
+        column = (table if name == "" else table.iloc[:, by]).reset_index(drop=True)
+        direction = {"ascending": False} if down else {}
+        for options in ({}, {"kind": "stable"}):
+            yield call("sort_values", options, direction), lambda options=options: column.to_frame("by").sort_values("by", **direction, **options).index
+    else:
+        # polars, or anything in narwhals, which sorts gaps to the start
+        frame = (obj.to_frame() if name == "" else obj[:, [by]]).with_row_index("qpyodide row")
+        direction = {"descending": True} if down else {}
+        more = [{}, {"nulls_last": True}]
+        if type(obj) is type(table) and name:
+            more += [{"maintain_order": True}, {"nulls_last": True, "maintain_order": True}]
+        for options in more:
+            yield call("sort", options, direction), lambda options=options: frame.sort(frame.columns[1], **direction, **options)["qpyodide row"]
+
+
+def copy_table(name, path=(), envir=None, by=-1, down=False, rows=(), columns=()):
+    """An open table as text that spreadsheets take, with a tab between cells and nothing where there are gaps.
+
+    All rows are in the order of the column `by`, if there is one. With the
+    numbers of some `rows`, only those are in it, in that order and without a
+    title. With those of some `columns`, only those.
+    """
+    obj, _ = _find(name, path, envir)
+    if _opens_as(obj) != "table":
+        return ""
+    library, table = _table_of(obj)
+    column_of, _, take = _SORTING[library]
+    rows, columns = list(rows), list(columns)
+    chosen = columns or range(_shape(table)[1])
+    order = rows or _order_of(library, table, by, down)
+    part = table if order is None else take(table, order)
+    texts = [[_cell_text(value) for value in _values(part if len(part.shape) == 1 else column_of(part, i))] for i in chosen]
+    titles = []
+    if len(obj.shape) > 1 and not rows:
+        names = range(table.shape[1]) if library == "numpy" else _column_names(table)
+        titles = [_cell_text(" ".join(map(str, title)) if isinstance(title, tuple) else title) for title in (names[i] for i in chosen)]
+    if library == "pandas" and not rows and not columns:
+        # Labels that only count the rows are left out.
+        labels = part.index.tolist()
+        if part.index.nlevels > 1 or part.index.name is not None or not all(type(label) is int for label in labels):
+            texts.insert(0, [_cell_text(" ".join(map(str, label)) if isinstance(label, tuple) else label) for label in labels])
+            if titles:
+                titles.insert(0, _cell_text(part.index.name))
+    lines = [titles] if titles else []
+    return "\n".join("\t".join(line) for line in (*lines, *zip(*texts)))
+
+
+def _cell_text(value):
+    """A value as the text for one cell of a spreadsheet."""
+    try:
+        is_gap = value is None or bool(value != value)
+    except Exception:  # noqa: BLE001 - pandas.NA says neither yes nor no
+        is_gap = type(value).__name__ == "NAType"
+    return "" if is_gap else re.sub(r"[\t\r\n]+", " ", str(value))
 
 
 # --------------------------------------------------------------------------

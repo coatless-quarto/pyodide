@@ -857,8 +857,18 @@ class ListTests(unittest.TestCase):
         self.define("config = {'sizes': (1, [2, {'deep': 5}]), 3: 'x'}")
         self.assertEqual(self.items("config"), [("'sizes'", "tuple", "(1, [2, {'deep': 5}])", "items"), ("3", "str", "'x'", None)])
         deep = self.look("config", 0, 1, 1)
-        self.assertEqual(deep["code"], "config['sizes'][1][1]")
+        self.assertEqual(deep["code"], 'config["sizes"][1][1]')
         self.assertEqual(self.items("config", 0, 1, 1), [("'deep'", "int", "5", None)])
+
+    def test_items_come_with_their_code(self):
+        self.define("import datetime\nx = [1, {'a b': 2}]\nd = {'k' * 90: 1, datetime.date(2026, 1, 2): [5], (1, 'a'): 3}\ns = {4}")
+        self.assertEqual([each["code"] for each in self.look("x")["items"]], ["x[0]", "x[1]"])
+        self.assertEqual(self.look("x", 1)["items"][0]["code"], 'x[1]["a b"]')
+        codes = [each["code"] for each in self.look("d")["items"]]
+        self.assertEqual(codes, [f'd["{"k" * 90}"]', "list(d.values())[1]", 'd[(1, "a")]'])
+        self.assertEqual([eval(code, rt.GLOBALS) for code in codes], [1, [5], 3])
+        self.assertEqual(self.look("d", 1)["code"], "list(d.values())[1]")
+        self.assertNotIn("code", self.look("s")["items"][0])
 
     def test_sets_have_no_order_to_open_them_by(self):
         self.define("s = {(1, 2)}")
@@ -914,7 +924,7 @@ nested = {"v": v}
         self.assertEqual((shown["type"], shown["size"], shown["columns"], shown["types"]), ("ndarray", "2 × 3", 3, ["int64"] * 3))
         self.assertEqual(re.findall(r"<th>(.*?)</th>", shown["html"]), ["", "0", "1", "2", "1", "0"])
         self.assertEqual(cells("m", by=2, down=True), ["3", "4", "5", "0", "1", "2"])
-        self.assertEqual(self.look("nested", 0)["code"], "nested['v']")
+        self.assertEqual(self.look("nested", 0)["code"], 'nested["v"]')
 
 
 @unittest.skipUnless(HAS_PANDAS, "pandas is not installed")
@@ -941,7 +951,7 @@ class TableTests(unittest.TestCase):
         self.define("df = pd.DataFrame({'a': [1]})\none = df['a']\nn = 1\nk = pd.DataFrame\nd = {'df': df}")
         listed = {each["name"]: each.get("opens") for each in json.loads(rt.variables())}
         self.assertEqual(listed, {"df": "table", "one": "table", "n": None, "d": "items"})
-        self.assertEqual(json.loads(rt.look_into("d", (0,)))["code"], "d['df']")
+        self.assertEqual(json.loads(rt.look_into("d", (0,)))["code"], 'd["df"]')
 
     def test_a_small_table_comes_whole(self):
         self.define("df = pd.DataFrame({'name': ['<b>', 'x'], 'n': [1.5, None]})")
@@ -1064,6 +1074,127 @@ w, s, chunks = nw.from_native(p), p["n"], pa.concat_tables([a, a])
                 self.assertEqual("".join(cells(name, 1, by=2)), "dabce")
         self.assertEqual(cells("s", by=0)[:3], ["1.0", "2.0", "2.0"])
         self.assertEqual("".join(cells("chunks", 1, by=1)), "aabbccddee")
+
+    def code(self, name, rows=(), columns=(), **sort):
+        """The code for a selection, put together as the page does it."""
+        table = self.table(name, **sort)
+        how = table["how"]
+        if not rows and not columns:
+            return how["order"]
+        places = [how["places"][row] for row in rows]
+        in_a_row = len(rows) > 1 and places == list(range(places[0], places[0] + len(rows)))
+        kind = lambda many: "none" if not many else "one" if len(many) == 1 else "some"
+        columns = columns if how["columns"] else ()
+        return how["forms"][f"{'range' if in_a_row else kind(rows)} {kind(columns)}"].format(
+            table=table["code"] if rows else how["order"] or table["code"],
+            rows=f"{how['rows'][rows[0]]}:{how['ends'][rows[-1]]}" if in_a_row else ", ".join(how["rows"][row] for row in rows),
+            columns=", ".join(how["columns"][column] for column in columns),
+        )
+
+    def test_code_for_a_selection(self):
+        self.define("df = pd.DataFrame({'a': [3, 1, 2, 4], 'b c': list('wxyz'), 'd': [1.5, None, 0, 2]}, index=[5, 7, 8, 9])")
+        self.assertEqual(self.code("df"), "")
+        self.assertEqual(self.code("df", columns=[1]), 'df["b c"]')
+        self.assertEqual(self.code("df", columns=[0, 2]), 'df[["a", "d"]]')
+        self.assertEqual(self.code("df", rows=[1]), "df.loc[7]")
+        self.assertEqual(self.code("df", rows=[0, 2]), "df.loc[[5, 8]]")
+        self.assertEqual(self.code("df", rows=[1, 2, 3]), "df.loc[7:9]")
+        self.assertEqual(self.code("df", rows=[1], columns=[0]), 'df.loc[7, "a"]')
+        self.assertEqual(self.code("df", rows=[0, 2], columns=[0, 2]), 'df.loc[[5, 8], ["a", "d"]]')
+        self.assertEqual(self.code("df", by=0, down=True), 'df.sort_values("a", ascending=False)')
+        self.assertEqual(self.code("df", columns=[1], by=0), 'df.sort_values("a")["b c"]')
+        self.assertEqual(self.code("df", rows=[0, 3], by=0), "df.loc[[7, 9]]", "rows have their labels in any order")
+
+    def test_code_goes_by_position_where_labels_do_not_do(self):
+        self.define("""
+twice = pd.DataFrame({'a': [1, 2, 3]}, index=['x', 'x', 'y'])
+same = pd.DataFrame([[1, 2], [3, 4]], columns=['a', 'a'])
+days = pd.Series([1, 2], index=pd.to_datetime(['2026-01-01', '2026-01-02']))
+""")
+        self.assertEqual(self.code("twice", rows=[0, 2], columns=[0]), 'twice["a"].iloc[[0, 2]]')
+        self.assertEqual(self.code("twice", rows=[0, 1]), "twice.iloc[0:2]")
+        self.assertEqual(self.code("same", columns=[1]), "same.iloc[:, 1]")
+        self.assertEqual(self.code("same", rows=[0], columns=[1]), "same.iloc[0, 1]")
+        self.assertEqual(self.code("same", by=1), "", "it has no name to sort by")
+        self.assertEqual(self.code("days", rows=[1], columns=[0]), "days.iloc[1]")
+        self.assertEqual(self.code("days", by=0, down=True), "days.sort_values(ascending=False)")
+
+    def test_code_sorts_as_the_page_does(self):
+        self.define("df = pd.DataFrame({'n': [i % 3 for i in range(200)], 'mixed': [1, 'a'] * 100})")
+        order = self.table("df", by=0)["how"]["places"]
+        code = self.code("df", by=0)
+        self.assertEqual(list(eval(code, rt.GLOBALS).index[:100]), order)
+        self.assertEqual(code, 'df.sort_values("n", kind="stable")', "says how, as equal ones would end up elsewhere")
+        self.assertEqual(self.code("df", by=1), "", "pandas can't sort these")
+
+    @unittest.skipUnless(HAS_OTHER_TABLES, "polars, narwhals and pyarrow are not installed")
+    def test_code_for_tables_of_other_libraries(self):
+        self.define('''
+import narwhals as nw, numpy as np, polars as pl, pyarrow as pa
+data = {"a": [3, None, 2, 4], "b": list("wxyz")}
+p, t, m = pl.DataFrame(data), pa.table(data), np.arange(12).reshape(4, 3)
+w, s, v = nw.from_native(p), p["a"], m[:, 0]
+''')
+        for name in "pw":
+            self.assertEqual(self.code(name, columns=[0, 1]), f'{name}[["a", "b"]]')
+            self.assertEqual(self.code(name, rows=[2]), f"{name}[2]")
+            self.assertEqual(self.code(name, rows=[0, 2], columns=[1]), f'{name}[[0, 2], "b"]')
+            self.assertEqual(self.code(name, rows=[1, 2], columns=[0, 1]), f'{name}[1:3, ["a", "b"]]')
+            self.assertEqual(self.code(name, by=1, down=True), f'{name}.sort("b", descending=True)')
+            self.assertEqual(self.code(name, by=0), f'{name}.sort("a", nulls_last=True)')
+        self.assertEqual(self.code("s", rows=[0, 2]), "s[[0, 2]]")
+        self.assertEqual(self.code("s", by=0), "s.sort(nulls_last=True)")
+        self.assertEqual(self.code("t", columns=[0]), 't["a"]')
+        self.assertEqual(self.code("t", columns=[0, 1]), 't.select(["a", "b"])')
+        self.assertEqual(self.code("t", rows=[0, 2], columns=[0, 1]), 't.select(["a", "b"]).take([0, 2])')
+        self.assertEqual(self.code("t", rows=[1, 2]), "t[1:3]")
+        self.assertEqual(self.code("t", by=0, down=True), 't.sort_by([("a", "descending")])')
+        self.assertEqual(self.code("m", columns=[1]), "m[:, 1]")
+        self.assertEqual(self.code("m", rows=[0, 2], columns=[0, 2]), "m[[0, 2]][:, [0, 2]]", "numpy would pair them up")
+        self.assertEqual(self.code("m", by=1, down=True), "m[(-m[:, 1]).argsort()]")
+        self.assertEqual(self.code("v", rows=[3]), "v[3]")
+        self.assertEqual(self.code("v", by=0), "v[v.argsort()]")
+
+    def test_tables_copy_as_spreadsheets_take_them(self):
+        self.define("""
+df = pd.DataFrame({'a': [3, None, 2], 't': ['x\\ty', 'z', None]})
+named, s = df.set_index('t'), df['a']
+""")
+        copy = rt.copy_table
+        self.assertEqual(copy("df"), "a\tt\n3.0\tx y\n\tz\n2.0\t")
+        self.assertEqual(copy("df", by=0), "a\tt\n2.0\t\n3.0\tx y\n\tz")
+        self.assertEqual(copy("df", columns=[1]), "t\nx y\nz\n")
+        self.assertEqual(copy("df", rows=[2, 0], columns=[0]), "2.0\n3.0")
+        self.assertEqual(copy("named"), "t\ta\nx y\t3.0\nz\t\n\t2.0", "labels that say something")
+        self.assertEqual(copy("named", columns=[0]), "a\n3.0\n\n2.0")
+        self.assertEqual(copy("s"), "3.0\n\n2.0")
+        self.assertEqual(copy("nope"), "")
+        self.define("df = pd.DataFrame({'a': [7]})", "ex01")
+        self.assertEqual(copy("df", envir="ex01"), "a\n7")
+
+    @unittest.skipUnless(HAS_OTHER_TABLES, "polars, narwhals and pyarrow are not installed")
+    def test_a_series_in_narwhals_has_no_columns(self):
+        self.define('import narwhals as nw, polars as pl; s = nw.from_native(pl.Series("x", [3, 1, None, 2]), series_only=True)')
+        part = json.loads(rt.look_into("s", by=0))
+        self.assertEqual(part["how"]["columns"], [])
+        self.assertEqual(part["how"]["order"], "s.sort(nulls_last=True)")
+        self.assertEqual(part["how"]["forms"]["some none"], "{table}[[{rows}]]")
+        self.assertEqual(rt.copy_table("s", rows=[3, 0]), "2\n3")
+        self.assertEqual(rt.copy_table("s"), "3\n1\n\n2")
+
+    def test_tables_of_other_libraries_copy_too(self):
+        self.define('''
+import narwhals as nw, numpy as np, polars as pl, pyarrow as pa
+data = {"a": [3, None, 2], "b": ["x", "y", None]}
+p, t, m = pl.DataFrame(data), pa.table(data), np.arange(6).reshape(2, 3)
+w, v = nw.from_native(p), m[0]
+''')
+        for name in "ptw":
+            with self.subTest(name):
+                self.assertEqual(rt.copy_table(name, by=0), "a\tb\n2\t\n3\tx\n\ty")
+                self.assertEqual(rt.copy_table(name, rows=[1, 0], columns=[1, 0]), "y\t\nx\t3")
+        self.assertEqual(rt.copy_table("m", columns=[0, 2]), "0\t2\n0\t2\n3\t5")
+        self.assertEqual(rt.copy_table("v"), "0\n1\n2")
 
     @unittest.skipUnless(HAS_OTHER_TABLES, "polars, narwhals and pyarrow are not installed")
     def test_tables_without_html_of_their_own_show_as_tables(self):

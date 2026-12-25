@@ -23,6 +23,7 @@ describe('the Python variables window', () => {
 
   beforeEach(() => {
     ctx = loadBrowserScripts(['qpyodide-dialog.js', 'qpyodide-variables.js'])
+    ctx.qpyodide.cellFor = () => undefined
     engine = makeEngine()
     view = new ctx.qpyodide.VariablesWindow(engine)
   })
@@ -126,6 +127,7 @@ describe('the Python variables window', () => {
       code: 'df', type: 'DataFrame', size: '250 rows × 2 columns', rows: 250, columns: 2, width: 2, start, count, types: ['int64', 'str'],
       html: `<div><style>td { color: red }</style><table class="dataframe"><thead><tr><th></th><th>n</th><th>t</th></tr></thead>
         <tbody><tr><th>${start}</th><td>1</td><td>a</td></tr></tbody></table></div>`,
+      how: { places: [start], rows: [`${start}`], ends: [`${start}`], columns: ['"n"', '"t"'], order: '', forms: {} },
       ...more,
     })
     const answer = (table, { envir = 'ex01', name = 'df', path = engine.parts.at(-1).path } = {}) => engine.emit('part', { view: engine.parts.at(-1).view, envir, name, path, part: table })
@@ -231,6 +233,12 @@ describe('the Python variables window', () => {
       button('Back to all variables').click()
       button('View df in ex01').click()
       expect(engine.parts.at(-1).sort).toBe(undefined)
+    })
+
+    it('numbers the rows of a table without labels', () => {
+      open(part(100, 2, { html: '<table><thead><tr><th>n</th><th>t</th></tr></thead><tbody><tr><td>1</td><td>a</td></tr><tr><td>2</td><td>b</td></tr></tbody></table>', how: { ...part(0, 1).how, places: [100, 7], rows: ['100', '7'] } }))
+      expect([...ctx.document.querySelectorAll('.qpyodide-table tbody tr')].map((row) => row.textContent)).toEqual(['1001a', '72b'])
+      expect(ctx.document.querySelectorAll('.qpyodide-table thead th')).toHaveLength(3)
     })
 
     it('does not sort groups of columns, or a single row', () => {
@@ -427,6 +435,7 @@ describe('the variables inside a cell', () => {
   const part = {
     code: 'fruit', type: 'DataFrame', size: '3 rows × 2 columns', rows: 3, columns: 2, width: 2, start: 0, count: 3, types: null,
     html: '<table><thead><tr><th></th><th>n</th></tr></thead><tbody><tr><th>0</th><td>1</td></tr></tbody></table>',
+    how: { places: [0], rows: ['0'], ends: ['0'], columns: ['"n"'], order: '', forms: {} },
   }
   let ctx
   let engine
@@ -535,5 +544,183 @@ describe('the variables inside a cell', () => {
     expect(keys).toEqual([])
     expect(view.root.hidden).toBe(true)
     expect(ctx.document.activeElement).toBe(tag)
+  })
+})
+
+describe('selecting in a table', () => {
+  const HOW = {
+    places: [0, 1, 2], rows: ['0', '1', '2'], ends: ['0', '1', '2'], columns: ['"n"', '"t"'], order: '',
+    forms: {
+      'none one': '{table}[{columns}]', 'none some': '{table}[[{columns}]]',
+      'one none': '{table}.loc[{rows}]', 'one one': '{table}.loc[{rows}, {columns}]', 'one some': '{table}.loc[{rows}, [{columns}]]',
+      'some none': '{table}.loc[[{rows}]]', 'some one': '{table}.loc[[{rows}], {columns}]', 'some some': '{table}.loc[[{rows}], [{columns}]]',
+      'range none': '{table}.loc[{rows}]', 'range one': '{table}.loc[{rows}, {columns}]', 'range some': '{table}.loc[{rows}, [{columns}]]',
+    },
+  }
+  const table = (...names) => `<table><thead><tr><th></th>${names.map((each) => `<th>${each}</th>`).join('')}</tr></thead><tbody>${['1a', '2b', '3c'].map(([n, t], i) => `<tr><th>${i}</th><td>${n}</td><td>${t}</td></tr>`).join('')}</tbody></table>`
+  const PART = { code: 'cars', type: 'DataFrame', size: '3 rows × 2 columns', rows: 3, columns: 2, width: 2, start: 0, count: 3, types: ['int64', 'str'], html: table('n', 't'), how: HOW }
+  let ctx
+  let engine
+  let view
+  let copied
+
+  beforeEach(() => {
+    copied = []
+    ctx = loadBrowserScripts(['qpyodide-dialog.js', 'qpyodide-variables.js'], { bodyHtml: '<button id="tag">ex01</button>' })
+    Object.defineProperty(ctx.navigator, 'clipboard', { value: { writeText: async (text) => { copied.push(text) } }, configurable: true })
+    engine = { ...makeEngine(), copies: [], copyTable: async (opened) => { engine.copies.push(opened); return 'the values' } }
+    const tag = ctx.document.getElementById('tag')
+    view = new ctx.qpyodide.CellVariables(engine, { id: 'v1', envir: 'ex01', tag })
+    tag.after(view.root)
+    tag.click()
+    engine.emit('variables', [{ name: 'cars', type: 'table', value: '', opens: 'table', envir: 'ex01' }])
+    button('View cars').click()
+    answer()
+  })
+
+  const $$ = (selector) => [...view.root.querySelectorAll(selector)]
+  const button = (label) => view.root.querySelector(`button[aria-label="${label}"]`)
+  const answer = (more = {}) => engine.emit('part', { view: view.id, envir: 'ex01', name: 'cars', path: [], part: { ...PART, ...more } })
+  const line = () => view.root.querySelector('.qpyodide-variables-code')
+  const code = () => button('Copy code')?.title.split('\n')[1]
+  const about = () => line().firstChild.textContent
+  const name = (column) => $$('.qpyodide-table-name')[column]
+  const cell = (row, column) => $$('tbody tr')[row].querySelectorAll('td')[column]
+  const label = (row) => $$('tbody tr')[row].querySelector('th')
+  const marked = () => $$('tbody td.qpyodide-selected').map((each) => each.textContent).join('')
+  const click = (node, options = {}) => node.dispatchEvent(new ctx.MouseEvent('click', { bubbles: true, ...options }))
+  const point = (type, node, pointerType = 'mouse') => node.dispatchEvent(Object.assign(new ctx.MouseEvent(type, { bubbles: true, buttons: 1 }), { pointerType }))
+  const settle = () => new Promise((resolve) => setTimeout(resolve))
+
+  it('starts with a hint, and no code', () => {
+    expect(line().hidden).toBe(false)
+    expect(line().textContent).toBe('Select something to get its code')
+    expect(marked()).toBe('')
+  })
+
+  it('a click on a name adds a column, and a second one takes it back', () => {
+    click(name(1))
+    expect(code()).toBe('cars["t"]')
+    expect(marked()).toBe('abc')
+    expect(name(1).getAttribute('aria-pressed')).toBe('true')
+    click(name(0))
+    expect(code()).toBe('cars[["n", "t"]]')
+    click(name(1))
+    expect(code()).toBe('cars["n"]')
+    click(name(0))
+    expect(code()).toBe(undefined)
+    expect(marked()).toBe('')
+  })
+
+  it('rows work the same, and go together with columns', () => {
+    click(label(0))
+    click(label(2))
+    expect(code()).toBe('cars.loc[[0, 2]]')
+    expect(marked()).toBe('1a3c')
+    click(name(1))
+    expect(code()).toBe('cars.loc[[0, 2], "t"]')
+    expect(marked()).toBe('ac')
+    click(label(0))
+    click(label(2))
+    click(label(0))
+    click(label(2), { shiftKey: true })
+    expect(marked(), 'the Shift key adds all in between').toBe('abc')
+  })
+
+  it('a click on a value takes only that, and a second one takes it back', () => {
+    click(name(0))
+    click(cell(1, 1))
+    expect(code()).toBe('cars.loc[1, "t"]')
+    expect(marked()).toBe('b')
+    expect(name(0).getAttribute('aria-pressed')).toBe('false')
+    click(cell(1, 1))
+    expect(code()).toBe(undefined)
+  })
+
+  it('says how much is selected, and leaves the code to the buttons', () => {
+    click(name(1))
+    expect(about()).toBe('1 column')
+    click(label(0))
+    click(label(2))
+    expect(about()).toBe('2 rows, 1 column')
+    click(cell(1, 1))
+    expect(about()).toBe('1 value')
+    click(cell(0, 0), { shiftKey: true })
+    expect(about()).toBe('4 values')
+    expect(line().textContent).toBe('4 valuesCopy code')
+  })
+
+  it('selects several values with the Shift key, or by dragging', () => {
+    click(cell(1, 1))
+    click(cell(0, 0), { shiftKey: true })
+    expect(code()).toBe('cars.loc[0:1, ["n", "t"]]')
+    expect(marked()).toBe('1a2b')
+    point('pointerdown', cell(1, 0))
+    point('pointerover', cell(2, 0))
+    point('pointerover', cell(2, 1))
+    click(cell(2, 1))
+    expect(marked(), 'the click that ends it does nothing').toBe('2b3c')
+    point('pointerdown', cell(0, 0), 'touch')
+    point('pointerover', cell(1, 0), 'touch')
+    expect(marked(), 'a finger scrolls').toBe('2b3c')
+  })
+
+  it('stays selected as cells run, unless the column has changed', () => {
+    click(name(1))
+    answer()
+    expect(marked()).toBe('abc')
+    answer({ html: table('n', 'other') })
+    expect(marked()).toBe('')
+  })
+
+  it('copies the values, or only the selected ones', async () => {
+    button('Copy values').click()
+    await settle()
+    expect(copied).toEqual(['the values'])
+    expect(engine.copies.at(-1)).toMatchObject({ name: 'cars', path: [], copied: { rows: [], columns: [] } })
+    click(label(2))
+    click(name(1))
+    button('Copy values').click()
+    expect(engine.copies.at(-1)).toMatchObject({ copied: { rows: [2], columns: [1] } })
+  })
+
+  it('offers the code to copy, and to add to the cell', async () => {
+    const buttons = () => [...line().querySelectorAll('button')].map((each) => each.textContent)
+    click(name(1))
+    expect(buttons(), 'with no cell to add it to').toEqual(['Copy code'])
+    const added = []
+    view.adder = () => ({ add: (text) => added.push(text) })
+    click(label(0))
+    expect(buttons()).toEqual(['Code', 'Copy code'])
+    line().querySelectorAll('button')[0].click()
+    expect(added).toEqual([code()])
+    button('Copy code').click()
+    await settle()
+    expect(copied).toEqual([code()])
+  })
+
+  it('offers the code for the order it is in', () => {
+    click(button('Sort by t'))
+    expect(engine.parts.at(-1).sort).toEqual({ column: 1, name: 't', down: false })
+    answer({ how: { ...HOW, order: 'cars.sort_values("t")' } })
+    expect(code()).toBe('cars.sort_values("t")')
+    expect(about()).toBe('Sorted by t')
+    click(name(0))
+    expect(code()).toBe('cars.sort_values("t")["n"]')
+  })
+
+  it('offers the code for an item that does not open', () => {
+    button('Back to the variables').click()
+    engine.emit('variables', [{ name: 'fit', type: 'list', value: '', opens: 'items', envir: 'ex01' }])
+    button('View fit').click()
+    engine.emit('part', { view: view.id, envir: 'ex01', name: 'fit', path: [], part: { code: 'fit', type: 'list', size: '2 items', rows: 2, start: 0, count: 2, items: [{ ...int('a', 1), code: 'the first' }, { ...int('b', 2), code: 'the second' }] } })
+    expect(line().hidden).toBe(true)
+    click($$('tbody tr')[1])
+    expect(code()).toBe('the second')
+    expect(about()).toBe('b')
+    click($$('tbody tr')[0])
+    expect(code()).toBe('the first')
+    click($$('tbody tr')[0])
+    expect(line().hidden).toBe(true)
   })
 })
