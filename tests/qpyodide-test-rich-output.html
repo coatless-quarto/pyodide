@@ -1023,6 +1023,10 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-radius: 0.5rem;
 }
 
+.qpyodide-placeholder[hidden] {
+  display: none;
+}
+
 .qpyodide-placeholder [data-icon="python"] {
   color: #3776ab;
   font-size: 1.25rem;
@@ -10237,6 +10241,8 @@ divide(1, 0)</code></pre></div>
       status.waiting()
       panel.waitForUse()
       tellCells('')
+      // The cell that a reader runs says what it waits for.
+      for (const cell of startupCells) cell.placeholder.hidden = true
       doc.addEventListener('focusin', onFocus)
       engine.startOnUse(start)
     } else {
