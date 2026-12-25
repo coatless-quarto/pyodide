@@ -1,0 +1,105 @@
+---
+title: "Expanded View"
+subtitle: "Fill the window with a cell"
+date: "12-25-2026"
+date-modified: last-modified
+engine: markdown
+format:
+  html:
+    toc: true
+---
+
+A wide table or a detailed plot can need more room than a page has. Press the button at the top right of a cell to fill the window with it, and <kbd>Esc</kbd> to go back to the page. On phones, exercises have the button in their **…** menu.
+
+# Try it
+
+These cells ask how far cars go before they stop. Expand one, then use the arrows or the list to go to the others.
+
+```{pyodide-python}
+#| context: setup
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+cars = pd.DataFrame({
+    "speed": [4, 4, 7, 7, 8, 9, 10, 10, 10, 11, 11, 12, 12, 12, 12, 13, 13, 13, 13, 14, 14, 14, 14, 15, 15, 15, 16, 16, 17, 17, 17, 18, 18, 18, 18, 19, 19, 19, 20, 20, 20, 20, 20, 22, 23, 24, 24, 24, 24, 25],
+    "dist": [2, 10, 4, 22, 16, 10, 18, 26, 34, 17, 28, 14, 20, 24, 28, 26, 34, 34, 46, 26, 36, 60, 80, 20, 26, 54, 32, 40, 32, 40, 50, 42, 56, 76, 84, 36, 46, 68, 32, 48, 52, 56, 64, 66, 54, 70, 92, 93, 120, 85],
+})
+```
+
+## Look at the data
+
+```{pyodide-python}
+fast = cars[cars["speed"] > 20]
+fast
+```
+
+## Fit a line
+
+```{pyodide-python}
+fit = np.polyfit(cars["speed"], cars["dist"], 1)
+plt.scatter(cars["speed"], cars["dist"])
+plt.axline((0, fit[1]), slope=fit[0])
+plt.show()
+```
+
+## Check the fit
+
+```{pyodide-python}
+np.corrcoef(cars["speed"], cars["dist"])[0, 1]
+```
+
+## Predict
+
+```{pyodide-python}
+np.polyval(fit, 21)
+```
+
+# Find your way around
+
+Point at a note to see what it belongs to.
+
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/expanded.svg >}}
+</div>
+```
+
+Every part has an arrow that folds it away, and the line between the code and the output can be dragged. The list marks which cells have run, are running or ended with an error. It says "Edited" next to those whose code has changed since.
+
+**Above** runs everything up to the cell you are in, and **Below** runs that cell and the rest. The menu next to **Run** has the same choices.
+
+A plot also has a button of its own that shows the output without the code.
+
+# Use a phone or tablet
+
+The output is below the code there. The cells and the variables come up from the bottom, and a tap outside puts them away.
+
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/expanded-phone.svg >}}
+</div>
+```
+
+# Work on an exercise
+
+An [exercise](qpyodide-exercises.qmd) keeps its question above the code. After **Check**, the hint and the solution are right below the verdict. A correct answer adds a button that leads to the next cell.
+
+# Present with it
+
+On [slides](qpyodide-slides.qmd), the cell fills the screen, with text as large as on the slide. The list and the variables stay folded until you open them.
+
+```{=html}
+<div style="overflow-x: auto;">
+{{< include drawings/expanded-slides.svg >}}
+</div>
+```
+
+# Turn it off
+
+Set [`expanded-view`](qpyodide-document-options.qmd#expanded-view) to `false` in the header of a document to leave out the buttons:
+
+```yaml
+pyodide:
+  expanded-view: false
+```
