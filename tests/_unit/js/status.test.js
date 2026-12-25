@@ -203,12 +203,21 @@ describe('status message on slides', () => {
     const open = vi.fn()
     status.mount(SHOW)
     status.progress('Loading Python…')
-    expect(hint(), 'a deck may have no menu').toBe(null)
+    expect(hint()).toBe(null)
     status.offerTools(open)
     expect(hint().textContent).toBe('Find variables, history and restart in the menu under Tools.')
+    const elsewhere = vi.fn()
+    ctx.document.addEventListener('click', elsewhere)
     hint().querySelector('button').click()
     expect(open).toHaveBeenCalledOnce()
+    expect(elsewhere, 'would close them again').not.toHaveBeenCalled()
     expect(toast().hidden).toBe(true)
+  })
+
+  it('says where the tools are on slides without a menu', () => {
+    status.offerTools(() => {}, 'at the ', 'bottom left')
+    status.mount(SHOW)
+    expect(hint().textContent).toBe('Find variables, history and restart at the bottom left.')
   })
 
   it('knows the tools when it hears of them first, and says so once', () => {

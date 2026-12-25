@@ -1817,6 +1817,7 @@ button.qpyodide-button.qpyodide-variables-copy {
 
 @media print {
   .qpyodide-toast,
+  .qpyodide-slide-button,
   .qpyodide-float,
   .qpyodide-panel,
   .qpyodide-cell-variables,
@@ -1871,6 +1872,111 @@ button.qpyodide-button.qpyodide-variables-copy {
 }
 
 .reveal .slide-menu-button[data-phase="ready"] > .qpyodide-mark {
+  display: none;
+}
+
+/* On slides without a menu, a button where the button of the menu would be.
+   quarto-webr has the same rules for the corner, as either can come first. */
+.quarto-slide-buttons {
+  position: fixed;
+  bottom: 8px;
+  left: 8px;
+  z-index: 30;
+  display: flex;
+  gap: 0.6rem;
+}
+
+/* Quarto's two buttons for the chalkboard are there too. */
+.reveal:has(.slide-chalkboard-buttons) .quarto-slide-buttons {
+  left: 100px;
+}
+
+.qpyodide-slide-button {
+  position: relative;
+  color: var(--qpyodide-text);
+  font-size: 1rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.qpyodide-slide-button summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  color: var(--r-link-color, var(--qpyodide-muted));
+  font-size: 1.6rem;
+  list-style: none;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.qpyodide-slide-button summary::-webkit-details-marker {
+  display: none;
+}
+
+.qpyodide-slide-button summary:focus-visible {
+  outline: 2px solid var(--qpyodide-focus);
+  outline-offset: 2px;
+}
+
+.qpyodide-slide-button .qpyodide-panel {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 0;
+  box-sizing: border-box;
+  width: min(14rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.35rem;
+  background-color: var(--r-background-color, #ffffff);
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.6rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+/* The button carries the name and the dot. */
+.qpyodide-slide-button .qpyodide-panel > h2 {
+  display: none;
+}
+
+.qpyodide-slide-button .qpyodide-page-status {
+  margin: 0 0 0.25rem;
+  padding: 0.4rem 0.6rem 0.5rem;
+  border-bottom: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-slide-button .qpyodide-panel ul {
+  display: block;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Room for a thumb. */
+.qpyodide-slide-button .qpyodide-panel a[role="button"]:not([hidden]) {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.5rem 0.6rem;
+  color: inherit;
+  font-size: 0.95rem;
+  text-decoration: none;
+  border-radius: 0.3rem;
+}
+
+.qpyodide-slide-button .qpyodide-panel a[role="button"]:hover {
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.qpyodide-slide-button summary > .qpyodide-mark {
+  position: absolute;
+  top: 0;
+  right: -0.35rem;
+}
+
+.qpyodide-slide-button summary[data-phase="ready"] > .qpyodide-mark {
   display: none;
 }
 
