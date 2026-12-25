@@ -319,7 +319,7 @@ Click "View variables" in the Python panel to list everything the cells have def
 </div>
 ```
 
-Tables and arrays show their size, functions and classes their arguments. Data frames from pandas, polars, pyarrow and narwhals open with a click, 100 rows at a time. While cells are still running, the window keeps up with them and marks what each run changed. Modules and other imports are left out, and so are names that start with an underscore.
+Tables and arrays show their size, functions and classes their arguments. Data frames from pandas, polars, pyarrow and narwhals open with a click, 100 rows at a time. Click a column title to sort the rows, once more to turn the order around, and a third time to put them back. Your data stays as it is. While cells are still running, the window keeps up with them and marks what each run changed. Modules and other imports are left out, and so are names that start with an underscore.
 
 ## Looking back at your runs
 

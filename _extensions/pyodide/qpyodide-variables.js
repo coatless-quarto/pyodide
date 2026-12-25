@@ -39,17 +39,19 @@
   const inEnvir = ({ envir }) => (envir ? ` in ${envir}` : '')
   const keyOf = ({ envir = '', name }) => JSON.stringify([envir, name])
 
-  /** The table in the HTML from pandas or polars, without the styles they add. */
+  /** The table in the HTML from pandas or polars, without the styles they add, and the titles and names of its columns. */
   function readTable({ html, types }) {
     const template = document.createElement('template')
     template.innerHTML = html
     const table = template.content.querySelector('table')
-    const titles = [...(table.tHead?.rows[0]?.cells ?? [])]
-    // Columns come after the row labels.
-    if (types?.length) titles.slice(-types.length).forEach((title, i) => title.append(element('small', '', types[i])))
+    // Columns come after the row labels. Those in groups come without types.
+    const titles = types?.length ? [...(table.tHead?.rows[0]?.cells ?? [])].slice(-types.length) : []
+    // A series may have no name.
+    const names = titles.map((title) => title.textContent.trim() || 'value')
+    titles.forEach((title, i) => title.append(element('small', '', types[i])))
     // With several labels to a row, they can't all stay in view.
     if (table.tBodies[0]?.rows[0]?.querySelectorAll('th').length === 1) table.classList.add('qpyodide-table-labeled')
-    return table
+    return { table, titles, names }
   }
 
   let lastId = 0
@@ -69,7 +71,8 @@
       this.shown = null
       // The variables as Python last listed them.
       this.latest = []
-      // The table that is open instead of the list: {envir, name, start}.
+      // The table that is open instead of the list: {envir, name, start, sort}.
+      // `sort` has the number and name of a column, and whether it goes `down`.
       this.table = null
 
       this.back = iconButton('fa-chevron-left', backLabel, () => this.backToList())
@@ -148,8 +151,29 @@
     }
 
     requestTable(start) {
-      const { envir, name } = this.table
-      this.engine.requestTable({ view: this.id, envir, name, start })
+      const { envir, name, sort } = this.table
+      this.engine.requestTable({ view: this.id, envir, name, start, sort })
+    }
+
+    /** Let the titles of a table sort it by their column: up, down, then as it was. */
+    addSorting(titles, names) {
+      titles.forEach((title, column) => {
+        const name = names[column]
+        const button = element('button', 'qpyodide-table-sort')
+        button.type = 'button'
+        button.title = `Sort by ${name}`
+        button.setAttribute('aria-label', button.title)
+        button.append(...title.childNodes)
+        button.addEventListener('click', () => {
+          const { sort } = this.table
+          if (sort?.column !== column) this.table.sort = { column, name, down: false }
+          else this.table.sort = sort.down ? undefined : { ...sort, down: true }
+          this.requestTable(0)
+        })
+        title.replaceChildren(button)
+        const { sort } = this.table
+        if (sort?.column === column) title.setAttribute('aria-sort', sort.down ? 'descending' : 'ascending')
+      })
     }
 
     openTable({ envir, name }) {
@@ -177,7 +201,14 @@
     }
 
     showTable(table) {
-      const { name } = this.table
+      const { name, sort } = this.table
+      const read = table.error ? null : readTable(table)
+      if (sort && read && read.names[sort.column] !== sort.name) {
+        // The code has made another table, which has something else there.
+        this.table.sort = undefined
+        this.requestTable(0)
+        return
+      }
       this.keepFocus(() => {
         if (table.error) {
           this.showTitle(name)
@@ -191,7 +222,8 @@
         const { scrollTop, scrollLeft } = this.list
         const again = this.list.querySelector('.qpyodide-table')
         const holder = element('div', 'qpyodide-table')
-        holder.append(readTable(table))
+        holder.append(read.table)
+        if (rows > 1) this.addSorting(read.titles, read.names)
         this.list.replaceChildren(holder)
         this.list.scrollTop = again && !turned ? scrollTop : 0
         this.list.scrollLeft = again ? scrollLeft : 0

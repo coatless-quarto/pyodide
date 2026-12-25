@@ -918,10 +918,54 @@ def _pyarrow_part(obj, start, rows=TABLE_ROWS):
 _PARTS = {"pandas": _pandas_part, "polars": _polars_part, "pyarrow": _pyarrow_part}
 
 
-def table(name, envir=None, start=0):
+def _pandas_order(column, down):
+    return column.reset_index(drop=True).sort_values(ascending=not down, kind="stable").index
+
+
+def _polars_order(column, down):
+    import polars
+
+    if column.dtype.is_float():
+        column = column.fill_nan(None)
+    rows = polars.int_range(0, len(column), eager=True)
+    frame = polars.DataFrame({"by": column, "row": rows})
+    return frame.sort("by", "row", descending=[down, False], nulls_last=True)["row"]
+
+
+def _pyarrow_order(column, down):
+    from pyarrow import compute
+
+    order = "descending" if down else "ascending"
+    return compute.sort_indices(column, sort_keys=[("", order)], null_placement="at_end")
+
+
+#: For each library, how to get a column by its number, the order of the rows
+#: that sorts it with gaps last, and the rows with some numbers.
+_SORTING = {
+    "pandas": (lambda obj, i: obj.iloc[:, i], _pandas_order, lambda obj, rows: obj.iloc[rows]),
+    "polars": (lambda obj, i: obj.to_series(i), _polars_order, lambda obj, rows: obj[rows]),
+    "pyarrow": (lambda obj, i: obj.column(i), _pyarrow_order, lambda obj, rows: obj.take(rows)),
+}
+
+
+def _sorted_rows(library, obj, by, down, start):
+    """The rows of a table from `start` on, once the column `by` has sorted all of them."""
+    column_of, order_of, take = _SORTING[library]
+    column = obj if len(obj.shape) == 1 else column_of(obj, by)
+    try:
+        order = order_of(column, down)
+    except Exception:  # noqa: BLE001 - values that don't compare, such as numbers and text
+        texts = [str(value) for value in column]
+        order = sorted(range(len(texts)), key=texts.__getitem__, reverse=down)
+    return take(obj, order[start:start + TABLE_ROWS])
+
+
+def table(name, envir=None, start=0, by=-1, down=False):
     """The part of a table that has the row `start`, as a JSON string.
 
-    That is null if the variable is gone or isn't a table any more.
+    All rows are in the order of the column `by`, up or `down`, if there is one
+    with that number. The answer is null if the variable is gone or isn't a
+    table any more.
     """
     values = GLOBALS if envir in (None, "", "global") else ENVIRONMENTS.get(envir, {})
     # Not values[name], which would look in the shared ones as well.
@@ -934,7 +978,10 @@ def table(name, envir=None, start=0):
     # The table may have become shorter since the page last saw it.
     start = max(0, min(start, rows - 1)) // TABLE_ROWS * TABLE_ROWS
     try:
-        part, types, html = _PARTS[library](native, start)
+        if 0 <= by < (native.shape[1] if len(native.shape) > 1 else 1):
+            part, types, html = _PARTS[library](_sorted_rows(library, native, by, down, start), 0)
+        else:
+            part, types, html = _PARTS[library](native, start)
         return json.dumps({
             "type": type(obj).__name__,
             "size": _size(obj),

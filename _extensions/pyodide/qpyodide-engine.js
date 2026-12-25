@@ -166,8 +166,8 @@
     }
 
     /** Ask for the part of a table that has the row `start`. It arrives as a `table` event for that `view`. */
-    requestTable({ view, envir, name, start }) {
-      if (this.state === 'ready') this.worker.postMessage({ type: 'table', view, envir, name, start })
+    requestTable({ view, envir, name, start, sort }) {
+      if (this.state === 'ready') this.worker.postMessage({ type: 'table', view, envir, name, start, sort })
     }
 
     // ---------------------------------------------------------------------
