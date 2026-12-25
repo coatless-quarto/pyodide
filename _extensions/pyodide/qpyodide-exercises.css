@@ -30,6 +30,7 @@
 }
 
 .qpyodide-editor-toolbar:has(.qpyodide-button-help) .qpyodide-editor-toolbar-right-buttons {
+  flex-shrink: 1;
   justify-content: flex-end;
   margin-left: auto;
 }

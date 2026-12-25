@@ -550,6 +550,43 @@ test.describe('slow downloads', () => {
 test.describe('environments', () => {
   const fixture = useFixture('e2e-environments')
 
+  test('buttons stay inside narrow cells', async ({ page }) => {
+    const CELL = 3
+    await page.setViewportSize({ width: 1000, height: 800 })
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await runCell(page, CELL)
+    await page.locator(`#qpyodide-editor-${CELL} .view-line`).last().click()
+    await page.keyboard.type(' # changed')
+    const reset = page.locator(`#qpyodide-button-reset-${CELL}`)
+    await expect(reset).toHaveText('Reset')
+    await expect(reset.locator('span')).toBeVisible()
+    // As long as they get.
+    await page.locator(`#qpyodide-interactive-area-${CELL}`).evaluate((cell) => {
+      cell.querySelector('.qpyodide-run-number').lastChild.data = '[128]'
+      cell.querySelector('.qpyodide-cell-status').lastChild.data = '1 min 12 s'
+    })
+    const header = () => page.locator(`#qpyodide-interactive-area-${CELL} .qpyodide-editor-toolbar`).evaluate((toolbar) => {
+      const edge = toolbar.getBoundingClientRect().right
+      const status = toolbar.querySelector('.qpyodide-cell-status')
+      const time = document.createRange()
+      time.selectNodeContents(status.lastChild)
+      const [text, room] = [time.getBoundingClientRect(), status.getBoundingClientRect()]
+      return {
+        beyondTheEdge: [...toolbar.querySelectorAll('button')].filter((button) => button.getBoundingClientRect().right > edge).map((button) => button.id),
+        time: text.top >= room.bottom ? 'left out' : text.right <= room.right + 1 ? 'shown' : 'cut off',
+        rows: new Set([...toolbar.querySelectorAll('button')].filter((button) => button.offsetWidth).map((button) => Math.round(button.getBoundingClientRect().bottom / 8))).size,
+      }
+    })
+    expect(await header()).toEqual({ beyondTheEdge: [], time: 'shown', rows: 1 })
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 800 })
+      expect(await header(), `${width} pixels`).toEqual({ beyondTheEdge: [], time: 'left out', rows: 1 })
+      await expect(reset.locator('span')).toBeHidden()
+      await expect(page.getByRole('button', { name: 'Reset code' })).toBeVisible()
+    }
+  })
+
   test('cells keep their variables to those that name the same one', { tag: '@firefox' }, async ({ page }) => {
     await page.goto(fixture.url)
     await waitReady(page)
