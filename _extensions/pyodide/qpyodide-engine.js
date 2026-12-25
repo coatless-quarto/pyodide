@@ -41,6 +41,7 @@
       packages = [],
       workerSource,
       runtimeSource,
+      helpSource = '',
       exercisesSource = '',
       createWorker = qpyodide.createBlobWorker,
       isolated = globalThis.crossOriginIsolated === true,
@@ -51,6 +52,7 @@
       this.packages = packages
       this.workerSource = workerSource
       this.runtimeSource = runtimeSource
+      this.helpSource = helpSource
       this.exercisesSource = exercisesSource
       this.createWorker = createWorker
       this.now = now
@@ -222,6 +224,7 @@
         homeDir: this.homeDir,
         packages: this.packages,
         runtimeSource: this.runtimeSource,
+        helpSource: this.helpSource,
         exercisesSource: this.exercisesSource,
         interruptBuffer,
         mayStartAgain: this.stuck < MAX_STUCK,

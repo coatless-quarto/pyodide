@@ -190,8 +190,12 @@
       const slide = cell.element.closest('section')
       const isHidden = !slide || !globalThis.Reveal?.isReady?.() || !cell.element.offsetHeight
       waiting[isHidden ? 'add' : 'delete'](cell)
-      // Authors can let a slide scroll.
-      if (isHidden || ['auto', 'scroll'].includes(getComputedStyle(slide).overflowY)) continue
+      if (isHidden) continue
+      if (['auto', 'scroll'].includes(getComputedStyle(slide).overflowY)) {
+        // Authors can let a slide scroll.
+        qpyodide.fitHelp(cell.output)
+        continue
+      }
 
       fit(cell, slide, heightOf(slide))
       // The slide is centered around what was on it before.
@@ -220,6 +224,7 @@
     const plots = figures.map((figure) => figure.querySelector('img'))
     setColumns(cell, figures, 1)
     resize(plots)
+    qpyodide.fitHelp(output, () => -missing())
     if (missing() <= 0) return
 
     let beside = false

@@ -236,6 +236,7 @@
       if (this.pending) return null
       const state = { done: false, handle: null }
       this.pending = state
+      this.renderer.onLate = () => qpyodide.fitCell?.(this)
       hooks.onPending?.()
 
       // Output from the last run stays until this one starts.
@@ -289,6 +290,7 @@
           this.renderer.endInput()
           if (result.error) this.renderer.error(result.error)
           if (result.restarted) this.renderer.notice(qpyodide.RESTART_NOTICE)
+          this.renderer.finish()
           if (entry) qpyodide.history.finish(entry, result)
           hooks.onDone?.(result)
           qpyodide.fitCell?.(this)

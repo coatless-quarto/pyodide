@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs'
 const INLINED = [
   'qpyodide-worker.js',
   'qpyodide_runtime.py',
+  'qpyodide_help.py',
   'qpyodide_exercises.py',
   'qpyodide-engine.js',
   'qpyodide-output.js',
@@ -15,6 +16,7 @@ const INLINED = [
   'qpyodide-theme.js',
   'qpyodide-status.js',
   'qpyodide-dialog.js',
+  'qpyodide-help-pages.js',
   'qpyodide-history.js',
   'qpyodide-variables.js',
   'qpyodide-panel.js',
@@ -24,6 +26,7 @@ const INLINED = [
   'qpyodide-startup.js',
   'qpyodide-document-settings.js',
   'qpyodide-styling.css',
+  'qpyodide-help-pages.css',
   'qpyodide-exercises.css',
   'qpyodide-slide-layout.css',
 ]

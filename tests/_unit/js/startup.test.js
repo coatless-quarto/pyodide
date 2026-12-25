@@ -88,6 +88,7 @@ const BODY = (ids) => `
   <script type="application/json" id="qpyodide-python-runtime">
     "RUNTIME\\n  SOURCE"
   </script>
+  <script type="application/json" id="qpyodide-python-help">"HELP"</script>
   <script type="application/json" id="qpyodide-python-exercises">"EXERCISES"</script>`
 
 const FILES = [
@@ -152,6 +153,7 @@ describe('startup', () => {
       packages: ['attrs'],
       workerSource: 'WORKER\nSOURCE </script>',
       runtimeSource: 'RUNTIME\n  SOURCE',
+      helpSource: 'HELP',
       exercisesSource: 'EXERCISES',
     })
     expect(engine.started).toBe(1)

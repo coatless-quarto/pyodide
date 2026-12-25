@@ -1,0 +1,26 @@
+---
+title: E2E help on slides
+format: revealjs
+engine: markdown
+filters:
+  - pyodide
+---
+
+## Help and a plot
+
+```{pyodide-python}
+import matplotlib.pyplot as plt
+import numpy as np
+help(np.mean)
+print(1 + 1)
+_ = plt.plot([1, 2, 4])
+```
+
+## Only help
+
+```{pyodide-python}
+import numpy as np
+help(np.mean)
+```
+
+A line below the cell.

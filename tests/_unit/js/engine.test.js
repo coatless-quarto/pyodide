@@ -47,6 +47,7 @@ describe('PyodideEngine', () => {
       packages: ['attrs'],
       workerSource: 'worker source',
       runtimeSource: 'runtime source',
+      helpSource: 'help source',
       exercisesSource: 'exercises source',
       createWorker: (source) => {
         const worker = new FakeWorker(source)
@@ -82,6 +83,7 @@ describe('PyodideEngine', () => {
       homeDir: '/home/pyodide',
       packages: ['attrs'],
       runtimeSource: 'runtime source',
+      helpSource: 'help source',
       exercisesSource: 'exercises source',
       interruptBuffer: null,
       mayStartAgain: true,

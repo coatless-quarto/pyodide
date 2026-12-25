@@ -135,6 +135,22 @@ num_list = [1, 2, 3]
 ```
 
 
+## Read a help page
+
+Call `help()` with a function, class or module to read its help below the code. Click a section to unfold it.
+
+```{pyodide-python}
+import statistics
+help(statistics.quantiles)
+```
+
+Together with other results, help is one line. Click "Show help" to open it.
+
+```{pyodide-python}
+help(statistics.mean)
+statistics.mean([4, 8, 15, 16, 23, 42])
+```
+
 ## Load a package
 
 There are two types of Python packages that will work within an interactive cell. 

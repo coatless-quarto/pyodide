@@ -259,6 +259,37 @@ def display(*objs, raw=False, **kwargs):
 
 
 # --------------------------------------------------------------------------
+# Help
+
+#: The page lays out what `_qpyodide_help` reads.
+HELP_MIME = "application/vnd.qpyodide.help+json"
+
+
+class Help:
+    """help() with sections instead of text, for everything that can be read that way."""
+
+    def __init__(self, plain):
+        self.plain = plain
+
+    def __repr__(self):
+        return repr(self.plain)
+
+    def __call__(self, *args, **kwargs):
+        shown = None
+        # Code that captures what is printed, as checking an answer does, gets the text.
+        if len(args) == 1 and not kwargs and sys.stdout is sys.__stdout__:
+            try:
+                import _qpyodide_help
+
+                shown = _qpyodide_help.read(*args)
+            except Exception:  # noqa: BLE001 - any object can come up here
+                pass
+        if shown is None:
+            return self.plain(*args, **kwargs)
+        _send({"type": "display", "data": {HELP_MIME: json.dumps(shown)}, "metadata": {}})
+
+
+# --------------------------------------------------------------------------
 # Figures
 
 
@@ -735,12 +766,9 @@ class _Default:
         return _summary.repr(self.value)
 
 
-def _arguments(obj):
-    """What to call this function, method or class with, or "" if Python can't tell."""
-    try:
-        signature = inspect.signature(obj)
-    except (TypeError, ValueError):
-        return ""
+def _signature(obj, **options):
+    """What to call this function, method or class with, with short defaults."""
+    signature = inspect.signature(obj, **options)
     parameters = [
         each if each.default is each.empty else each.replace(default=_Default(each.default))
         for each in signature.parameters.values()
@@ -748,7 +776,15 @@ def _arguments(obj):
     if isinstance(obj, type):
         # Creating an object always returns that object.
         signature = signature.replace(return_annotation=signature.empty)
-    return str(signature.replace(parameters=parameters))
+    return signature.replace(parameters=parameters)
+
+
+def _arguments(obj):
+    """The same as text, or "" if Python can't tell."""
+    try:
+        return str(_signature(obj))
+    except (TypeError, ValueError):
+        return ""
 
 
 def _describe(name, obj):
@@ -932,6 +968,8 @@ def setup(emit, home_dir, ask=None, interrupt_flag=None):
     logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
 
     builtins.display = display
+    if not isinstance(builtins.help, Help):
+        builtins.help = Help(builtins.help)
     unbuffer_stdio()
     install_interruptible_pauses()
     install_input(ask)
