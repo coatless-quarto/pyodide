@@ -2345,6 +2345,10 @@ button.qpyodide-button.qpyodide-variables-copy {
   --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M64 256V160H224v96H64zm0 64H224v96H64V320zm224 96V320H448v96H288zM448 256H288V160H448v96zM64 32C28.7 32 0 60.7 0 96V416c0 35.3 28.7 64 64 64H448c35.3 0 64-28.7 64-64V96c0-35.3-28.7-64-64-64H64z'/%3E%3C/svg%3E");
 }
 
+.qpyodide-icon[data-icon="list"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M40 48C26.7 48 16 58.7 16 72v48c0 13.3 10.7 24 24 24H88c13.3 0 24-10.7 24-24V72c0-13.3-10.7-24-24-24H40zM192 64c-17.7 0-32 14.3-32 32s14.3 32 32 32H480c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32H480c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32H480c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zM16 232v48c0 13.3 10.7 24 24 24H88c13.3 0 24-10.7 24-24V232c0-13.3-10.7-24-24-24H40c-13.3 0-24 10.7-24 24zM40 368c-13.3 0-24 10.7-24 24v48c0 13.3 10.7 24 24 24H88c13.3 0 24-10.7 24-24V392c0-13.3-10.7-24-24-24H40z'/%3E%3C/svg%3E");
+}
+
 .qpyodide-icon[data-icon="plus"] {
   width: 0.875em;
   --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512'%3E%3Cpath d='M256 80c0-17.7-14.3-32-32-32s-32 14.3-32 32V224H48c-17.7 0-32 14.3-32 32s14.3 32 32 32H192V432c0 17.7 14.3 32 32 32s32-14.3 32-32V288H400c17.7 0 32-14.3 32-32s-14.3-32-32-32H256V80z'/%3E%3C/svg%3E");
@@ -6442,21 +6446,17 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
     }
 
     markContents() {
-      const phases = new Map()
+      const sections = new Map()
       for (const cell of this.cells) {
         const entry = this.entryFor(cell)
-        if (entry) phases.set(entry, [...(phases.get(entry) || []), markOf(cell)])
+        if (entry) sections.set(entry, [...(sections.get(entry) || []), cell])
       }
       for (const [entry, mark] of this.marks) {
-        if (phases.has(entry)) continue
+        if (sections.has(entry)) continue
         mark.remove()
         this.marks.delete(entry)
       }
-      for (const [entry, list] of phases) {
-        const active = Object.keys(MARKS).find((name) => list.includes(name))
-        const finished = list.every((each) => each === 'done')
-        const phase = active ?? (finished ? 'done' : 'idle')
-        const title = MARKS[active] ?? (finished ? 'Done' : whyUnfinished(list))
+      for (const [entry, cells] of sections) {
         let mark = this.marks.get(entry)
         if (!mark) {
           mark = element('span', 'qpyodide-toc-mark')
@@ -6464,10 +6464,18 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
           entry.append(mark)
           this.marks.set(entry, mark)
         }
-        mark.dataset.phase = phase
-        mark.title = title
-        mark.setAttribute('aria-label', title)
+        this.showMark(mark, cells)
       }
+    }
+
+    /** Let a mark say how far these cells are. */
+    showMark(mark, cells) {
+      const list = cells.map(markOf)
+      const active = Object.keys(MARKS).find((name) => list.includes(name))
+      const finished = list.every((each) => each === 'done')
+      mark.dataset.phase = active ?? (finished ? 'done' : 'idle')
+      mark.title = MARKS[active] ?? (finished ? 'Done' : whyUnfinished(list))
+      mark.setAttribute('aria-label', mark.title)
     }
   }
 
@@ -6964,6 +6972,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
           code: this.initialCode,
           options: this.options,
           onChange: (code) => {
+            qpyodide.expandedView?.update()
             this.savedEdit.save(code)
             this.showReset(code)
           },
@@ -7117,12 +7126,18 @@ globalThis.qpyodideConfig = {"cells":[{"code":"n = 5\nwhile n > 0:\n  print(n)\n
       this.ticker = null
     }
 
+    /** Whether the cell shows what came out of other code than it has now. */
+    get isEdited() {
+      return ['done', 'error', 'stopped'].includes(this.phase) && this.ranCode !== this.code
+    }
+
     /** Run the reader's code. If it is only a `part` of what the cell has, an exercise doesn't start over. */
     run(code = this.code, { front = false, onStart, onDone, startup = false, check = false, part = false } = {}) {
       let showActivity = null
       if (!startup) qpyodide.status?.runStarted()
       return this.execute(code, {
         onPending: () => {
+          this.ranCode = this.code
           this.setRunnable(false)
           this.setStatus('')
           this.setPhase('queued')
@@ -7328,7 +7343,7 @@ html:has(.qpyodide-expanded) {
   overflow: hidden;
 }
 
-/* A bar across the top. Below it, the code and the variables on the left, and the
+/* A bar across the top. Below it, the list of cells, the code and the variables, and the
    output on the right. Text and plots have a row each, and plots get what is left. */
 .reveal div.qpyodide-interactive-area.qpyodide-expanded,
 div.qpyodide-interactive-area.qpyodide-expanded {
@@ -7340,7 +7355,7 @@ div.qpyodide-interactive-area.qpyodide-expanded {
   inset: 0;
   display: grid;
   grid-template-rows: auto auto fit-content(45%) minmax(0, 1fr);
-  grid-template-columns: var(--qpyodide-view-split, 45%) 1px minmax(0, 1fr);
+  grid-template-columns: [cells] auto [code] var(--qpyodide-view-split, minmax(0, 45fr)) [divider] 1px [output] minmax(0, 55fr);
   box-sizing: border-box;
   width: 100vw;
   height: 100dvh;
@@ -7459,15 +7474,14 @@ div.qpyodide-interactive-area.qpyodide-expanded {
   color: var(--qpyodide-stop);
 }
 
-.qpyodide-view-see,
-.qpyodide-view-shade {
+.qpyodide-expanded :is(.qpyodide-view-overview, .qpyodide-view-see, .qpyodide-view-shade) {
   display: none;
 }
 
 /* The parts, and the headings that open and close them */
 
 .qpyodide-view-left {
-  grid-area: 2 / 1 / -1;
+  grid-area: 2 / code / -1;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -7503,7 +7517,7 @@ div.qpyodide-interactive-area.qpyodide-expanded {
 }
 
 .qpyodide-view-head-output {
-  grid-area: 2 / 3;
+  grid-area: 2 / output;
 }
 
 .qpyodide-view-head > .qpyodide-close {
@@ -7536,6 +7550,93 @@ div.qpyodide-interactive-area.qpyodide-expanded {
 .qpyodide-view-fold .qpyodide-icon {
   height: 0.85em;
   opacity: 0.75;
+}
+
+/* The list of cells */
+
+.qpyodide-view-cells {
+  grid-area: 2 / cells / -1;
+  width: clamp(13rem, 17vw, 18rem);
+  background-color: var(--qpyodide-toolbar-bg);
+  border-right: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-view-cells > .qpyodide-view-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 0.4rem 0.6rem;
+}
+
+.qpyodide-view-cell {
+  display: grid;
+  grid-template-columns: 1.1rem auto minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  margin: 0 0 0.1rem;
+  padding: 0.35rem 0.45rem;
+  color: var(--qpyodide-text);
+  font: inherit;
+  font-size: var(--qpyodide-view-ui);
+  line-height: 1.35;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 0.3rem;
+  cursor: pointer;
+}
+
+.qpyodide-view-cell:hover {
+  background-color: var(--qpyodide-button-hover);
+}
+
+.qpyodide-view-cell[aria-current] {
+  font-weight: 600;
+  background-color: var(--qpyodide-button-bg);
+  box-shadow: 0 0 0 1px var(--qpyodide-border);
+}
+
+.qpyodide-view-cell:focus-visible {
+  outline: 2px solid var(--qpyodide-focus);
+}
+
+.qpyodide-view-cell .qpyodide-toc-mark {
+  margin: 0;
+}
+
+/* The name has what the note next to it leaves. */
+.qpyodide-view-cell-name {
+  grid-column: 2 / -1;
+}
+
+.qpyodide-view-cell[data-edited] .qpyodide-view-cell-name {
+  grid-column: 2;
+}
+
+.qpyodide-expanded .qpyodide-view-cell code {
+  grid-column: 2 / -1;
+  overflow: hidden;
+  padding: 0;
+  color: var(--qpyodide-muted);
+  font-size: var(--qpyodide-view-small);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+}
+
+.qpyodide-view-edited,
+.qpyodide-view-since {
+  margin-left: 0.5rem;
+  color: var(--qpyodide-muted);
+  font-size: var(--qpyodide-view-small);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* Edited since it ran: the mark is empty again, but keeps its color. */
+.qpyodide-view-cell[data-edited] .qpyodide-toc-mark {
+  background-color: transparent;
 }
 
 /* The code */
@@ -7587,7 +7688,7 @@ div.qpyodide-interactive-area.qpyodide-expanded {
 /* Between the two */
 
 .qpyodide-view-divider {
-  grid-area: 2 / 2 / -1;
+  grid-area: 2 / divider / -1;
   z-index: 5;
   width: 9px;
   margin-left: -4px;
@@ -7604,7 +7705,7 @@ div.qpyodide-interactive-area.qpyodide-expanded {
 /* The output, which stays in its place on the page */
 
 .qpyodide-view-empty {
-  grid-area: 3 / 3 / -1;
+  grid-area: 3 / output / -1;
   margin: auto;
   padding: 1rem;
   color: var(--qpyodide-muted);
@@ -7615,7 +7716,7 @@ div.qpyodide-interactive-area.qpyodide-expanded {
 /* The output is one node, in the order of the code. */
 div.qpyodide-interactive-area.qpyodide-expanded > .qpyodide-output {
   --qpyodide-output-left: 0.85rem;
-  grid-area: 3 / 3 / -1;
+  grid-area: 3 / output / -1;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -7676,7 +7777,29 @@ div.qpyodide-interactive-area.qpyodide-expanded[data-closed~="output"] > .qpyodi
   justify-content: safe center;
 }
 
-/* Closed parts are a narrow strip with their name. */
+/* Closed parts are a narrow strip with their name. The list keeps its marks, too. */
+
+.qpyodide-expanded[data-closed~="cells"] .qpyodide-view-cells {
+  width: 2.5rem;
+}
+
+.qpyodide-expanded[data-closed~="cells"] .qpyodide-view-cells > .qpyodide-view-body {
+  padding: 0 0.3rem;
+}
+
+.qpyodide-expanded[data-closed~="cells"] .qpyodide-view-cell {
+  display: flex;
+  justify-content: center;
+  padding: 0.55rem 0;
+}
+
+.qpyodide-expanded[data-closed~="cells"] .qpyodide-view-cell > :not(.qpyodide-toc-mark) {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
 
 .qpyodide-expanded[data-closed~="variables"] .qpyodide-view-variables {
   flex: none;
@@ -7690,12 +7813,12 @@ div.qpyodide-interactive-area.qpyodide-expanded[data-closed~="output"] > .qpyodi
 
 .reveal div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="code"],
 div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="code"] {
-  grid-template-columns: 2.5rem 1px minmax(0, 1fr);
+  grid-template-columns: [cells] auto [code] 2.5rem [divider] 1px [output] minmax(0, 1fr);
 }
 
 .reveal div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"],
 div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
-  grid-template-columns: minmax(0, 1fr) 1px 2.5rem;
+  grid-template-columns: [cells] auto [code] minmax(0, 1fr) [divider] 1px [output] 2.5rem;
 }
 
 .qpyodide-expanded[data-closed~="code"] .qpyodide-view-code {
@@ -7717,6 +7840,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
   flex: 1;
 }
 
+.qpyodide-expanded[data-closed~="cells"] .qpyodide-view-head-cells .qpyodide-view-fold,
 .qpyodide-expanded[data-closed~="code"] .qpyodide-view-head-code .qpyodide-view-fold,
 .qpyodide-expanded[data-closed~="output"] .qpyodide-view-head-output .qpyodide-view-fold {
   flex-direction: column-reverse;
@@ -7726,6 +7850,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
   padding: 0.75rem 0 0.6rem;
 }
 
+.qpyodide-expanded[data-closed~="cells"] .qpyodide-view-head-cells span,
 .qpyodide-expanded[data-closed~="code"] .qpyodide-view-head-code span,
 .qpyodide-expanded[data-closed~="output"] .qpyodide-view-head-output span {
   writing-mode: vertical-rl;
@@ -7776,13 +7901,12 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     visibility: hidden;
   }
 
-  .qpyodide-view-session,
   .qpyodide-view-divider,
   .qpyodide-view-head-code {
     display: none;
   }
 
-  .qpyodide-expanded .qpyodide-view-see {
+  .qpyodide-expanded :is(.qpyodide-view-overview, .qpyodide-view-see) {
     display: inline-flex;
   }
 
@@ -7855,11 +7979,13 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     animation: qpyodide-view-fade 0.18s;
   }
 
+  .qpyodide-view-cells,
   .qpyodide-view-variables {
     position: fixed;
     inset: auto 0 0;
     z-index: 9;
     box-sizing: border-box;
+    width: auto;
     min-height: 45dvh;
     max-height: 78dvh;
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
@@ -7869,11 +7995,12 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     animation: qpyodide-view-rise 0.22s ease-out;
   }
 
+  .qpyodide-expanded:not([data-sheet="cells"]) .qpyodide-view-cells,
   .qpyodide-expanded:not([data-sheet="variables"]) .qpyodide-view-variables {
     display: none;
   }
 
-  .qpyodide-view-variables .qpyodide-view-head {
+  :is(.qpyodide-view-cells, .qpyodide-view-variables) > .qpyodide-view-head {
     position: relative;
     align-items: center;
     padding: 0.9rem 0.5rem 0.3rem;
@@ -7881,7 +8008,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
   }
 
   /* Something to hold on to */
-  .qpyodide-view-variables .qpyodide-view-head::before {
+  :is(.qpyodide-view-cells, .qpyodide-view-variables) > .qpyodide-view-head::before {
     content: "";
     position: absolute;
     top: 0.45rem;
@@ -7892,7 +8019,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     border-radius: 1rem;
   }
 
-  .qpyodide-expanded .qpyodide-view-variables .qpyodide-view-fold {
+  .qpyodide-expanded :is(.qpyodide-view-cells, .qpyodide-view-variables) .qpyodide-view-fold {
     padding: 0 0.35rem;
     color: var(--qpyodide-text);
     font-size: 1.1rem;
@@ -7903,6 +8030,32 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     justify-content: center;
     min-width: 2.75rem;
     height: 2.75rem;
+  }
+
+  .qpyodide-view-cell {
+    padding: 0.55rem 0.5rem;
+  }
+
+  .qpyodide-view-cell[aria-current] {
+    background-color: var(--qpyodide-toolbar-bg);
+    box-shadow: none;
+  }
+
+  /* What the bar has on wide screens */
+  .qpyodide-view-session {
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.6rem 0.85rem 0;
+    border: none;
+    border-top: 1px solid var(--qpyodide-border);
+  }
+
+  .qpyodide-expanded .qpyodide-view-session .qpyodide-button {
+    flex: 1;
+    justify-content: center;
+    min-height: 2.6rem;
+    font-size: 1rem;
+    border-color: var(--qpyodide-button-border);
   }
 }
 
@@ -7920,6 +8073,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
 
 @media (prefers-reduced-motion: reduce) {
   .qpyodide-view-shade,
+  .qpyodide-view-cells,
   .qpyodide-view-variables {
     animation: none;
   }
@@ -7928,8 +8082,8 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
 </style>
 <script type="module">
 // The expanded view. A cell fills the window, with its output next to its code and its
-// variables below that, and arrows lead to the other cells of the page. Phones have the
-// output below the code, and the variables come up from the bottom of the screen.
+// variables below that. A list and arrows lead to the other cells of the page. Phones have
+// the output below the code, and the list and the variables come up from below.
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
@@ -7951,6 +8105,9 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     outputOf: (element) => cellOf(element).output,
     editorOf: (element) => cellOf(element).editor,
     textSize: (element) => qpyodide.scaledFontSize(cellOf(element).editorArea, cellOf(element).options['editor-font-scale']),
+    codeOf: (element) => cellOf(element).code,
+    isEdited: (element) => cellOf(element).isEdited,
+    showMark: (mark, element) => qpyodide.page.panel.showMark(mark, [cellOf(element)]),
     listVariables: (element, id, tag) => cellOf(element).listVariables({ id, tag }),
     fit: (element) => cellOf(element).arrangeOutput(),
     get isReady() { return qpyodide.page.panel.state().phase !== 'idle' },
@@ -8032,12 +8189,14 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
       this.phone = matchMedia(PHONE)
       this.phone.addEventListener('change', () => { if (this.cell) this.layout() })
       // What is open on a wide screen. It stays that way from cell to cell.
-      this.shown = { code: true, variables: innerWidth >= ROOMY && !onSlides(), output: true }
+      const isRoomy = innerWidth >= ROOMY && !onSlides()
+      this.shown = { cells: isRoomy, code: true, variables: isRoomy, output: true }
       // What has come up from below on a phone
       this.sheet = ''
       // How wide the reader made the code
       this.split = null
       this.lists = new Map()
+      this.items = []
       this.moved = []
       this.aside = []
       this.isFullScreen = false
@@ -8076,11 +8235,16 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
       this.session = element('div', 'qpyodide-view-session', history, this.restart, this.stop)
 
       this.see = iconButton('qpyodide-view-see', 'Show the variables', 'table', () => this.openSheet('variables', this.see))
+      this.overview = iconButton('qpyodide-view-overview', 'Show the cells', 'list', () => this.openSheet('cells', this.overview))
       const leave = qpyodide.closeButton('Back to the page', () => this.close())
       leave.title = 'Back to the page (Esc)'
-      this.bar = element('div', 'qpyodide-view-bar', this.steps, this.name, this.session, this.see, leave)
+      this.bar = element('div', 'qpyodide-view-bar', this.overview, this.steps, this.name, this.session, this.see, leave)
 
       this.folds = {}
+      this.list = element('div', 'qpyodide-view-body')
+      this.cellsPart = this.part('cells', 'Cells', this.list)
+      this.since = element('span', 'qpyodide-view-since', 'Edited')
+      this.since.title = 'The code changed since it ran'
       this.code = element('div', 'qpyodide-view-body')
       this.variables = element('div', 'qpyodide-view-body')
       this.variablesPart = this.part('variables', 'Variables', this.variables)
@@ -8171,6 +8335,9 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     async open(cell, { outputOnly = false } = {}) {
       if (this.cell) this.leave()
       else if (onSlides()) await this.fillScreen()
+      // The output alone has no list next to it, but the next cell gets it back.
+      this.hadList = outputOnly && this.shown.cells
+      if (outputOnly) this.shown.cells = false
       Object.assign(this.shown, { code: !outputOnly, output: true })
       const { scrollX, scrollY } = globalThis
       this.from = { cell, scrollX, scrollY, focus: document.activeElement }
@@ -8196,6 +8363,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
       const { cell, from } = this
       this.leave()
       this.sheet = ''
+      if (this.hadList) this.shown.cells = true
       if (this.isFullScreen) {
         this.isFullScreen = false
         navigator.keyboard?.unlock?.()
@@ -8226,6 +8394,44 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
       arrow.focus({ preventScroll: true })
     }
 
+    /** Go to a cell of the list, which has the focus on wide screens, and goes away on phones. */
+    choose(cell) {
+      this.sheet = ''
+      if (cell === this.cell) this.layout()
+      else this.move(cell)
+      const next = this.phone.matches ? cell : this.itemOf(cell).button
+      next.focus({ preventScroll: true })
+    }
+
+    itemOf(cell) {
+      return this.items.find((item) => item.cell === cell)
+    }
+
+    /** The entry of a cell in the list */
+    makeItem(cell, title) {
+      const item = { cell, title, mark: element('span', 'qpyodide-toc-mark'), code: element('code') }
+      item.mark.setAttribute('role', 'img')
+      item.edited = element('span', 'qpyodide-view-edited', 'edited')
+      item.button = element('button', 'qpyodide-view-cell', item.mark, element('span', 'qpyodide-view-cell-name', title), item.edited, item.code)
+      item.button.type = 'button'
+      if (cell === this.cell) item.button.setAttribute('aria-current', 'true')
+      item.button.addEventListener('click', () => this.choose(cell))
+      return item
+    }
+
+    /** Say how far each cell is, and whose code has changed since it ran. */
+    updateList() {
+      for (const { cell, title, button: entry, mark, edited, code } of this.items) {
+        const isEdited = page.isEdited(cell)
+        page.showMark(mark, cell)
+        edited.hidden = !isEdited
+        entry.toggleAttribute('data-edited', isEdited)
+        entry.title = isEdited ? `${title} (edited since it ran)` : title
+        code.textContent = page.codeOf(cell).split('\n').find((line) => line.trim()) ?? ''
+        if (cell === this.cell) this.since.hidden = !isEdited
+      }
+    }
+
     /** Go to a cell that the history names, if the view is open. Tells whether the view shows it. */
     follow(id) {
       if (!this.cell) return false
@@ -8248,6 +8454,9 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
       this.steps.hidden = this.cells.length < 2
       this.point(this.back, 'Previous cell', this.cells[at - 1])
       this.point(this.forth, 'Next cell', this.cells[at + 1])
+      const { scrollTop } = this.list
+      this.items = this.cells.map((each, i) => this.makeItem(each, nameOf(each) || `Cell ${i + 1}`))
+      this.list.replaceChildren(...this.items.map((item) => item.button))
 
       this.pageSize = page.textSize(cell)
       this.editor = null
@@ -8260,15 +8469,16 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
         this.code.append(node)
         return [mark, node]
       })
-      cell.prepend(this.bar, this.left, this.divider)
+      cell.prepend(this.bar, this.cellsPart, this.left, this.divider)
+      cell.querySelector('.qpyodide-cell-status').after(this.since)
       // The menu of an exercise doesn't list those that are `hidden`.
       this.own = [...cell.querySelectorAll('.qpyodide-button-envir, .qpyodide-button-expand')]
       for (const each of this.own) each.hidden = true
       output.before(this.outputHead, this.empty)
       cell.append(this.shade)
-      this.list = this.listOf(cell)
-      this.variables.replaceChildren(this.list.root)
-      this.folds.variables.setAttribute('aria-controls', this.list.root.id)
+      this.shared = this.listOf(cell)
+      this.variables.replaceChildren(this.shared.root)
+      this.folds.variables.setAttribute('aria-controls', this.shared.root.id)
 
       this.aside = setAside(cell)
       cell.classList.add('qpyodide-expanded')
@@ -8285,13 +8495,16 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
       cell.showPopover()
       this.layout()
       this.update()
+      // The list stays where it was.
+      this.list.scrollTop = scrollTop
+      this.items[at]?.button.scrollIntoView({ block: 'nearest' })
       page.fit(cell)
     }
 
     leave() {
       const { cell } = this
       this.cell = null
-      this.list.setOpen(false)
+      this.shared.setOpen(false)
       cell.hidePopover()
       cell.removeEventListener('keydown', this.onKey, true)
       cell.removeEventListener('keydown', this.keepKey)
@@ -8300,7 +8513,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
       if (!cell.getAttribute('style')) cell.removeAttribute('style')
       cell.classList.remove('qpyodide-expanded')
       for (const [mark, node] of this.moved) mark.replaceWith(node)
-      for (const node of [this.bar, this.left, this.divider, this.outputHead, this.empty, this.shade]) node.remove()
+      for (const node of [this.bar, this.cellsPart, this.left, this.divider, this.since, this.outputHead, this.empty, this.shade]) node.remove()
       for (const node of this.aside) node.inert = false
       for (const each of this.own) each.hidden = false
       const editor = page.editorOf(cell)
@@ -8356,7 +8569,8 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
       this.sheet = name
       this.opener = opener
       this.layout()
-      this.left.querySelector(`.qpyodide-view-${name} .qpyodide-close`).focus({ preventScroll: true })
+      const first = name === 'cells' ? this.itemOf(this.cell).button : this.variablesPart.querySelector('.qpyodide-close')
+      first.focus({ preventScroll: true })
     }
 
     closeSheet() {
@@ -8369,9 +8583,9 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     layout() {
       const { cell, shown, split } = this
       const isPhone = this.phone.matches
-      this.list.setOpen(isPhone ? this.sheet === 'variables' : shown.code && shown.variables)
+      this.shared.setOpen(isPhone ? this.sheet === 'variables' : shown.code && shown.variables)
       // Each part closes in the direction of its arrow.
-      const icons = { code: ['chevron-left', 'chevron-right'], variables: ['chevron-down', 'chevron-up'], output: ['chevron-right', 'chevron-left'] }
+      const icons = { cells: ['chevron-left', 'chevron-right'], code: ['chevron-left', 'chevron-right'], variables: ['chevron-down', 'chevron-up'], output: ['chevron-right', 'chevron-left'] }
       for (const [name, fold] of Object.entries(this.folds)) {
         fold.disabled = isPhone
         fold.title = isPhone ? '' : `${shown[name] ? 'Close' : 'Open'} this part`
@@ -8380,6 +8594,11 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
       }
       cell.dataset.closed = isPhone ? '' : Object.keys(shown).filter((name) => !shown[name]).join(' ')
       cell.dataset.sheet = isPhone ? this.sheet : ''
+      // Phones have no room for these in the bar, and need the list for them.
+      this.cellsPart.hidden = !isPhone && this.cells.length < 2
+      const home = isPhone ? this.cellsPart : this.bar
+      // Moving it would take the focus from its buttons.
+      if (this.session.parentElement !== home) home.insertBefore(this.session, isPhone ? null : this.see)
       if (split) cell.style.setProperty('--qpyodide-view-split', `${split}px`)
       else cell.style.removeProperty('--qpyodide-view-split')
       page.editorOf(cell)?.layout()
@@ -8405,6 +8624,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
         editor.updateOptions({ fontSize: this.textSize })
       }
 
+      this.updateList()
       const { phase } = cell.dataset
       const isNews = phase !== this.phase && ['running', 'error'].includes(phase)
       this.phase = phase
