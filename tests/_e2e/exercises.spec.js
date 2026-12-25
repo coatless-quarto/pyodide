@@ -201,6 +201,7 @@ test.describe('exercises on slides', () => {
     await cell.getByRole('button', { name: 'Solution' }).click()
     await expect(cell.getByRole('group', { name: 'Solution' })).toContainText('total = sum([1, 2])')
     expect(await page.evaluate(() => globalThis.Reveal.getTotalSlides())).toBe(3)
+    expect(await page.locator('.qpyodide-icon').evaluateAll((icons) => icons.filter((icon) => !getComputedStyle(icon).maskImage.startsWith('url')).map((icon) => icon.dataset.icon)), 'every icon has a shape').toEqual([])
 
     await cell.getByRole('button', { name: 'Environment ex01' }).click()
     await cell.getByRole('group', { name: 'Variables in ex01' }).locator('.qpyodide-variables-list').focus()

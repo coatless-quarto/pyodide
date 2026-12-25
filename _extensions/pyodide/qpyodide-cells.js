@@ -41,13 +41,13 @@
   /** How a run ended, as cells and the history say it. */
   qpyodide.describeResult = function describeResult({ stopped, error, elapsedMs }) {
     if (stopped) return { phase: 'stopped', text: 'Stopped' }
-    if (error) return { phase: 'error', text: 'Error', iconClass: 'fa-solid fa-xmark' }
-    return { phase: 'done', text: qpyodide.formatDuration(elapsedMs), iconClass: 'fa-solid fa-check', hiddenPrefix: 'Done in ' }
+    if (error) return { phase: 'error', text: 'Error', icon: 'xmark' }
+    return { phase: 'done', text: qpyodide.formatDuration(elapsedMs), icon: 'check', hiddenPrefix: 'Done in ' }
   }
 
-  qpyodide.fillStatus = function fillStatus(node, { text, iconClass, hiddenPrefix, title = '' }) {
+  qpyodide.fillStatus = function fillStatus(node, { text, icon, hiddenPrefix, title = '' }) {
     node.replaceChildren()
-    if (iconClass) node.append(icon(iconClass))
+    if (icon) node.append(qpyodide.icon(icon))
     if (hiddenPrefix) node.append(element('span', { className: 'qpyodide-visually-hidden', text: hiddenPrefix }))
     node.append(text)
     node.title = title
@@ -81,21 +81,17 @@
     return node
   }
 
-  function icon(className) {
-    return element('i', { className, attributes: { 'aria-hidden': 'true' } })
-  }
-
-  function iconButton(id, className, iconClass, label) {
+  function iconButton(id, className, iconName, label) {
     const button = element('button', { id, className: `qpyodide-button ${className}`, attributes: { type: 'button', 'aria-label': label } })
     button.title = label
-    button.appendChild(icon(iconClass))
+    button.appendChild(qpyodide.icon(iconName))
     return button
   }
 
   function placeholder() {
     const card = element('div', { className: 'qpyodide-placeholder' })
     const spinner = element('span', { className: 'qpyodide-icon-spinner', attributes: { 'aria-hidden': 'true' } })
-    card.append(icon('fa-brands fa-python qpyodide-icon-python'), spinner, element('span', { text: 'Loading Python…' }))
+    card.append(qpyodide.icon('python'), spinner, element('span', { text: 'Loading Python…' }))
     return card
   }
 
@@ -202,7 +198,7 @@
     if (choice === 'false' || (choice !== 'true' && !hasR)) return []
     const logo = element('span', { className: 'qpyodide-language', attributes: { role: 'img', 'aria-label': 'Python' } })
     logo.title = 'Python'
-    logo.append(icon('fa-brands fa-python'))
+    logo.append(qpyodide.icon('python'))
     return [logo]
   }
 
@@ -360,10 +356,10 @@
         attributes: { type: 'button' },
       })
       this.runButton.title = 'Run code (Shift + Enter)'
-      this.runButton.append(icon('fa-solid fa-play qpyodide-icon-run-code'), ' ', element('span', { text: 'Run' }))
+      this.runButton.append(qpyodide.icon('play'), ' ', element('span', { text: 'Run' }))
       this.runButton.addEventListener('click', () => this.run())
 
-      this.stopButton = iconButton(`qpyodide-button-stop-${id}`, 'qpyodide-button-stop', 'fa-solid fa-stop', 'Stop')
+      this.stopButton = iconButton(`qpyodide-button-stop-${id}`, 'qpyodide-button-stop', 'stop', 'Stop')
       this.stopButton.append(element('span', { text: 'Stop' }))
       this.stopButton.title = this.stopTitle
       this.stopButton.addEventListener('click', () => this.stop())
@@ -387,12 +383,12 @@
         attributes: { 'aria-live': 'polite' },
       })
 
-      this.resetButton = iconButton(`qpyodide-button-reset-${id}`, 'qpyodide-button-reset', 'fa-solid fa-rotate-left', 'Reset code')
+      this.resetButton = iconButton(`qpyodide-button-reset-${id}`, 'qpyodide-button-reset', 'rotate-left', 'Reset code')
       this.resetButton.append(element('span', { text: 'Reset' }))
       this.resetButton.title = 'Go back to the original code'
       this.resetButton.addEventListener('click', () => this.reset())
 
-      this.copyButton = iconButton(`qpyodide-button-copy-${id}`, 'qpyodide-button-copy', 'fa-regular fa-copy', 'Copy code')
+      this.copyButton = iconButton(`qpyodide-button-copy-${id}`, 'qpyodide-button-copy', 'copy', 'Copy code')
       this.copyButton.addEventListener('click', () => this.copy())
 
       this.runNumber = element('span', { className: 'qpyodide-run-number' })
@@ -438,7 +434,7 @@
     environmentTag() {
       const { envir } = this.options
       if (!envir || envir === 'global') return []
-      const tag = iconButton(`qpyodide-button-envir-${this.id}`, 'qpyodide-button-envir', 'fa-solid fa-table', `Environment ${envir}`)
+      const tag = iconButton(`qpyodide-button-envir-${this.id}`, 'qpyodide-button-envir', 'table', `Environment ${envir}`)
       tag.title = `This cell keeps its variables in the environment “${envir}”. Click to view them.`
       this.variables = new qpyodide.CellVariables(this.engine, { id: `qpyodide-variables-${this.id}`, envir, tag, prepared: Boolean(this.setup), inherit: this.options.inherit !== 'false' })
       if (this.options['read-only'] !== 'true') this.variables.adder = () => ({ add: (code) => this.addCode(code) })
@@ -693,10 +689,10 @@
       const clipboard = navigator.clipboard
       if (!clipboard) return
       clipboard.writeText(this.code || '').then(() => {
-        this.copyButton.replaceChildren(icon('fa-solid fa-check'))
+        this.copyButton.replaceChildren(qpyodide.icon('check'))
         clearTimeout(this.copyTimer)
         this.copyTimer = setTimeout(() => {
-          this.copyButton.replaceChildren(icon('fa-regular fa-copy'))
+          this.copyButton.replaceChildren(qpyodide.icon('copy'))
         }, COPY_CONFIRM_MS)
       }, () => {})
     }

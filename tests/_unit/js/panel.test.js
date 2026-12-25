@@ -406,7 +406,7 @@ describe('the Python panel', () => {
     // The menu's arrow keys follow these numbers.
     expect(items.map((li) => li.dataset.item)).toEqual(['0', '1', '2', '3', '4'])
     expect(items.slice(1).map((li) => li.textContent.trim())).toEqual(['Run all cells', 'View variables', 'View history', 'Restart'])
-    expect(items.slice(1).map((li) => li.querySelector('kbd > i').className)).toEqual(['fa-solid fa-play', 'fa-solid fa-table', 'fa-solid fa-clock-rotate-left', 'fa-solid fa-rotate-right'])
+    expect(items.slice(1).map((li) => li.querySelector('kbd > i').dataset.icon)).toEqual(['play', 'table', 'clock-rotate-left', 'rotate-right'])
     expect($('#quarto-margin-sidebar')).toBe(null)
     expect($('#qpyodide-float')).toBe(null)
   })
@@ -460,7 +460,7 @@ describe('the Python panel', () => {
     a.set('running')
     expect([status(), button()]).toEqual(['Python Running cell 1', 'running'])
     expect(tool().textContent.trim()).toBe('Stop all cells')
-    expect(tool().querySelector('i').className).toBe('fa-solid fa-stop')
+    expect(tool().querySelector('i').dataset.icon).toBe('stop')
     tool().click()
     expect(a.stop).toHaveBeenCalled()
     expect(a.runs).toBe(1)

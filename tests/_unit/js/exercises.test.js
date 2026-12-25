@@ -11,7 +11,7 @@ describe('exercises', () => {
 
   const load = (bodyHtml) => {
     closed = []
-    ctx = loadBrowserScripts(['qpyodide-exercises.js'], { bodyHtml })
+    ctx = loadBrowserScripts(['qpyodide-dialog.js', 'qpyodide-exercises.js'], { bodyHtml })
     // jsdom has no popovers.
     ctx.HTMLElement.prototype.togglePopover = () => {}
     ctx.HTMLElement.prototype.hidePopover = function hidePopover() { closed.push(this.className) }
@@ -183,7 +183,7 @@ describe('exercises', () => {
     const verdict = () => cell.element.querySelector('.qpyodide-verdict')
 
     const loadCheck = (solution, checks, mistakes, { message, more = '' } = {}) => {
-      ctx = loadBrowserScripts(['qpyodide-exercises.js'])
+      ctx = loadBrowserScripts(['qpyodide-dialog.js', 'qpyodide-exercises.js'])
       const element = ctx.document.createElement('div')
       element.innerHTML = `<div><button id="run"></button><span id="number"></span></div><div class="qpyodide-editor"></div><div class="qpyodide-help"></div><div class="qpyodide-output"></div>${more}`
       runs = []

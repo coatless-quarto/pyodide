@@ -302,8 +302,8 @@ body:is(.quarto-dark, .qpyodide-dark),
 }
 
 .qpyodide-cell-status:has(i) i {
+  height: 1lh;
   margin-right: 0;
-  line-height: inherit;
 }
 
 .qpyodide-editor-toolbar {
@@ -915,7 +915,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-radius: 0.5rem;
 }
 
-.qpyodide-icon-python {
+.qpyodide-placeholder [data-icon="python"] {
   color: #3776ab;
   font-size: 1.25rem;
 }
@@ -1601,11 +1601,11 @@ button.qpyodide-button.qpyodide-variables-copy {
 }
 
 /* Drawn smaller than the other icons. */
-.qpyodide-panel .bi-play::before {
+.qpyodide-panel [data-icon="page-run"] {
   transform: scale(1.35);
 }
 
-.qpyodide-panel .bi-stop-fill {
+.qpyodide-panel [data-icon="page-stop"] {
   color: var(--qpyodide-stop);
 }
 

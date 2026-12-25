@@ -83,18 +83,14 @@
     button.type = 'button'
     button.title = 'Copy code'
     button.setAttribute('aria-label', number ? `Copy the code of run ${number}` : 'Copy code')
-    const show = (iconClass) => {
-      const icon = element('i', iconClass)
-      icon.setAttribute('aria-hidden', 'true')
-      button.replaceChildren(icon)
-    }
-    show('fa-regular fa-copy')
+    const show = (icon) => button.replaceChildren(qpyodide.icon(icon))
+    show('copy')
     let timer = null
     button.addEventListener('click', () => {
       navigator.clipboard?.writeText(code).then(() => {
-        show('fa-solid fa-check')
+        show('check')
         clearTimeout(timer)
-        timer = setTimeout(show, 2000, 'fa-regular fa-copy')
+        timer = setTimeout(show, 2000, 'copy')
       }, () => {})
     })
     return button
@@ -243,9 +239,7 @@
       const download = element('button', 'qpyodide-button qpyodide-dialog-action')
       download.type = 'button'
       download.title = 'Download all of this code as a Python file'
-      const icon = element('i', 'fa-solid fa-download')
-      icon.setAttribute('aria-hidden', 'true')
-      download.append(icon, 'Download .py')
+      download.append(qpyodide.icon('download'), 'Download .py')
       download.addEventListener('click', () => history.download())
       dialog.header.replaceChildren(dialog.heading, ...(history.runs.length ? [download] : []), dialog.closer)
       dialog.open()

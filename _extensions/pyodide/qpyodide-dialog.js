@@ -4,6 +4,15 @@
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
+  /** An icon, which screen readers skip. Its shape is in `qpyodide-icons.css`. */
+  qpyodide.icon = function icon(name) {
+    const node = document.createElement('i')
+    node.className = 'qpyodide-icon'
+    node.dataset.icon = name
+    node.setAttribute('aria-hidden', 'true')
+    return node
+  }
+
   /** A button with a cross that closes something. */
   function closeButton(label, onClick) {
     const button = document.createElement('button')
