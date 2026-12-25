@@ -229,91 +229,13 @@ describe('worker source', () => {
       expect([unlucky.how, unlucky.error, slow]).toEqual(['failed', error, 0])
     })
 
-    // One of the networks behind jsDelivr can be stuck for a while, however often it is asked.
-    describe('from jsDelivr', () => {
-      const JSDELIVR = 'https://cdn.jsdelivr.net/pyodide/v1/full/'
-      const OTHER = 'https://fastly.jsdelivr.net/pyodide/v1/full/'
-
-      it('a stuck one is fetched from its other server', async () => {
-        const seen = outcome(rescuer.fetchFrom(JSDELIVR)(`${JSDELIVR}six.whl`, { integrity: 'sha256-x' }))
-        await later(10000)
-        expect(requests.map(({ url }) => url)).toEqual([`${JSDELIVR}six.whl`, `${OTHER}six.whl`])
-        expect(requests[1].options).toEqual({ integrity: 'sha256-x', signal: expect.any(AbortSignal) })
-        requests[1].resolve(new Response('six'))
-        await later(60000)
-        expect(await seen.value?.text()).toBe('six')
-        expect([requests.length, slow]).toEqual([2, 1])
-      })
-
-      it('the other way round works too, and one that is out of reach is skipped', async () => {
-        const seen = outcome(rescuer.fetchFrom(OTHER)(`${OTHER}six.whl`))
-        await later(10000)
-        expect(requests[1].url).toBe(`${JSDELIVR}six.whl`)
-        requests[1].reject(new Error('blocked'))
-        await later(0)
-        expect(requests[2]).toMatchObject({ url: `${OTHER}six.whl`, options: ANOTHER_CONNECTION })
-        requests[2].resolve(new Response())
-        await later(0)
-        requests[3].resolve(new Response('six'))
-        await later(0)
-        expect(await seen.value?.text()).toBe('six')
-      })
-
-      it('one that keeps readers waiting too leaves time for a new connection', async () => {
-        const seen = outcome(rescuer.fetchFrom(JSDELIVR)(`${JSDELIVR}six.whl`))
-        await later(13000)
-        expect(requests).toHaveLength(2)
-        await later(1000)
-        expect(requests.map(({ url }) => url)).toEqual([`${JSDELIVR}six.whl`, `${OTHER}six.whl`, `${JSDELIVR}six.whl`])
-        expect(requests[1].options.signal.aborted).toBe(true)
-        await later(4000)
-        expect(requests[2].options.signal.aborted, 'each gets 4 seconds').toBe(true)
-        await later(19000)
-        expect([requests.length, seen.how]).toEqual([3, 'waiting'])
-      })
-
-      it('the files that follow come from the server that was better', async () => {
-        const fetch = rescuer.fetchFrom(JSDELIVR)
-        outcome(fetch(`${JSDELIVR}six.whl`))
-        await later(10000)
-        requests[1].resolve(new Response('six'))
-        await later(0)
-        const next = outcome(fetch(`${JSDELIVR}numpy.whl`, { integrity: 'sha256-y' }))
-        expect(requests[2]).toEqual(expect.objectContaining({ url: `${OTHER}numpy.whl`, options: { integrity: 'sha256-y' } }))
-        await later(10000)
-        expect(requests[3].url, 'and the other way round').toBe(`${JSDELIVR}numpy.whl`)
-        requests[3].resolve(new Response('numpy'))
-        await later(0)
-        expect(await next.value?.text()).toBe('numpy')
-      })
-
-      it('Python starts again from the server that has what is missing', async () => {
-        let moved = 0
-        const files = () => ['a.mjs', 'b.wasm', 'there.json'].map((file) => JSDELIVR + file)
-        const seen = outcome(rescuer.load(new Promise(() => {}), files, (url) => url.endsWith('there.json'), () => { moved += 1 }))
-        await later(10000)
-        expect(requests.map(({ url }) => url)).toEqual([`${OTHER}a.mjs`, `${OTHER}b.wasm`])
-        requests[0].resolve(new Response('a'))
-        await later(0)
-        expect([seen.how, moved]).toEqual(['waiting', 0])
-        requests[1].resolve(new Response('b'))
-        await later(0)
-        expect([seen.how, seen.value, moved]).toEqual(['done', null, 1])
-      })
-
-      it('Python stays with the server if the other one is no better', async () => {
-        let moved = 0
-        const seen = outcome(rescuer.load(new Promise(() => {}), () => [`${JSDELIVR}a.mjs`], () => false, () => { moved += 1 }))
-        await later(10000)
-        requests[0].reject(new Error('blocked'))
-        await later(0)
-        expect(requests[1]).toMatchObject({ url: `${JSDELIVR}a.mjs`, options: ANOTHER_CONNECTION })
-        requests[1].resolve(new Response())
-        await later(0)
-        requests[2].resolve(new Response('a'))
-        await later(0)
-        expect([seen.how, seen.value, moved]).toEqual(['done', null, 0])
-      })
+    it('asks no server but the one a file is from', async () => {
+      const server = 'https://cdn.jsdelivr.net/pyodide/v1/full/'
+      outcome(rescuer.fetchFrom(server)(`${server}six.whl`))
+      outcome(rescuer.load(new Promise(() => {}), () => [`${server}a.mjs`], () => false))
+      await later(60000)
+      expect(new Set(requests.map(({ url }) => url))).toEqual(new Set([`${server}six.whl`, `${server}a.mjs`]))
+      expect(requests.length).toBeGreaterThan(2)
     })
 
     // Some of them must not be sent twice.

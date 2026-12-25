@@ -261,7 +261,6 @@
           break
         case 'stuck':
           this.stuck += 1
-          this.indexURL = message.indexURL
           this.terminateWorker()
           this.spawn(restarted)
           break
