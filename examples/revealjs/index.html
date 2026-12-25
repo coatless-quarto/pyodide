@@ -275,8 +275,9 @@
   }
 
   /* Until Python has loaded, a line moves below the buttons, and Run is grey. It can
-     be pressed all the same. Then the cell says itself what it waits for. */
-  .qpyodide-interactive-area[data-starting] .qpyodide-editor-toolbar {
+     be pressed all the same. Then the cell says itself what it waits for.
+     The buttons of the expanded view are sticky, which holds the line as well. */
+  .qpyodide-interactive-area[data-starting]:not(.qpyodide-expanded) .qpyodide-editor-toolbar {
     position: relative;
   }
 
@@ -1074,6 +1075,10 @@
     background-color: var(--qpyodide-placeholder-bg);
     border: 1px solid var(--qpyodide-border);
     border-radius: 0.5rem;
+  }
+
+  .qpyodide-placeholder[hidden] {
+    display: none;
   }
 
   .qpyodide-placeholder [data-icon="python"] {
@@ -9854,7 +9859,7 @@ plt.show()</code></pre></div>
 <section id="quarto-pyodide-countdown" class="slide level2">
 <h2>quarto-{pyodide + countdown}</h2>
 <p>Pair code cells with a <a href="https://github.com/gadenbuie/countdown/tree/main/quarto">countdown timer</a> to allow for practice</p>
-<countdown-timer id="timer_c7c0506a776031cf08905172642368e1ef19b9dd" minutes="00" seconds="05" class="countdown" warn-when="0" update-every="1" play-sound="false" blink-colon="false" start-immediately="false" tabindex="0" style="top: 0;right: 0;">
+<countdown-timer id="timer_7954a62644ee0530a3d58156863f02defde138f2" minutes="00" seconds="05" class="countdown" warn-when="0" update-every="1" play-sound="false" blink-colon="false" start-immediately="false" tabindex="0" style="top: 0;right: 0;">
  </countdown-timer>
 <p>Fill in the following function to say hi!</p>
 <div id="qpyodide-insertion-location-3"><pre class="qpyodide-static" style="font-size: 0.5em"><code>def say_hello(name):
@@ -10508,6 +10513,8 @@ say_hello("quarto-pyodide")</code></pre></div>
           status.waiting()
           panel.waitForUse()
           tellCells('')
+          // The cell that a reader runs says what it waits for.
+          for (const cell of startupCells) cell.placeholder.hidden = true
           doc.addEventListener('focusin', onFocus)
           engine.startOnUse(start)
         } else {

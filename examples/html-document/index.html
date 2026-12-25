@@ -188,8 +188,9 @@ body:is(.quarto-dark, .qpyodide-dark),
 }
 
 /* Until Python has loaded, a line moves below the buttons, and Run is grey. It can
-   be pressed all the same. Then the cell says itself what it waits for. */
-.qpyodide-interactive-area[data-starting] .qpyodide-editor-toolbar {
+   be pressed all the same. Then the cell says itself what it waits for.
+   The buttons of the expanded view are sticky, which holds the line as well. */
+.qpyodide-interactive-area[data-starting]:not(.qpyodide-expanded) .qpyodide-editor-toolbar {
   position: relative;
 }
 
