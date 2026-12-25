@@ -1,0 +1,602 @@
+/* The expanded view: a cell that fills the window */
+
+html:has(.qpyodide-expanded) {
+  overflow: hidden;
+}
+
+/* A bar across the top. Below it, the code and the variables on the left, and the
+   output on the right. Text and plots have a row each, and plots get what is left. */
+.reveal div.qpyodide-interactive-area.qpyodide-expanded,
+div.qpyodide-interactive-area.qpyodide-expanded {
+  /* What belongs to the code, what is around it, and small print */
+  --qpyodide-view-words: 0.9rem;
+  --qpyodide-view-ui: 0.9rem;
+  --qpyodide-view-small: 0.8rem;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto auto fit-content(45%) minmax(0, 1fr);
+  grid-template-columns: var(--qpyodide-view-split, 45%) 1px minmax(0, 1fr);
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--qpyodide-text);
+  font-size: var(--qpyodide-view-words);
+  line-height: 1.5;
+  text-align: left;
+  background-color: var(--qpyodide-button-bg);
+  border: none;
+  border-radius: 0;
+  outline: none;
+}
+
+/* Slides are read from further away. */
+.reveal div.qpyodide-interactive-area.qpyodide-expanded {
+  --qpyodide-view-words: var(--qpyodide-view-text);
+  --qpyodide-view-ui: calc(0.82 * var(--qpyodide-view-text));
+  --qpyodide-view-small: calc(0.72 * var(--qpyodide-view-text));
+  /* The buttons and the output are half as large as the text around them. */
+  font-size: calc(2 * var(--qpyodide-view-text));
+}
+
+.qpyodide-expanded [hidden] {
+  display: none !important;
+}
+
+/* The view has its own list, and its own way back. */
+.qpyodide-expanded .qpyodide-variables-close,
+.qpyodide-expanded > .qpyodide-cell-variables {
+  display: none;
+}
+
+/* The bar */
+
+.qpyodide-view-bar {
+  grid-area: 1 / 1 / auto / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.3rem 0.4rem;
+  font-size: var(--qpyodide-view-ui);
+  background-color: var(--qpyodide-toolbar-bg);
+  border-bottom: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-view-bar .qpyodide-button {
+  flex: none;
+  font-size: inherit;
+}
+
+.qpyodide-view-steps {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.qpyodide-expanded .qpyodide-view-arrow {
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+}
+
+.qpyodide-view-arrow .qpyodide-icon {
+  height: 0.8em;
+}
+
+.qpyodide-view-arrow[aria-disabled] {
+  background: none;
+  border-color: transparent;
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* As wide for "10 of 12", so the arrows stay in place */
+.qpyodide-view-place {
+  min-width: 4.2em;
+  color: var(--qpyodide-muted);
+  font-size: var(--qpyodide-view-small);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.qpyodide-view-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding-left: 0.6rem;
+  font-size: calc(1.06 * var(--qpyodide-view-ui));
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qpyodide-view-session {
+  display: flex;
+  gap: 0.15rem;
+  margin-right: 0.25rem;
+  padding-right: 0.5rem;
+  border-right: 1px solid var(--qpyodide-border);
+}
+
+/* As wide, so nothing moves when one takes the place of the other */
+.qpyodide-view-session :is(.qpyodide-view-restart, .qpyodide-view-stop) {
+  justify-content: center;
+  min-width: 5.9em;
+}
+
+.qpyodide-view-stop .qpyodide-icon {
+  color: var(--qpyodide-stop);
+}
+
+.qpyodide-view-see,
+.qpyodide-view-shade {
+  display: none;
+}
+
+/* The parts, and the headings that open and close them */
+
+.qpyodide-view-left {
+  grid-area: 2 / 1 / -1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.qpyodide-view-part {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.qpyodide-view-code {
+  flex: 1 1 55%;
+}
+
+.qpyodide-view-variables {
+  flex: 1 1 45%;
+  border-top: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-view-code > .qpyodide-view-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.qpyodide-view-head {
+  flex: none;
+  display: flex;
+  min-width: 0;
+}
+
+.qpyodide-view-head-output {
+  grid-area: 2 / 3;
+}
+
+.qpyodide-view-head > .qpyodide-close {
+  display: none;
+}
+
+.qpyodide-expanded .qpyodide-view-fold {
+  flex: 1;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.5rem 0.85rem 0.4rem;
+  color: var(--qpyodide-muted);
+  font-size: var(--qpyodide-view-small);
+  font-weight: 600;
+  background: none;
+  border: none;
+  border-radius: 0;
+  opacity: 1;
+}
+
+.qpyodide-expanded .qpyodide-view-fold:hover:enabled {
+  color: var(--qpyodide-text);
+}
+
+.qpyodide-expanded .qpyodide-view-fold:focus-visible {
+  outline-offset: -2px;
+}
+
+.qpyodide-view-fold .qpyodide-icon {
+  height: 0.85em;
+  opacity: 0.75;
+}
+
+/* The code */
+
+.qpyodide-expanded .qpyodide-editor-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  border-radius: 0;
+}
+
+.qpyodide-view-code .qpyodide-editor {
+  max-height: none !important;
+  margin-top: 0.35rem;
+}
+
+.qpyodide-expanded .qpyodide-editor-placeholder {
+  max-height: none !important;
+  font-size: var(--qpyodide-view-text) !important;
+}
+
+/* The output has its own heading, which opens and closes the code. */
+.qpyodide-expanded .qpyodide-plot-enlarge {
+  display: none;
+}
+
+/* The variables */
+
+.qpyodide-view-variables > .qpyodide-view-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.qpyodide-view-variables .qpyodide-cell-variables {
+  flex: 1;
+  min-width: 0;
+  max-height: none;
+  font-size: var(--qpyodide-view-small);
+  border: none;
+}
+
+.qpyodide-view-variables .qpyodide-variables-list {
+  --qpyodide-list-left: 0.85rem;
+  flex: 1;
+  max-height: none;
+}
+
+/* Between the two */
+
+.qpyodide-view-divider {
+  grid-area: 2 / 2 / -1;
+  z-index: 5;
+  width: 9px;
+  margin-left: -4px;
+  background: linear-gradient(to right, transparent 4px, var(--qpyodide-border) 4px 5px, transparent 5px);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.qpyodide-view-divider:is(:hover, :active, :focus-visible) {
+  background: linear-gradient(to right, transparent 3px, var(--qpyodide-focus) 3px 6px, transparent 6px);
+  outline: none;
+}
+
+/* The output, which stays in its place on the page */
+
+.qpyodide-view-empty {
+  grid-area: 3 / 3 / -1;
+  margin: auto;
+  padding: 1rem;
+  color: var(--qpyodide-muted);
+  font-size: var(--qpyodide-view-words);
+  text-align: center;
+}
+
+/* The output is one node, in the order of the code. */
+div.qpyodide-interactive-area.qpyodide-expanded > .qpyodide-output {
+  --qpyodide-output-left: 0.85rem;
+  grid-area: 3 / 3 / -1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: auto;
+  font-size: var(--qpyodide-view-text);
+  border: none;
+}
+
+.qpyodide-expanded > .qpyodide-output > * {
+  flex: none;
+}
+
+.reveal .qpyodide-expanded div.qpyodide-output pre,
+.qpyodide-expanded div.qpyodide-output pre {
+  max-height: none;
+  font-size: inherit;
+}
+
+.qpyodide-expanded > .qpyodide-output:not(:empty) ~ .qpyodide-view-empty,
+.qpyodide-expanded:has(> .qpyodide-output:not(:empty)) .qpyodide-view-empty,
+div.qpyodide-interactive-area.qpyodide-expanded > .qpyodide-output:empty,
+div.qpyodide-interactive-area.qpyodide-expanded[data-closed~="output"] > .qpyodide-output,
+.qpyodide-expanded[data-closed~="output"] .qpyodide-view-empty {
+  display: none;
+}
+
+/* Plots are as large as they can be. */
+.qpyodide-interactive-area.qpyodide-expanded > .qpyodide-output > .qpyodide-figure {
+  flex: 1 1 60dvh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-width: none;
+  min-height: 60dvh;
+  margin: 0;
+  padding: 0.5rem 1rem 1rem;
+}
+
+.qpyodide-expanded .qpyodide-plots > .qpyodide-figure:not(.qpyodide-plot-other) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  min-height: 0;
+}
+
+.qpyodide-expanded .qpyodide-figure > img {
+  flex: 1 1 0;
+  width: 100% !important;
+  max-width: none;
+  min-height: 0;
+  height: 100% !important;
+  object-fit: contain;
+}
+
+.qpyodide-expanded .qpyodide-plot-strip {
+  flex: none;
+  justify-content: safe center;
+}
+
+/* Closed parts are a narrow strip with their name. */
+
+.qpyodide-expanded[data-closed~="variables"] .qpyodide-view-variables {
+  flex: none;
+}
+
+.qpyodide-expanded[data-closed~="variables"] .qpyodide-view-variables > .qpyodide-view-body,
+.qpyodide-expanded[data-closed~="code"] :is(.qpyodide-view-divider, .qpyodide-view-variables, .qpyodide-view-code > .qpyodide-view-body),
+.qpyodide-expanded[data-closed~="output"] .qpyodide-view-divider {
+  display: none;
+}
+
+.reveal div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="code"],
+div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="code"] {
+  grid-template-columns: 2.5rem 1px minmax(0, 1fr);
+}
+
+.reveal div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"],
+div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
+  grid-template-columns: minmax(0, 1fr) 1px 2.5rem;
+}
+
+.qpyodide-expanded[data-closed~="code"] .qpyodide-view-code {
+  flex: 1;
+}
+
+.qpyodide-expanded[data-closed~="code"] .qpyodide-view-left {
+  background-color: var(--qpyodide-toolbar-bg);
+  border-right: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-expanded[data-closed~="output"] .qpyodide-view-head-output {
+  grid-row: 2 / -1;
+  background-color: var(--qpyodide-toolbar-bg);
+  border-left: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-expanded[data-closed~="code"] .qpyodide-view-head-code {
+  flex: 1;
+}
+
+.qpyodide-expanded[data-closed~="code"] .qpyodide-view-head-code .qpyodide-view-fold,
+.qpyodide-expanded[data-closed~="output"] .qpyodide-view-head-output .qpyodide-view-fold {
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.75rem 0 0.6rem;
+}
+
+.qpyodide-expanded[data-closed~="code"] .qpyodide-view-head-code span,
+.qpyodide-expanded[data-closed~="output"] .qpyodide-view-head-output span {
+  writing-mode: vertical-rl;
+}
+
+/* Phones: everything in one column that scrolls, below a bar that stays */
+
+@media (max-width: 43rem) {
+  .reveal div.qpyodide-interactive-area.qpyodide-expanded,
+  div.qpyodide-interactive-area.qpyodide-expanded {
+    --qpyodide-view-words: 0.95rem;
+    --qpyodide-view-ui: 1rem;
+    --qpyodide-view-small: 0.85rem;
+    /* How high the bar is, for what stays below it */
+    --qpyodide-view-top: 3.4rem;
+    display: block;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+
+  .qpyodide-view-bar {
+    position: sticky;
+    top: 0;
+    z-index: 7;
+    box-sizing: border-box;
+    height: var(--qpyodide-view-top);
+    background-color: var(--qpyodide-button-bg);
+  }
+
+  .qpyodide-expanded .qpyodide-view-bar .qpyodide-button {
+    justify-content: center;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    color: var(--qpyodide-muted);
+    font-size: 1.05rem;
+  }
+
+  .qpyodide-expanded .qpyodide-view-bar .qpyodide-view-arrow {
+    min-width: 2.5rem;
+  }
+
+  .qpyodide-view-place {
+    font-size: 0.95rem;
+  }
+
+  /* There is no room for a name, which can be long. */
+  .qpyodide-view-bar > .qpyodide-view-name {
+    visibility: hidden;
+  }
+
+  .qpyodide-view-session,
+  .qpyodide-view-divider,
+  .qpyodide-view-head-code {
+    display: none;
+  }
+
+  .qpyodide-expanded .qpyodide-view-see {
+    display: inline-flex;
+  }
+
+  .qpyodide-view-left,
+  .qpyodide-view-code {
+    display: block;
+  }
+
+  .qpyodide-view-code > .qpyodide-view-body {
+    overflow: visible;
+  }
+
+  .qpyodide-expanded .qpyodide-editor-toolbar {
+    top: var(--qpyodide-view-top);
+  }
+
+  .qpyodide-expanded .qpyodide-editor-toolbar .qpyodide-button {
+    min-height: 2.5rem;
+    font-size: var(--qpyodide-view-ui);
+  }
+
+  .qpyodide-expanded .qpyodide-view-fold {
+    color: var(--qpyodide-muted);
+    font-size: 0.9rem;
+    cursor: default;
+  }
+
+  .qpyodide-view-fold .qpyodide-icon {
+    display: none;
+  }
+
+  .qpyodide-view-head-output {
+    margin-top: 0.5rem;
+    border-top: 1px solid var(--qpyodide-border);
+  }
+
+  .qpyodide-view-empty {
+    margin: 0;
+    padding: 0.3rem 0.85rem 1.2rem;
+    text-align: left;
+  }
+
+  div.qpyodide-interactive-area.qpyodide-expanded > .qpyodide-output {
+    overflow: visible;
+  }
+
+  .qpyodide-interactive-area.qpyodide-expanded > .qpyodide-output > .qpyodide-figure {
+    flex: none;
+    min-height: 0;
+    padding: 0.25rem 0.6rem 0.75rem;
+  }
+
+  .qpyodide-expanded .qpyodide-figure > img {
+    flex: none;
+    height: auto !important;
+  }
+
+  .qpyodide-expanded .qpyodide-plot-strip {
+    justify-content: flex-start;
+  }
+
+  /* What comes up from below, over a shade */
+
+  .qpyodide-expanded:not([data-sheet=""]) .qpyodide-view-shade {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    display: block;
+    background-color: rgb(0 0 0 / 0.4);
+    animation: qpyodide-view-fade 0.18s;
+  }
+
+  .qpyodide-view-variables {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 9;
+    box-sizing: border-box;
+    min-height: 45dvh;
+    max-height: 78dvh;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    background-color: var(--qpyodide-button-bg);
+    border: none;
+    border-radius: 1rem 1rem 0 0;
+    animation: qpyodide-view-rise 0.22s ease-out;
+  }
+
+  .qpyodide-expanded:not([data-sheet="variables"]) .qpyodide-view-variables {
+    display: none;
+  }
+
+  .qpyodide-view-variables .qpyodide-view-head {
+    position: relative;
+    align-items: center;
+    padding: 0.9rem 0.5rem 0.3rem;
+    touch-action: none;
+  }
+
+  /* Something to hold on to */
+  .qpyodide-view-variables .qpyodide-view-head::before {
+    content: "";
+    position: absolute;
+    top: 0.45rem;
+    left: calc(50% - 1.2rem);
+    width: 2.4rem;
+    height: 0.25rem;
+    background-color: var(--qpyodide-button-border);
+    border-radius: 1rem;
+  }
+
+  .qpyodide-expanded .qpyodide-view-variables .qpyodide-view-fold {
+    padding: 0 0.35rem;
+    color: var(--qpyodide-text);
+    font-size: 1.1rem;
+  }
+
+  .qpyodide-expanded .qpyodide-view-head > .qpyodide-close {
+    display: inline-flex;
+    justify-content: center;
+    min-width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+@keyframes qpyodide-view-rise {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes qpyodide-view-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qpyodide-view-shade,
+  .qpyodide-view-variables {
+    animation: none;
+  }
+}

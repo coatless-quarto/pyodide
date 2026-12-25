@@ -1,0 +1,24 @@
+---
+title: Expanded view
+format: html
+engine: markdown
+filters:
+  - pyodide
+---
+
+## Look at the data
+
+```{pyodide-python}
+speeds = [4, 7, 8, 9]
+speeds
+```
+
+## Plot it
+
+```{pyodide-python}
+class Drawing:
+    def _repr_svg_(self):
+        return '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><circle cx="320" cy="240" r="200"/></svg>'
+
+Drawing()
+```

@@ -482,8 +482,9 @@
     }
 
     update() {
-      if (!this.views.length) return
       this.noticeBusy()
+      qpyodide.expandedView?.update()
+      if (!this.views.length) return
       // Each view needs its own copy of a detail that is an element.
       for (const view of this.views) view.render(this.state())
       if (this.summary) {

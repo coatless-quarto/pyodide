@@ -1,0 +1,12 @@
+---
+title: Nothing to edit
+format: html
+engine: markdown
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+#| context: output
+1 + 1
+```

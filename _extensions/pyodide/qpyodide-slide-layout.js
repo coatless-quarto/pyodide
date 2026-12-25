@@ -175,6 +175,11 @@
    * Fit a cell on its slide after a change, before the page is drawn again.
    */
   qpyodide.fitCell = function fitCell(cell) {
+    // One that fills the window has the room it needs.
+    if (cell.element.matches('.qpyodide-expanded')) {
+      layOutAsOnPage(cell)
+      return
+    }
     if (!changed.size) requestAnimationFrame(fitChanged)
     changed.add(cell)
   }
@@ -203,27 +208,37 @@
     }
   }
 
-  /** Fit a cell into the height that there is on its slide. */
-  function fit(cell, slide, height) {
-    const { element, output, editor } = cell
-    const code = element.querySelector('.qpyodide-editor')
-    const missing = () => endWithRest(element, slide) - height
-    const shape = (...names) => {
-      element.classList.remove(...SHAPES)
-      element.classList.add(...names)
-      // Otherwise the editor only notices later, and may then need more lines.
-      editor?.layout()
-    }
+  /** Say how a cell is laid out: with classes from the style sheet, or as on a page. */
+  function shapeCell({ element, editor }, ...names) {
+    element.classList.remove(...SHAPES)
+    element.classList.add(...names)
+    // Otherwise the editor only notices later, and may then need more lines.
+    editor?.layout()
+  }
 
+  /** Start from how the cell would be on a page. Returns its figures, and the plot that shows in each. */
+  function layOutAsOnPage(cell) {
+    const { output } = cell
     // A run holds the height of the one before, so that pages don't jump.
     output.style.minHeight = ''
     putBack(cell)
     cell.groupPlots()
-    shape()
+    shapeCell(cell)
     const figures = [...output.querySelectorAll(':scope > .qpyodide-figure')]
     const plots = figures.map(qpyodide.shownPlot)
     setColumns(cell, figures, 1)
     resize(plots)
+    return { figures, plots }
+  }
+
+  /** Fit a cell into the height that there is on its slide. */
+  function fit(cell, slide, height) {
+    const { element, output } = cell
+    const code = element.querySelector('.qpyodide-editor')
+    const missing = () => endWithRest(element, slide) - height
+    const shape = (...names) => shapeCell(cell, ...names)
+
+    const { figures, plots } = layOutAsOnPage(cell)
     qpyodide.fitHelp(output, () => -missing())
     if (missing() <= 0) return
 

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { loadBrowserScripts } from '../../_harness/load-globals.js'
 
 describe('several plots in a row', () => {
@@ -37,6 +37,25 @@ describe('several plots in a row', () => {
     expect(shown()).toEqual(['a', 'b', 'text', ['d']])
     expect(buttons().map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false'])
     expect(fitted, 'which may need other room').toHaveLength(1)
+  })
+
+  it('goes through them with the arrow keys, and not on to the next slide', () => {
+    output.append(figure('a'), figure('b'), figure('c'))
+    group()
+    const slides = vi.fn()
+    ctx.document.addEventListener('keydown', slides)
+    const press = (key, more) => ctx.document.activeElement.dispatchEvent(new ctx.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...more }))
+    buttons()[0].focus()
+    press('ArrowRight')
+    expect([shown(), ctx.document.activeElement]).toEqual([[['b']], buttons()[1]])
+    press('ArrowRight')
+    press('ArrowRight')
+    expect([shown(), ctx.document.activeElement], 'the last one').toEqual([[['c']], buttons()[2]])
+    press('ArrowLeft')
+    expect(shown()).toEqual([['b']])
+    expect(slides).not.toHaveBeenCalled()
+    press('ArrowLeft', { altKey: true })
+    expect(slides, 'the browser has its own keys').toHaveBeenCalledTimes(1)
   })
 
   it('takes in those that come later, and keeps the one that shows', () => {

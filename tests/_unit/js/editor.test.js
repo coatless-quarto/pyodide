@@ -223,11 +223,11 @@ describe('createEditor', () => {
     expect(element.style.height).toBe('102px')
   })
 
-  it('caps the height at editor-max-height', async () => {
+  it('caps the height at editor-max-height, which the expanded view can lift', async () => {
     const editor = await create({ 'editor-max-height': '80' })
     editor.contentHeight = 500
     editor.sizeHandlers.forEach((handler) => handler())
-    expect(element.style.height).toBe('80px')
+    expect([element.style.height, element.style.maxHeight]).toEqual(['502px', '80px'])
   })
 
   it('highlights lines from editor-code-line-numbers', async () => {

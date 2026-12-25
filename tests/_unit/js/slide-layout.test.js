@@ -36,4 +36,12 @@ describe('plots on a slide', () => {
     expect(arrange([8], [900, 60])).toEqual(['below', 240, 3])
     expect(arrange([1], [900, 20], [200, 550])).toEqual(['beside', 200, 1])
   })
+
+  it('have the room they need in a cell that fills the window', () => {
+    const ctx = loadBrowserScripts(['qpyodide-plots.js', 'qpyodide-slide-layout.js'], { bodyHtml: '<div class="reveal"><div class="slides"><section><div id="cell" class="qpyodide-expanded qpyodide-beside qpyodide-output-scrolls"><div id="output"></div><div class="qpyodide-output-plots"></div></div></section></div></div>' })
+    const element = ctx.document.getElementById('cell')
+    ctx.qpyodide.fitCell({ element, output: ctx.document.getElementById('output'), groupPlots() {} })
+    expect(element.className).toBe('qpyodide-expanded')
+    expect(element.querySelector('.qpyodide-output-plots')).toBe(null)
+  })
 })
