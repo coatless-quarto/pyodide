@@ -36,6 +36,8 @@ website:
             text: "Hiding and Running Code"
           - href: qpyodide-slides.qmd
             text: Slides
+          - href: qpyodide-expanded-view.qmd
+            text: "Expanded View"
       - section: "Reference"
         contents:
           - href: qpyodide-cell-options.qmd

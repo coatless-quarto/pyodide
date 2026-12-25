@@ -165,6 +165,7 @@ For anything beyond colors, these classes name the parts of a cell:
 | Class | Part |
 |---|---|
 | `.qpyodide-interactive-area` | the whole cell |
+| `.qpyodide-expanded` | the same cell while it [fills the window](qpyodide-expanded-view.qmd) |
 | `.qpyodide-editor-toolbar` | the bar with the buttons |
 | `.qpyodide-language` | the Python logo, if the cell [shows it](qpyodide-document-options.qmd#show-language-logo) |
 | `.qpyodide-button-run` | the Run button. Check, Stop, Reset and Copy have `.qpyodide-button-check` and so on. |
