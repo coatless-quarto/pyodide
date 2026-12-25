@@ -131,7 +131,7 @@ div.qpyodide-interactive-area.qpyodide-expanded {
   min-width: 5.9em;
 }
 
-.qpyodide-view-stop .qpyodide-icon {
+:is(.qpyodide-view-stop, .qpyodide-view-halt) .qpyodide-icon {
   color: var(--qpyodide-stop);
 }
 
@@ -217,7 +217,8 @@ div.qpyodide-interactive-area.qpyodide-expanded {
 
 .qpyodide-view-cells {
   grid-area: 2 / cells / -1;
-  width: clamp(13rem, 17vw, 18rem);
+  /* At least as wide as the buttons above the list */
+  width: clamp(14rem, 17vw, 18rem);
   background-color: var(--qpyodide-toolbar-bg);
   border-right: 1px solid var(--qpyodide-border);
 }
@@ -227,6 +228,59 @@ div.qpyodide-interactive-area.qpyodide-expanded {
   min-height: 0;
   overflow-y: auto;
   padding: 0 0.4rem 0.6rem;
+}
+
+/* Buttons in one piece, in line with the marks and the names below */
+.qpyodide-view-runs {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0.1rem 0.6rem 0.5rem 0.85rem;
+  font-size: var(--qpyodide-view-small);
+}
+
+.qpyodide-view-runs > .qpyodide-icon {
+  flex: none;
+  margin-right: 0.55rem;
+  color: var(--qpyodide-ready);
+  font-size: 0.75em;
+}
+
+.qpyodide-view-runs:not(:has(.qpyodide-button:not([aria-disabled]))) > .qpyodide-icon {
+  color: var(--qpyodide-muted);
+}
+
+.qpyodide-expanded .qpyodide-view-runs .qpyodide-button {
+  gap: 0.25rem;
+  margin-left: -1px;
+  padding: 0.25rem 0.45rem;
+  font-size: inherit;
+  white-space: nowrap;
+  background-color: var(--qpyodide-button-bg);
+  border-color: var(--qpyodide-button-border);
+  border-radius: 0;
+}
+
+.qpyodide-expanded .qpyodide-view-runs .qpyodide-button:first-of-type {
+  margin-left: 0;
+  border-radius: 0.3rem 0 0 0.3rem;
+}
+
+.qpyodide-expanded .qpyodide-view-runs .qpyodide-button:last-of-type {
+  border-radius: 0 0.3rem 0.3rem 0;
+}
+
+.qpyodide-expanded .qpyodide-view-runs .qpyodide-button:focus-visible {
+  z-index: 1;
+}
+
+.qpyodide-expanded :is(.qpyodide-view-runs, .qpyodide-view-menu) .qpyodide-button:hover:not([aria-disabled]) {
+  background-color: var(--qpyodide-button-hover);
+}
+
+.qpyodide-expanded :is(.qpyodide-view-runs, .qpyodide-view-menu) .qpyodide-button[aria-disabled] {
+  color: color-mix(in srgb, var(--qpyodide-muted) 60%, transparent);
+  cursor: default;
 }
 
 .qpyodide-view-cell {
@@ -295,12 +349,141 @@ div.qpyodide-interactive-area.qpyodide-expanded {
   white-space: nowrap;
 }
 
+.qpyodide-view-since {
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* Exercises have more buttons, and the list says it, too. */
+@container (max-width: 22rem) {
+  .qpyodide-editor-toolbar:has(.qpyodide-button-check) .qpyodide-view-since {
+    display: none;
+  }
+}
+
 /* Edited since it ran: the mark is empty again, but keeps its color. */
 .qpyodide-view-cell[data-edited] .qpyodide-toc-mark {
   background-color: transparent;
 }
 
 /* The code */
+
+/* One piece with Run */
+.qpyodide-expanded .qpyodide-button-run:has(+ .qpyodide-view-more:not([hidden])) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.qpyodide-expanded .qpyodide-view-more {
+  align-self: stretch;
+  margin-left: calc(-0.25rem - 1px);
+  padding-inline: 0.5rem;
+  background-color: var(--qpyodide-button-bg);
+  border-color: var(--qpyodide-button-border);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.qpyodide-expanded .qpyodide-view-more:is(:hover, [aria-expanded="true"]) {
+  background-color: var(--qpyodide-button-hover);
+}
+
+/* Like Run, which is off at the same time */
+.qpyodide-expanded .qpyodide-view-more[aria-disabled] {
+  background-color: transparent;
+  border-color: transparent;
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Other buttons turn blue while what they open shows. */
+.qpyodide-expanded .qpyodide-view-more.qpyodide-button .qpyodide-icon {
+  height: 0.75em;
+  color: inherit;
+}
+
+.qpyodide-view-menu {
+  position: fixed;
+  inset: auto;
+  min-width: 14rem;
+  margin: 0;
+  padding: 0.3rem;
+  color: var(--qpyodide-text);
+  background-color: var(--qpyodide-button-bg);
+  border: 1px solid var(--qpyodide-button-border);
+  border-radius: 0.4rem;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.14);
+}
+
+.qpyodide-expanded .qpyodide-view-menu .qpyodide-button {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  font-size: var(--qpyodide-view-ui);
+}
+
+.qpyodide-view-way {
+  flex: none;
+  width: 1.1em;
+}
+
+.qpyodide-view-many {
+  margin-left: auto;
+  padding-left: 1.5rem;
+  color: var(--qpyodide-muted);
+  font-size: var(--qpyodide-view-small);
+}
+
+/* What another cell does takes the place of what this one waits for. */
+.qpyodide-view-news {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.2rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.85rem;
+  font-size: var(--qpyodide-view-ui);
+  background-color: var(--qpyodide-input-bg);
+  border-top: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-expanded .qpyodide-activity:has(+ .qpyodide-view-news:not([hidden])) {
+  display: none;
+}
+
+.qpyodide-view-says {
+  flex: 1;
+  min-width: 0;
+}
+
+.qpyodide-view-news .qpyodide-icon-spinner {
+  flex: none;
+  color: var(--qpyodide-focus);
+}
+
+.qpyodide-view-news[data-phase="waiting"] .qpyodide-icon-spinner {
+  border-right-color: currentColor;
+  animation: none;
+}
+
+.qpyodide-view-news[data-phase="error"] {
+  background-color: transparent;
+}
+
+.qpyodide-view-news[data-phase="error"] .qpyodide-icon-spinner,
+.qpyodide-view-halt {
+  display: none;
+}
+
+.qpyodide-expanded .qpyodide-view-news .qpyodide-button {
+  flex: none;
+  font-size: inherit;
+}
+
+.qpyodide-expanded .qpyodide-view-show {
+  border-color: var(--qpyodide-button-border);
+}
 
 .qpyodide-expanded .qpyodide-editor-toolbar {
   position: sticky;
@@ -442,6 +625,10 @@ div.qpyodide-interactive-area.qpyodide-expanded[data-closed~="output"] > .qpyodi
 
 .qpyodide-expanded[data-closed~="cells"] .qpyodide-view-cells {
   width: 2.5rem;
+}
+
+.qpyodide-expanded[data-closed~="cells"] .qpyodide-view-runs {
+  display: none;
 }
 
 .qpyodide-expanded[data-closed~="cells"] .qpyodide-view-cells > .qpyodide-view-body {
@@ -695,6 +882,31 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
 
   .qpyodide-view-cell {
     padding: 0.55rem 0.5rem;
+  }
+
+  .qpyodide-view-runs {
+    padding: 0.25rem 0.85rem 0.75rem;
+    font-size: 1rem;
+  }
+
+  .qpyodide-view-runs > .qpyodide-icon {
+    width: 0.75rem;
+    font-size: 0.75rem;
+  }
+
+  .qpyodide-expanded .qpyodide-view-runs .qpyodide-button {
+    min-height: 2.6rem;
+    padding-inline: 0.9rem;
+  }
+
+  .qpyodide-expanded .qpyodide-view-menu .qpyodide-button {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+
+  /* The bar has no Stop here. */
+  .qpyodide-expanded .qpyodide-view-halt {
+    display: inline-flex;
   }
 
   .qpyodide-view-cell[aria-current] {
