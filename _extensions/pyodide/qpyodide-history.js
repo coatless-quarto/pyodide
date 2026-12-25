@@ -229,7 +229,7 @@
       }
       shown.clear()
       const list = element('div', 'qpyodide-history-list')
-      dialog.element.replaceChildren(dialog.header, list, dialog.actions)
+      dialog.element.replaceChildren(dialog.header, list)
       if (history.runs.length) {
         // Lets keyboard users scroll it.
         list.tabIndex = 0
@@ -240,13 +240,14 @@
         list.append(element('p', '', 'No code has been run yet.'))
       }
 
-      const download = document.createElement('button')
+      const download = element('button', 'qpyodide-button qpyodide-dialog-action')
       download.type = 'button'
-      download.className = 'btn btn-primary'
-      download.textContent = 'Download .py'
-      download.disabled = !history.runs.length
+      download.title = 'Download all of this code as a Python file'
+      const icon = element('i', 'fa-solid fa-download')
+      icon.setAttribute('aria-hidden', 'true')
+      download.append(icon, 'Download .py')
       download.addEventListener('click', () => history.download())
-      dialog.actions.replaceChildren(download, dialog.closer)
+      dialog.header.replaceChildren(dialog.heading, ...(history.runs.length ? [download] : []), dialog.closer)
       dialog.open()
       // The latest run is what people usually come for.
       list.scrollTop = list.scrollHeight

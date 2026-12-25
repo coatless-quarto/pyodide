@@ -976,12 +976,65 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-bottom: 1px solid var(--qpyodide-border);
 }
 
-/* The button comes on top of the space that is there without one. */
+/* The buttons come on top of the space that is there without them. */
 .qpyodide-dialog > header .qpyodide-button {
+  flex: none;
   margin: -0.4rem 0 -0.4rem -0.6rem;
 }
 
+.qpyodide-dialog > header h2 ~ .qpyodide-button {
+  margin-left: 0;
+}
+
+.qpyodide-dialog > header h2 + .qpyodide-button {
+  margin-left: auto;
+}
+
+.qpyodide-dialog > header .qpyodide-dialog-action {
+  gap: 0.4em;
+  font-size: 0.875rem;
+}
+
+.qpyodide-dialog-action i {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .qpyodide-dialog > header .qpyodide-dialog-action {
+    padding-inline: 0.2rem;
+  }
+}
+
+.qpyodide-dialog > header .qpyodide-close {
+  margin-right: -0.5rem;
+  padding: 0.4rem;
+}
+
+/* The crosses that close windows and variables */
+button.qpyodide-button.qpyodide-close {
+  color: var(--qpyodide-muted);
+}
+
+button.qpyodide-button.qpyodide-close:hover {
+  color: var(--qpyodide-text);
+}
+
+.qpyodide-close svg {
+  display: block;
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* What stands behind the title goes below it where it doesn't fit. */
 .qpyodide-dialog h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -991,7 +1044,6 @@ body:is(.quarto-dark, .qpyodide-dark),
 }
 
 .qpyodide-dialog h2 small {
-  margin-left: 0.35rem;
   color: var(--qpyodide-muted);
   font-size: 0.85rem;
   font-weight: 400;
@@ -1005,6 +1057,10 @@ body:is(.quarto-dark, .qpyodide-dark),
   gap: 0.5rem;
   padding: 0.75rem 1.25rem;
   border-top: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-dialog-actions:not(:has(button, .qpyodide-table-pages:not(:empty))) {
+  display: none;
 }
 
 .qpyodide-history-list {
@@ -1160,21 +1216,6 @@ body:is(.quarto-dark, .qpyodide-dark),
   font-family: var(--r-code-font, monospace);
 }
 
-.reveal-viewport .qpyodide-dialog .btn {
-  padding: 0.375rem 0.75rem;
-  color: inherit;
-  font: inherit;
-  background-color: transparent;
-  border: 1px solid var(--qpyodide-border);
-  border-radius: 0.25rem;
-  cursor: pointer;
-}
-
-.reveal-viewport .qpyodide-dialog .btn:disabled {
-  opacity: 0.65;
-  cursor: default;
-}
-
 /* -------------------------------------------------------------- variables */
 
 .qpyodide-variables-list {
@@ -1302,6 +1343,7 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 /* The variables of a cell's environment, between its buttons and its code. */
 .qpyodide-cell-variables {
+  position: relative;
   display: flex;
   flex-direction: column;
   max-height: min(18rem, 45vh);
@@ -1312,6 +1354,13 @@ body:is(.quarto-dark, .qpyodide-dark),
 
 .qpyodide-cell-variables[hidden] {
   display: none;
+}
+
+.qpyodide-cell-variables > button.qpyodide-variables-close {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.35rem;
+  padding: 0.35rem;
 }
 
 /* Names start where the code does. */
@@ -1353,7 +1402,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   flex: none;
   grid-template-columns: var(--qpyodide-gutter, 2.6rem) 1fr;
   align-items: center;
-  padding: 0.1rem 0;
+  padding: 0.1rem 2.4rem 0.1rem 0;
   border-bottom: 1px solid var(--qpyodide-border);
 }
 
@@ -1362,13 +1411,15 @@ body:is(.quarto-dark, .qpyodide-dark),
 }
 
 .qpyodide-cell-variables-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
   min-width: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .qpyodide-cell-variables-title small {
-  margin-left: 0.25rem;
   color: var(--qpyodide-muted);
   font-size: inherit;
   font-weight: 400;
