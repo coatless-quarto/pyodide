@@ -504,10 +504,13 @@ body:is(.quarto-dark, .qpyodide-dark),
   margin-left: auto;
 }
 
-/* The code shown until the editor is created, sized like the editor. */
-.qpyodide-editor-placeholder {
+/* The code shown until the editor is created, sized like the editor, with room for its
+   line numbers. */
+.qpyodide-editor .qpyodide-editor-placeholder {
+  box-sizing: border-box;
+  width: 100%;
   margin: 0;
-  padding: 8px 0 10px var(--qpyodide-gutter, 2.6rem);
+  padding: 8px 0 10px calc(3ch + 12px);
   border: none;
   border-radius: 0;
   background: transparent;
