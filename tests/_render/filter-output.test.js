@@ -228,6 +228,10 @@ describe('exercises', () => {
     expect([python($), python(plain)]).toEqual([source('qpyodide_exercises.py'), ''])
   })
 
+  it('icons: every page has their shapes', () => {
+    expect(renderFixture('basic-cell')).toContain('.qpyodide-icon[data-icon="play"]')
+  })
+
   it('slides: only they carry what fits plots on them', () => {
     const carries = (page) => ['qpyodide.arrangePlots = ', '.qpyodide-beside > *'].map((part) => page.includes(part))
     expect(carries(renderFixture('e2e-revealjs', 'revealjs'))).toEqual([true, true])

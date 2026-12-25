@@ -46,13 +46,14 @@
   }
 
   /** An action that looks like the links Quarto puts in the margin. */
-  function link(id, iconClass, label, onClick) {
+  function link(id, iconName, label, onClick) {
     const anchor = element('a')
     anchor.href = '#'
     anchor.id = id
     anchor.setAttribute('role', 'button')
-    const icon = element('i', iconClass)
-    icon.setAttribute('aria-hidden', 'true')
+    const icon = qpyodide.icon(iconName)
+    // Quarto's class for the icons of its links, which keeps them apart from the text.
+    icon.classList.add('bi')
     anchor.append(icon, label)
     anchor.addEventListener('click', (event) => {
       event.preventDefault()
@@ -114,10 +115,10 @@
 
       const last = list.querySelector('li.slide-tool-item:last-child')
       let next = last ? parseInt(last.dataset.item, 10) + 1 : 0
-      const tool = (id, iconClass, label, onClick) => {
+      const tool = (id, iconName, label, onClick) => {
         const item = element('li', 'slide-tool-item')
         item.dataset.item = String(next++)
-        const anchor = link(id, iconClass, ` ${label}`, () => {
+        const anchor = link(id, iconName, ` ${label}`, () => {
           onClick()
           globalThis.Reveal?.getPlugin?.('menu')?.closeMenu?.()
         })
@@ -128,11 +129,11 @@
         item.append(anchor)
         return item
       }
-      const run = tool('qpyodide-run-all', 'fa-solid fa-play', 'Run all cells', () => (this.busy ? actions.stopAll() : actions.runAll()))
+      const run = tool('qpyodide-run-all', 'play', 'Run all cells', () => (this.busy ? actions.stopAll() : actions.runAll()))
       this.run = run.firstChild
-      const variables = tool('qpyodide-view-variables', 'fa-solid fa-table', 'View variables', actions.viewVariables)
-      const history = tool('qpyodide-view-history', 'fa-solid fa-clock-rotate-left', 'View history', actions.viewHistory)
-      const restart = tool('qpyodide-restart', 'fa-solid fa-rotate-right', 'Restart', actions.restart)
+      const variables = tool('qpyodide-view-variables', 'table', 'View variables', actions.viewVariables)
+      const history = tool('qpyodide-view-history', 'clock-rotate-left', 'View history', actions.viewHistory)
+      const restart = tool('qpyodide-restart', 'rotate-right', 'Restart', actions.restart)
       this.restart = restart.firstChild
       list.append(this.status, run, variables, history, restart)
     }
@@ -149,7 +150,7 @@
       this.message.replaceChildren(headline, cell || !detail ? '' : ' ', detail)
       this.busy = busy
       disable(this.restart, phase === 'idle')
-      this.run.querySelector('i').className = `fa-solid ${busy ? 'fa-stop' : 'fa-play'}`
+      this.run.querySelector('i').dataset.icon = busy ? 'stop' : 'play'
       this.run.lastChild.data = busy ? ' Stop all cells' : ' Run all cells'
     }
   }
@@ -169,16 +170,16 @@
       mark.setAttribute('aria-hidden', 'true')
       this.heading.append(mark)
 
-      this.run = link(`qpyodide-run-all${suffix}`, 'bi bi-play', 'Run all cells', actions.runAll)
+      this.run = link(`qpyodide-run-all${suffix}`, 'page-run', 'Run all cells', actions.runAll)
       this.run.title = 'Run every cell in order'
-      this.stop = link(`qpyodide-stop-all${suffix}`, 'bi bi-stop-fill', 'Stop all cells', actions.stopAll)
+      this.stop = link(`qpyodide-stop-all${suffix}`, 'page-stop', 'Stop all cells', actions.stopAll)
       this.stop.title = 'Stop the running cell and empty the queue'
       this.stop.hidden = true
-      const variables = link(`qpyodide-view-variables${suffix}`, 'bi bi-table', 'View variables', actions.viewVariables)
+      const variables = link(`qpyodide-view-variables${suffix}`, 'page-variables', 'View variables', actions.viewVariables)
       variables.title = 'View Python variables'
-      const history = link(`qpyodide-view-history${suffix}`, 'bi bi-clock-history', 'View history', actions.viewHistory)
+      const history = link(`qpyodide-view-history${suffix}`, 'page-history', 'View history', actions.viewHistory)
       history.title = 'View Python history'
-      this.restart = link(`qpyodide-restart${suffix}`, 'bi bi-arrow-clockwise', 'Restart', actions.restart)
+      this.restart = link(`qpyodide-restart${suffix}`, 'page-restart', 'Restart', actions.restart)
       this.restart.title = 'Restart Python (clears variables)'
 
       // One line that is always there, so the links below it stay put.

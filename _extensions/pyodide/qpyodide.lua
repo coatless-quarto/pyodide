@@ -372,8 +372,9 @@ local function ensurePyodideSetup()
   end
 
   -- Nothing here loads from another server: that would leave the page blank
-  -- until it answers. Page scripts fetch Monaco and Font Awesome later.
+  -- until it answers. Page scripts fetch Monaco later.
   quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-styling.css"), "css", "qpyodide-styles"))
+  quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-icons.css"), "css"))
   quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-help-pages.css"), "css"))
   quarto.doc.include_text("in-header", wrap(documentSettings(), "module"))
 

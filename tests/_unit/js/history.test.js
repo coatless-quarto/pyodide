@@ -169,7 +169,7 @@ describe('python history', () => {
     expect(button.getAttribute('aria-label')).toBe('Copy the code of run 1')
     button.click()
     expect(copied).toEqual(['x = 1\ny = 2'])
-    await vi.waitFor(() => expect(button.querySelector('.fa-check')).not.toBe(null))
+    await vi.waitFor(() => expect(button.querySelector('[data-icon=check]')).not.toBe(null))
   })
 
   it('the dialog colours code with the editor\'s tokenizer and keeps the text exact', async () => {

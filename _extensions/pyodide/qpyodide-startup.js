@@ -3,16 +3,6 @@
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
-  // The icons on buttons.
-  const FONT_AWESOME = {
-    href: 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css',
-    properties: {
-      integrity: 'sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==',
-      crossOrigin: 'anonymous',
-      referrerPolicy: 'no-referrer',
-    },
-  }
-
   /**
    * Whether Python can wait until a reader uses it. It can't if a cell runs by itself
    * and shows what comes out. By default it waits if every cell is hidden at first, as
@@ -47,8 +37,6 @@
 
     const panel = new qpyodide.PagePanel({ engine, placement: config.panel, onTools: status.offerTools })
     panel.mount()
-    qpyodide.loadStylesheet(FONT_AWESOME.href, FONT_AWESOME.properties).catch((error) => console.warn(`quarto-pyodide: ${error.message}`))
-
     status.mount({
       // The panel says the same, so the title line is for pages without one.
       showStartupMessage: config.showStartupMessage ?? !panel.visible,
