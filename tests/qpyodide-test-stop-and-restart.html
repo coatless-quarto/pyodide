@@ -401,8 +401,8 @@ body:is(.quarto-dark, .qpyodide-dark),
 }
 
 .qpyodide-cell-status:has(i) i {
+  height: 1lh;
   margin-right: 0;
-  line-height: inherit;
 }
 
 .qpyodide-editor-toolbar {
@@ -1014,7 +1014,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   border-radius: 0.5rem;
 }
 
-.qpyodide-icon-python {
+.qpyodide-placeholder [data-icon="python"] {
   color: #3776ab;
   font-size: 1.25rem;
 }
@@ -1700,11 +1700,11 @@ button.qpyodide-button.qpyodide-variables-copy {
 }
 
 /* Drawn smaller than the other icons. */
-.qpyodide-panel .bi-play::before {
+.qpyodide-panel [data-icon="page-run"] {
   transform: scale(1.35);
 }
 
-.qpyodide-panel .bi-stop-fill {
+.qpyodide-panel [data-icon="page-stop"] {
   color: var(--qpyodide-stop);
 }
 
@@ -1916,6 +1916,7 @@ button.qpyodide-button.qpyodide-variables-copy {
 
 @media print {
   .qpyodide-toast,
+  .qpyodide-slide-button,
   .qpyodide-float,
   .qpyodide-panel,
   .qpyodide-cell-variables,
@@ -1970,6 +1971,111 @@ button.qpyodide-button.qpyodide-variables-copy {
 }
 
 .reveal .slide-menu-button[data-phase="ready"] > .qpyodide-mark {
+  display: none;
+}
+
+/* On slides without a menu, a button where the button of the menu would be.
+   quarto-webr has the same rules for the corner, as either can come first. */
+.quarto-slide-buttons {
+  position: fixed;
+  bottom: 8px;
+  left: 8px;
+  z-index: 30;
+  display: flex;
+  gap: 0.6rem;
+}
+
+/* Quarto's two buttons for the chalkboard are there too. */
+.reveal:has(.slide-chalkboard-buttons) .quarto-slide-buttons {
+  left: 100px;
+}
+
+.qpyodide-slide-button {
+  position: relative;
+  color: var(--qpyodide-text);
+  font-size: 1rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.qpyodide-slide-button summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  color: var(--r-link-color, var(--qpyodide-muted));
+  font-size: 1.6rem;
+  list-style: none;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.qpyodide-slide-button summary::-webkit-details-marker {
+  display: none;
+}
+
+.qpyodide-slide-button summary:focus-visible {
+  outline: 2px solid var(--qpyodide-focus);
+  outline-offset: 2px;
+}
+
+.qpyodide-slide-button .qpyodide-panel {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 0;
+  box-sizing: border-box;
+  width: min(14rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.35rem;
+  background-color: var(--r-background-color, #ffffff);
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.6rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+/* The button carries the name and the dot. */
+.qpyodide-slide-button .qpyodide-panel > h2 {
+  display: none;
+}
+
+.qpyodide-slide-button .qpyodide-page-status {
+  margin: 0 0 0.25rem;
+  padding: 0.4rem 0.6rem 0.5rem;
+  border-bottom: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-slide-button .qpyodide-panel ul {
+  display: block;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Room for a thumb. */
+.qpyodide-slide-button .qpyodide-panel a[role="button"]:not([hidden]) {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.5rem 0.6rem;
+  color: inherit;
+  font-size: 0.95rem;
+  text-decoration: none;
+  border-radius: 0.3rem;
+}
+
+.qpyodide-slide-button .qpyodide-panel a[role="button"]:hover {
+  background-color: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.qpyodide-slide-button summary > .qpyodide-mark {
+  position: absolute;
+  top: 0;
+  right: -0.35rem;
+}
+
+.qpyodide-slide-button summary[data-phase="ready"] > .qpyodide-mark {
   display: none;
 }
 
@@ -2121,6 +2227,145 @@ button.qpyodide-button.qpyodide-variables-copy {
 
 .reveal .qpyodide-placeholder {
   font-size: 0.5em;
+}
+
+</style>
+<style type="text/css">
+/* Icons, which take the color of the text next to them. They are part of the page,
+   so none has to be downloaded.
+
+   Font Awesome Free 6.5.2 by @fontawesome, https://fontawesome.com
+   License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+   Those that start with "page-": Bootstrap Icons, https://icons.getbootstrap.com
+   License: MIT, Copyright (c) 2019-2023 The Bootstrap Authors */
+
+.qpyodide-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  background-color: currentColor;
+  -webkit-mask: var(--qpyodide-icon) center / contain no-repeat;
+  mask: var(--qpyodide-icon) center / contain no-repeat;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* High contrast modes replace background colors. */
+@media (forced-colors: active) {
+  .qpyodide-icon {
+    background-color: CanvasText;
+  }
+}
+
+.qpyodide-icon[data-icon="play"] {
+  width: 0.75em;
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 384 512'%3E%3Cpath d='M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="stop"] {
+  width: 0.75em;
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 384 512'%3E%3Cpath d='M0 128C0 92.7 28.7 64 64 64H320c35.3 0 64 28.7 64 64V384c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V128z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="check"] {
+  width: 0.875em;
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512'%3E%3Cpath d='M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="xmark"] {
+  width: 0.75em;
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 384 512'%3E%3Cpath d='M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="copy"] {
+  width: 0.875em;
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512'%3E%3Cpath d='M384 336H192c-8.8 0-16-7.2-16-16V64c0-8.8 7.2-16 16-16l140.1 0L400 115.9V320c0 8.8-7.2 16-16 16zM192 384H384c35.3 0 64-28.7 64-64V115.9c0-12.7-5.1-24.9-14.1-33.9L366.1 14.1c-9-9-21.2-14.1-33.9-14.1H192c-35.3 0-64 28.7-64 64V320c0 35.3 28.7 64 64 64zM64 128c-35.3 0-64 28.7-64 64V448c0 35.3 28.7 64 64 64H256c35.3 0 64-28.7 64-64V416H272v32c0 8.8-7.2 16-16 16H64c-8.8 0-16-7.2-16-16V192c0-8.8 7.2-16 16-16H96V128H64z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="rotate-left"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M48.5 224H40c-13.3 0-24-10.7-24-24V72c0-9.7 5.8-18.5 14.8-22.2s19.3-1.7 26.2 5.2L98.6 96.6c87.6-86.5 228.7-86.2 315.8 1c87.5 87.5 87.5 229.3 0 316.8s-229.3 87.5-316.8 0c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0c62.5 62.5 163.8 62.5 226.3 0s62.5-163.8 0-226.3c-62.2-62.2-162.7-62.5-225.3-1L185 183c6.9 6.9 8.9 17.2 5.2 26.2s-12.5 14.8-22.2 14.8H48.5z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="table"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M64 256V160H224v96H64zm0 64H224v96H64V320zm224 96V320H448v96H288zM448 256H288V160H448v96zM64 32C28.7 32 0 60.7 0 96V416c0 35.3 28.7 64 64 64H448c35.3 0 64-28.7 64-64V96c0-35.3-28.7-64-64-64H64z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="plus"] {
+  width: 0.875em;
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512'%3E%3Cpath d='M256 80c0-17.7-14.3-32-32-32s-32 14.3-32 32V224H48c-17.7 0-32 14.3-32 32s14.3 32 32 32H192V432c0 17.7 14.3 32 32 32s32-14.3 32-32V288H400c17.7 0 32-14.3 32-32s-14.3-32-32-32H256V80z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="key"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M336 352c97.2 0 176-78.8 176-176S433.2 0 336 0S160 78.8 160 176c0 18.7 2.9 36.8 8.3 53.7L7 391c-4.5 4.5-7 10.6-7 17v80c0 13.3 10.7 24 24 24h80c13.3 0 24-10.7 24-24V448h40c13.3 0 24-10.7 24-24V384h40c6.4 0 12.5-2.5 17-7l33.3-33.3c16.9 5.4 35 8.3 53.7 8.3zM376 96a40 40 0 1 1 0 80 40 40 0 1 1 0-80z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="lightbulb"] {
+  width: 0.75em;
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 384 512'%3E%3Cpath d='M297.2 248.9C311.6 228.3 320 203.2 320 176c0-70.7-57.3-128-128-128S64 105.3 64 176c0 27.2 8.4 52.3 22.8 72.9c3.7 5.3 8.1 11.3 12.8 17.7l0 0c12.9 17.7 28.3 38.9 39.8 59.8c10.4 19 15.7 38.8 18.3 57.5H109c-2.2-12-5.9-23.7-11.8-34.5c-9.9-18-22.2-34.9-34.5-51.8l0 0 0 0c-5.2-7.1-10.4-14.2-15.4-21.4C27.6 247.9 16 213.3 16 176C16 78.8 94.8 0 192 0s176 78.8 176 176c0 37.3-11.6 71.9-31.4 100.3c-5 7.2-10.2 14.3-15.4 21.4l0 0 0 0c-12.3 16.8-24.6 33.7-34.5 51.8c-5.9 10.8-9.6 22.5-11.8 34.5H226.4c2.6-18.7 7.9-38.6 18.3-57.5c11.5-20.9 26.9-42.1 39.8-59.8l0 0 0 0 0 0c4.7-6.4 9-12.4 12.7-17.7zM192 128c-26.5 0-48 21.5-48 48c0 8.8-7.2 16-16 16s-16-7.2-16-16c0-44.2 35.8-80 80-80c8.8 0 16 7.2 16 16s-7.2 16-16 16zm0 384c-44.2 0-80-35.8-80-80V416H272v16c0 44.2-35.8 80-80 80z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="download"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M288 32c0-17.7-14.3-32-32-32s-32 14.3-32 32V274.7l-73.4-73.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l128 128c12.5 12.5 32.8 12.5 45.3 0l128-128c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L288 274.7V32zM64 352c-35.3 0-64 28.7-64 64v32c0 35.3 28.7 64 64 64H448c35.3 0 64-28.7 64-64V416c0-35.3-28.7-64-64-64H346.5l-45.3 45.3c-25 25-65.5 25-90.5 0L165.5 352H64zm368 56a24 24 0 1 1 0 48 24 24 0 1 1 0-48z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="clock-rotate-left"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="rotate-right"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M463.5 224H472c13.3 0 24-10.7 24-24V72c0-9.7-5.8-18.5-14.8-22.2s-19.3-1.7-26.2 5.2L413.4 96.6c-87.6-86.5-228.7-86.2-315.8 1c-87.5 87.5-87.5 229.3 0 316.8s229.3 87.5 316.8 0c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0c-62.5 62.5-163.8 62.5-226.3 0s-62.5-163.8 0-226.3c62.2-62.2 162.7-62.5 225.3-1L327 183c-6.9 6.9-8.9 17.2-5.2 26.2s12.5 14.8 22.2 14.8H463.5z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="chevron-left"] {
+  width: 0.625em;
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 512'%3E%3Cpath d='M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="chevron-right"] {
+  width: 0.625em;
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 512'%3E%3Cpath d='M310.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L242.7 256 73.4 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="circle-check"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM369 209L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="circle-check-outline"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M256 48a208 208 0 1 1 0 416 208 208 0 1 1 0-416zm0 464A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM369 209c9.4-9.4 9.4-24.6 0-33.9s-24.6-9.4-33.9 0l-111 111-47-47c-9.4-9.4-24.6-9.4-33.9 0s-9.4 24.6 0 33.9l64 64c9.4 9.4 24.6 9.4 33.9 0L369 209z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="circle-xmark"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM175 175c9.4-9.4 24.6-9.4 33.9 0l47 47 47-47c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-47 47 47 47c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0l-47-47-47 47c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l47-47-47-47c-9.4-9.4-9.4-24.6 0-33.9z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="circle-info"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM216 336h24V272H216c-13.3 0-24-10.7-24-24s10.7-24 24-24h48c13.3 0 24 10.7 24 24v88h8c13.3 0 24 10.7 24 24s-10.7 24-24 24H216c-13.3 0-24-10.7-24-24s10.7-24 24-24zm40-208a32 32 0 1 1 0 64 32 32 0 1 1 0-64z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="python"] {
+  width: 0.875em;
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512'%3E%3Cpath d='M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6zM286.2 404c11.1 0 20.1 9.1 20.1 20.3 0 11.3-9 20.4-20.1 20.4-11 0-20.1-9.2-20.1-20.4.1-11.3 9.1-20.3 20.1-20.3zM167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4zm-6.7-142.6c-11.1 0-20.1-9.1-20.1-20.3.1-11.3 9-20.4 20.1-20.4 11 0 20.1 9.2 20.1 20.4s-9 20.3-20.1 20.3z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="page-run"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M10.804 8 5 4.633v6.734L10.804 8zm.792-.696a.802.802 0 0 1 0 1.392l-6.363 3.692C4.713 12.69 4 12.345 4 11.692V4.308c0-.653.713-.998 1.233-.696l6.363 3.692z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="page-stop"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 3.5h6A1.5 1.5 0 0 1 12.5 5v6a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 11V5A1.5 1.5 0 0 1 5 3.5z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="page-variables"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M0 2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2zm15 2h-4v3h4V4zm0 4h-4v3h4V8zm0 4h-4v3h3a1 1 0 0 0 1-1v-2zm-5 3v-3H6v3h4zm-5 0v-3H1v2a1 1 0 0 0 1 1h3zm-4-4h4V8H1v3zm0-4h4V4H1v3zm5-3v3h4V4H6zm4 4H6v3h4V8z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="page-history"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8.515 1.019A7 7 0 0 0 8 1V0a8 8 0 0 1 .589.022l-.074.997zm2.004.45a7.003 7.003 0 0 0-.985-.299l.219-.976c.383.086.76.2 1.126.342l-.36.933zm1.37.71a7.01 7.01 0 0 0-.439-.27l.493-.87a8.025 8.025 0 0 1 .979.654l-.615.789a6.996 6.996 0 0 0-.418-.302zm1.834 1.79a6.99 6.99 0 0 0-.653-.796l.724-.69c.27.285.52.59.747.91l-.818.576zm.744 1.352a7.08 7.08 0 0 0-.214-.468l.893-.45a7.976 7.976 0 0 1 .45 1.088l-.95.313a7.023 7.023 0 0 0-.179-.483zm.53 2.507a6.991 6.991 0 0 0-.1-1.025l.985-.17c.067.386.106.778.116 1.17l-1 .025zm-.131 1.538c.033-.17.06-.339.081-.51l.993.123a7.957 7.957 0 0 1-.23 1.155l-.964-.267c.046-.165.086-.332.12-.501zm-.952 2.379c.184-.29.346-.594.486-.908l.914.405c-.16.36-.345.706-.555 1.038l-.845-.535zm-.964 1.205c.122-.122.239-.248.35-.378l.758.653a8.073 8.073 0 0 1-.401.432l-.707-.707z'/%3E%3Cpath d='M8 1a7 7 0 1 0 4.95 11.95l.707.707A8.001 8.001 0 1 1 8 0v1z'/%3E%3Cpath d='M7.5 3a.5.5 0 0 1 .5.5v5.21l3.248 1.856a.5.5 0 0 1-.496.868l-3.5-2A.5.5 0 0 1 7 9V3.5a.5.5 0 0 1 .5-.5z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="page-restart"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z'/%3E%3Cpath d='M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z'/%3E%3C/svg%3E");
 }
 
 </style>
@@ -2471,7 +2716,7 @@ button.qpyodide-button.qpyodide-variables-copy {
 
 </style>
 <script type="module">
-globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup cell\"","id":1,"options":{"autorun":"true","builds-on":"","check":"true","classes":"","column-types":"","comment":"","context":"setup","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"true","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-1","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","row-numbers":"","save-edits":"true","warning":"true"}},{"code":"x = 41","id":2,"options":{"autorun":"false","builds-on":"","check":"true","classes":"","column-types":"","comment":"","context":"interactive","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"true","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-2","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","row-numbers":"","save-edits":"true","warning":"true"}},{"code":"while True:\n    pass","id":3,"options":{"autorun":"false","builds-on":"","check":"true","classes":"","column-types":"","comment":"","context":"interactive","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"true","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-3","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","row-numbers":"","save-edits":"true","warning":"true"}},{"code":"x + 1","id":4,"options":{"autorun":"false","builds-on":"","check":"true","classes":"","column-types":"","comment":"","context":"interactive","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"true","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-4","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","row-numbers":"","save-edits":"true","warning":"true"}},{"code":"from_setup","id":5,"options":{"autorun":"false","builds-on":"","check":"true","classes":"","column-types":"","comment":"","context":"interactive","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"true","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-5","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","row-numbers":"","save-edits":"true","warning":"true"}},{"code":"import time\ntime.sleep(5)\nprint(\"slow cell done\")","id":6,"options":{"autorun":"false","builds-on":"","check":"true","classes":"","column-types":"","comment":"","context":"interactive","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"true","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-6","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","row-numbers":"","save-edits":"true","warning":"true"}},{"code":"print(\"queued cell ran\")","id":7,"options":{"autorun":"false","builds-on":"","check":"true","classes":"","column-types":"","comment":"","context":"interactive","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"true","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-7","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","row-numbers":"","save-edits":"true","warning":"true"}}],"homeDir":"/home/pyodide","indexURL":"https://cdn.jsdelivr.net/pyodide/v314.0.8/full/","isolationWorker":"./qpyodide-isolation-worker.js","loadOnDemand":"auto","packages":[],"panel":"margin","showHeaderMessage":true,"showLanguageLogo":"auto","showStartupMessage":true};
+globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup cell\"","id":1,"options":{"autorun":"true","builds-on":"","check":"true","classes":"","column-types":"","comment":"","context":"setup","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"true","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-1","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","reveal-solution":"true","row-numbers":"","save-edits":"true","warning":"true"}},{"code":"x = 41","id":2,"options":{"autorun":"false","builds-on":"","check":"true","classes":"","column-types":"","comment":"","context":"interactive","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"true","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-2","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","reveal-solution":"true","row-numbers":"","save-edits":"true","warning":"true"}},{"code":"while True:\n    pass","id":3,"options":{"autorun":"false","builds-on":"","check":"true","classes":"","column-types":"","comment":"","context":"interactive","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"true","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-3","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","reveal-solution":"true","row-numbers":"","save-edits":"true","warning":"true"}},{"code":"x + 1","id":4,"options":{"autorun":"false","builds-on":"","check":"true","classes":"","column-types":"","comment":"","context":"interactive","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"true","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-4","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","reveal-solution":"true","row-numbers":"","save-edits":"true","warning":"true"}},{"code":"from_setup","id":5,"options":{"autorun":"false","builds-on":"","check":"true","classes":"","column-types":"","comment":"","context":"interactive","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"true","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-5","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","reveal-solution":"true","row-numbers":"","save-edits":"true","warning":"true"}},{"code":"import time\ntime.sleep(5)\nprint(\"slow cell done\")","id":6,"options":{"autorun":"false","builds-on":"","check":"true","classes":"","column-types":"","comment":"","context":"interactive","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"true","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-6","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","reveal-solution":"true","row-numbers":"","save-edits":"true","warning":"true"}},{"code":"print(\"queued cell ran\")","id":7,"options":{"autorun":"false","builds-on":"","check":"true","classes":"","column-types":"","comment":"","context":"interactive","dpi":"","editor-code-line-numbers":"","editor-font-scale":"1","editor-max-height":"","editor-quick-suggestions":"true","editor-word-wrap":"true","envir":"","exercise":"false","fig-cap":"","fig-height":"","fig-width":"","history":"true","inherit":"true","label":"unnamed-chunk-7","message":"true","out-height":"","out-width":"","output":"true","read-only":"false","results":"markup","reveal-solution":"true","row-numbers":"","save-edits":"true","warning":"true"}}],"homeDir":"/home/pyodide","indexURL":"https://cdn.jsdelivr.net/pyodide/v314.0.8/full/","isolationWorker":"./qpyodide-isolation-worker.js","loadOnDemand":"auto","packages":[],"panel":"margin","showHeaderMessage":true,"showLanguageLogo":"auto","showStartupMessage":true};
 
 </script>
 <script type="application/json" id="qpyodide-worker-source">"// quarto-pyodide worker.\n//\n// The page inlines this file and starts it as a module Web Worker from a blob\n// URL, so Python loads and runs off the main thread and the page stays\n// responsive. It speaks a small message protocol with qpyodide-engine.js:\n//\n//   page -> worker  {type: \"init\", indexURL, homeDir, packages, runtimeSource, helpSource, exercisesSource, interruptBuffer, mayStartAgain}\n//                   {type: \"run\", runId, code, label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir, exercise, solution, checks, mistakes}\n//                   {type: \"cancel\", runId}\n//                   {type: \"input\", runId, text}\n//                   {type: \"variables\"}\n//                   {type: \"part\", view, envir, name, path, start, sort}\n//                   {type: \"copy\", id, envir, name, path, sort, rows, columns}\n//   worker -> page  {type: \"status\", message}\n//                   {type: \"ready\", pyodideVersion, pythonVersion, failedPackages}\n//                   {type: \"fatal\", message}\n//                   {type: \"stuck\"}\n//                   {type: \"slow\", runId}\n//                   {type: \"stream\", runId, name, text}\n//                   {type: \"display\", runId, data, metadata}\n//                   {type: \"packages\", runId, names, wanted}\n//                   {type: \"loaded\", runId}\n//                   {type: \"input\", runId, prompt}\n//                   {type: \"verdict\", runId, correct, message, detail}\n//                   {type: \"done\", runId, error}\n//                   {type: \"variables\", variables}\n//                   {type: \"part\", view, envir, name, path, part}\n//                   {type: \"copy\", id, text}\n//\n// The file is also evaluated as a classic script by the unit tests, so it\n// uses no import or export statements.\n\n/**\n * Collects stdout and stderr text and posts it in batches, so a loop that\n * prints thousands of lines sends a handful of messages instead of thousands.\n */\nclass StreamBuffer {\n  constructor(post, now = () => performance.now(), maxDelayMs = 50, maxChars = 65536) {\n    this.post = post\n    this.now = now\n    this.maxDelayMs = maxDelayMs\n    this.maxChars = maxChars\n    this.runId = null\n    this.name = null\n    this.text = ''\n    this.lastPost = -Infinity\n    this.timer = null\n  }\n\n  write(name, text) {\n    if (!text) return\n    if (this.text && name !== this.name) this.flush()\n    if (!this.text) {\n      this.name = name\n      // Code that awaits gives the worker's event loop a turn; flush then so\n      // output appears while the cell is still running.\n      if (typeof setTimeout === 'function') {\n        this.timer = setTimeout(() => this.flush(), this.maxDelayMs)\n      }\n    }\n    this.text += text\n    // Synchronous code never gives the timer a turn, so a write decides for\n    // itself: post at once unless something was posted in the last 50 ms.\n    // A print followed by a long computation then shows before it.\n    if (this.text.length >= this.maxChars || this.now() - this.lastPost >= this.maxDelayMs) {\n      this.flush()\n    }\n  }\n\n  flush() {\n    if (this.timer !== null) {\n      clearTimeout(this.timer)\n      this.timer = null\n    }\n    if (!this.text) return\n    const message = { type: 'stream', runId: this.runId, name: this.name, text: this.text }\n    this.text = ''\n    this.name = null\n    this.lastPost = this.now()\n    this.post(message)\n  }\n}\n\n/**\n * Keyword arguments for the runtime's run(). Unset options become undefined:\n * Pyodide converts undefined to None but null to `jsnull`, which Python code\n * comparing against None does not expect.\n */\nfunction runKwargs({ label, warning, figWidth, figHeight, dpi, pixelRatio, input, envir, exercise, solution, checks, mistakes, setup, inherit, part }) {\n  const value = (option) => (option === null ? undefined : option)\n  return {\n    label,\n    warning,\n    fig_width: value(figWidth),\n    fig_height: value(figHeight),\n    dpi: value(dpi),\n    pixel_ratio: value(pixelRatio),\n    allow_input: input === true,\n    envir: value(envir),\n    exercise: exercise === true,\n    solution: value(solution),\n    checks: value(checks),\n    mistakes: value(mistakes),\n    setup: value(setup),\n    inherit: inherit !== false,\n    part: part === true,\n  }\n}\n\nconst errorMessage = (error) => (error && error.message) || String(error)\n\n/**\n * The packages among `names` that `code` imports itself. The rest are what\n * those depend on. Empty if Pyodide can't say.\n */\nfunction wantedPackages(pyodide, code, names) {\n  try {\n    const packages = pyodide.lockfile?.packages ?? pyodide._api.lockfile_packages\n    const found = pyodide.pyodide_py.code.find_imports(code)\n    const imported = new Set(found.toJs().map((module) => module.split('.')[0]))\n    found.destroy()\n    return Object.values(packages)\n      .filter(({ name, imports }) => names.includes(name) && imports.some((module) => imported.has(module.split('.')[0])))\n      .map(({ name }) => name)\n      .sort()\n  } catch {\n    return []\n  }\n}\n\n// How long a download may take before the file is requested again, how long that\n// second request may take, and how long if the first one failed altogether.\nconst PATIENCE_MS = 10000\nconst RETRY_MS = 4000\nconst LAST_CHANCE_MS = 60000\n\n/**\n * Gets past connections that are very slow for no reason the reader can do\n * anything about: a new one is often many times faster. The file is requested\n * again while the first request goes on. If the reader's own connection is slow\n * the second is no faster, so it soon ends, to leave the bandwidth to the first.\n * Each round takes twice as long as the one before.\n */\nfunction createRescuer({ fetch, onSlow = () => {} }) {\n  /** The response once all of it is there: a download can also stop halfway. */\n  async function complete(response) {\n    const { status, statusText, headers } = response\n    return new Response(await response.arrayBuffer(), { status, statusText, headers })\n  }\n\n  /**\n   * The file over another connection, or null. Browsers don't use the same\n   * connection for requests with and without credentials. The page may not read\n   * the answer to this one, but Chrome and Edge keep it in the cache for the\n   * next request. In others it doesn't help, and the first download goes on.\n   */\n  const freshCopy = (url, options, ms) => copy(url, options, ms, async (signal) => {\n    await fetch(url, { mode: 'no-cors', credentials: 'include', cache: 'reload', signal })\n  })\n\n  /** The file if all of it arrives in time, or null. `prepare` comes first. */\n  async function copy(url, options, ms, prepare = () => {}) {\n    const controller = new AbortController()\n    const timer = setTimeout(() => controller.abort(), ms)\n    try {\n      const { signal } = controller\n      await prepare(signal)\n      const response = await fetch(url, { ...options, signal })\n      return response.ok ? await complete(response) : null\n    } catch {\n      return null\n    } finally {\n      clearTimeout(timer)\n      // Nobody reads the answer to `prepare`. If it is still open when the worker\n      // ends, the browser drops the file from the cache.\n      controller.abort()\n    }\n  }\n\n  /**\n   * What `download` gives, or what `rescue` gives if that is sooner. `rescue`\n   * gets the time it may take, and gives undefined if that was not enough. After\n   * an error, `recover` does the same.\n   */\n  function either(download, rescue, stuck = () => true, recover = rescue) {\n    return new Promise((resolve, reject) => {\n      let round = 1\n      let timer = null\n      let over = false\n      const finish = (settle, value) => {\n        over = true\n        clearTimeout(timer)\n        settle(value)\n      }\n      const retry = async () => {\n        if (stuck()) {\n          onSlow()\n          const rescued = await rescue(round * RETRY_MS)\n          if (over) return\n          if (rescued !== undefined) {\n            finish(resolve, rescued)\n            return\n          }\n          round *= 2\n        }\n        timer = setTimeout(retry, round * PATIENCE_MS)\n      }\n      timer = setTimeout(retry, round * PATIENCE_MS)\n      download.then(\n        (value) => finish(resolve, value),\n        async (error) => {\n          clearTimeout(timer)\n          try {\n            const rescued = await recover(LAST_CHANCE_MS, error)\n            if (rescued === undefined) finish(reject, error)\n            else finish(resolve, rescued)\n          } catch (reason) {\n            finish(reject, reason)\n          }\n        },\n      )\n    })\n  }\n\n  return {\n    /** fetch() that looks after the files under `base`. The rest are requests by the reader's code. */\n    fetchFrom: (base) => (input, options) => {\n      const download = fetch(input, options)\n      if (!String(input).startsWith(base)) return download\n      return either(download.then(complete), async (ms) => (await freshCopy(input, options, ms)) ?? undefined)\n    },\n\n    /**\n     * What `download` gives, or null once there are copies of the `files` it\n     * still waits for. Starting again then finds them in the browser's cache.\n     */\n    load(download, files, arrived) {\n      // The browser lists these as arrived, whether or not they did.\n      const copied = new Map()\n      const missing = () => files().filter((url) => !(copied.get(url) ?? arrived(url)))\n      const replace = async (ms) => {\n        await Promise.all(missing().map(async (url) => copied.set(url, (await freshCopy(url, {}, ms)) !== null)))\n        return missing().length === 0 ? null : undefined\n      }\n      return either(download, replace, () => missing().length > 0, async (ms, cause) => {\n        // The browser also lists a file that broke off, or an error page in its\n        // place. Whole files come from the cache now, and the others again.\n        const listed = files().filter((url) => !missing().includes(url))\n        await Promise.all(listed.map(async (url) => copied.set(url, (await copy(url, {}, ms)) !== null)))\n        if ((await replace(ms)) === null) return null\n        const lost = new URL(missing()[0])\n        throw new Error(`Couldn't download ${lost.pathname.split('/').pop()} from ${lost.host}.`, { cause })\n      })\n    },\n  }\n}\n\n/**\n * What `start` gives. If Pyodide can't read its WebAssembly file, it only logs\n * that and never finishes. Here, that is an error like any other.\n */\nasync function noticeBrokenWasm(start, wasm = WebAssembly) {\n  const { instantiateStreaming } = wasm\n  try {\n    return await new Promise((resolve, reject) => {\n      wasm.instantiateStreaming = async (...given) => {\n        try {\n          return await instantiateStreaming(...given)\n        } catch (error) {\n          reject(error)\n          throw error\n        }\n      }\n      start().then(resolve, reject)\n    })\n  } finally {\n    wasm.instantiateStreaming = instantiateStreaming\n  }\n}\n\n/** The files that Pyodide loads to start. Releases before 314 have a script with another name. */\nfunction coreFiles(indexURL, version) {\n  const script = version.startsWith('0.') ? 'pyodide.asm.js' : 'pyodide.asm.mjs'\n  return ['pyodide.mjs', script, 'pyodide.asm.wasm', 'pyodide-lock.json', 'python_stdlib.zip'].map((file) => new URL(indexURL + file).href)\n}\n\n// The number Pyodide's interrupt flag has to hold for a KeyboardInterrupt.\nconst SIGINT = 2\n\n/**\n * The page's interrupt flag, for Pyodide. Pyodide reads it and then sets it to\n * 0, which loses a Stop that comes in between. Here, reading does both at once.\n */\nconst interruptFlag = (view) => ({\n  get 0() {\n    return Atomics.exchange(view, 0, 0)\n  },\n  set 0(value) {},\n})\n\nconst INTERRUPTED = { name: 'KeyboardInterrupt', message: 'Execution interrupted.', traceback: '', interrupted: true }\n\n/**\n * Runs cells, one at a time. On a cross-origin isolated page Stop sets the\n * interrupt flag, which stops Python code. Pyodide's package loader must not\n * see it: interrupted, it carries on and leaves a package half installed. Stop\n * also sends `cancel`, and during that phase the run then reports itself\n * interrupted at once and its code never runs. Python that is paused, in\n * input(), time.sleep() or await, does not see the flag either; `cancel` ends\n * the wait.\n */\nfunction createRunner({ pyodide, runtime, post, buffer, clearInterrupt = () => {}, uninterrupted = (work) => work() }) {\n  let current = null\n\n  return {\n    async run(message) {\n      const { runId, code, solution, checks, mistakes, setup } = message\n      const state = { runId, loading: true, running: false, cancelled: false, answer: null }\n      current = state\n      // Post anything a cancelled run left behind under its own id, which the\n      // page ignores, rather than as this run's output.\n      buffer.flush()\n      buffer.runId = runId\n      let error = null\n      try {\n        let announced = false\n        // Apart, as a mistake in one would hide what the other imports.\n        const prepares = (setup ?? []).map(([, source]) => source)\n        for (const source of [...prepares, code, solution, ...(mistakes ?? []), checks].filter(Boolean)) {\n          await uninterrupted(() => pyodide.loadPackagesFromImports(source, {\n            messageCallback: (text) => {\n              const match = /^Loading (.+)$/.exec(text)\n              if (match && !announced) {\n                announced = true\n                const names = match[1].split(', ')\n                post({ type: 'packages', runId, names, wanted: wantedPackages(pyodide, source, names) })\n              }\n            },\n            errorCallback: (text) => buffer.write('stderr', text + '\\n'),\n          }))\n        }\n        state.loading = false\n        if (state.cancelled) return\n        if (announced) post({ type: 'loaded', runId })\n        state.running = true\n        const result = await runtime.run.callKwargs(code, runKwargs(message))\n        if (typeof result === 'string') error = JSON.parse(result)\n      } catch (caught) {\n        if (state.cancelled) return\n        // Stop can also land just before or after the reader's code.\n        error = caught?.type === 'KeyboardInterrupt'\n          ? INTERRUPTED\n          : { name: 'Error', message: errorMessage(caught), traceback: '', interrupted: false }\n      }\n      state.running = false\n      buffer.flush()\n      post({ type: 'done', runId, error })\n    },\n\n    cancel(runId) {\n      const state = current\n      if (!state || state.runId !== runId || state.cancelled) return\n      if (state.answer) {\n        // The missing answer raises KeyboardInterrupt. The flag would raise a\n        // second one while the first is being handled.\n        clearInterrupt()\n        state.answer(undefined)\n        state.answer = null\n        return\n      }\n      if (state.running) {\n        // This message only gets here while Python is paused. If the flag were\n        // still set, it would go off in the event loop's code.\n        clearInterrupt()\n        runtime.interrupt()\n        return\n      }\n      if (!state.loading) return\n      clearInterrupt()\n      state.cancelled = true\n      buffer.flush()\n      post({ type: 'done', runId, error: INTERRUPTED })\n    },\n\n    /** Tell the page if the run is waiting for packages for longer than usual. */\n    slow() {\n      if (!current?.loading || current.cancelled) return false\n      post({ type: 'slow', runId: current.runId })\n      return true\n    },\n\n    /** Ask the page for a line of input: a promise of the text, or undefined after Stop. */\n    ask(prompt) {\n      const state = current\n      buffer.flush()\n      return new Promise((resolve) => {\n        state.answer = resolve\n        post({ type: 'input', runId: state.runId, prompt })\n      })\n    },\n\n    answer(runId, text) {\n      const state = current\n      if (!state || state.runId !== runId || !state.answer) return\n      state.answer(text)\n      state.answer = null\n    },\n  }\n}\n\n/**\n * Load what cells may need right away: `micropip` to install packages, and what lets\n * `requests` and `urllib` read from the web. A copy of Pyodide that somebody hosts may\n * lack the latter.\n */\nasync function loadHelpers(pyodide) {\n  const quiet = { messageCallback: () => {} }\n  try {\n    await pyodide.loadPackage(['micropip', 'pyodide-http'], quiet)\n  } catch (error) {\n    if (!String(error).includes(\"'pyodide-http'\")) throw error\n    await pyodide.loadPackage(['micropip'], quiet)\n  }\n}\n\nself.qpyodideWorker = { StreamBuffer, interruptFlag, runKwargs, wantedPackages, createRescuer, noticeBrokenWasm, coreFiles, loadHelpers, createRunner }\n\nconst post = (message) => postMessage(message)\nconst buffer = new StreamBuffer(post)\n\nlet pyodide = null\nlet runtime = null\nlet runner = null\nlet ready = null\nlet started = false\nlet queue = Promise.resolve()\nlet interruptView = null\n\nfunction streamWriter(name) {\n  const decoder = new TextDecoder()\n  return {\n    write(bytes) {\n      buffer.write(name, decoder.decode(bytes, { stream: true }))\n      return bytes.length\n    },\n  }\n}\n\nasync function installPackages(packages) {\n  const micropip = pyodide.pyimport('micropip')\n  try {\n    await micropip.install(pyodide.toPy(packages))\n    return []\n  } catch {\n    // One bad name fails the whole batch. Install the rest one at a time so\n    // the reader gets everything that can be installed.\n    const failed = []\n    for (const name of packages) {\n      try {\n        await micropip.install(name)\n      } catch {\n        failed.push(name)\n      }\n    }\n    return failed\n  } finally {\n    micropip.destroy()\n  }\n}\n\n/** Download and start Pyodide. Null means that a new worker would be faster. */\nasync function loadCore({ indexURL, homeDir, mayStartAgain }) {\n  const rescuer = createRescuer({\n    fetch: self.fetch.bind(self),\n    onSlow: () => {\n      if (runner?.slow() || started) return\n      const doing = pyodide ? 'installing packages' : 'loading Python'\n      post({ type: 'status', message: `Still ${doing}. The connection seems slow.` })\n    },\n  })\n  let release = ''\n  const start = async () => {\n    const { loadPyodide, version } = await import(indexURL + 'pyodide.mjs')\n    release = version\n    return noticeBrokenWasm(() => loadPyodide({ indexURL, env: { HOME: homeDir } }))\n  }\n  const files = () => coreFiles(indexURL, release)\n  const arrived = (url) => performance.getEntriesByName(url).length > 0\n  const core = await (mayStartAgain ? rescuer.load(start(), files, arrived) : start())\n  // Only packages from here on. Browsers can't start a script again, and they\n  // keep the compiled WebAssembly only if Pyodide downloads it by itself.\n  self.fetch = rescuer.fetchFrom(indexURL)\n  return core\n}\n\nasync function init(message) {\n  const { indexURL, homeDir, packages = [], runtimeSource, helpSource, exercisesSource, interruptBuffer } = message\n  try {\n    pyodide = await loadCore(message)\n    if (!pyodide) {\n      post({ type: 'stuck' })\n      return\n    }\n    pyodide.setStdout(streamWriter('stdout'))\n    pyodide.setStderr(streamWriter('stderr'))\n    pyodide.setStdin({ error: true })\n    if (interruptBuffer) {\n      interruptView = new Int32Array(interruptBuffer)\n      pyodide.setInterruptBuffer(interruptFlag(interruptView))\n    }\n\n    post({ type: 'status', message: 'Loading Python…' })\n    await loadHelpers(pyodide)\n\n    pyodide.FS.mkdirTree('/tmp/qpyodide')\n    pyodide.FS.writeFile('/tmp/qpyodide/_qpyodide.py', runtimeSource)\n    if (helpSource) pyodide.FS.writeFile('/tmp/qpyodide/_qpyodide_help.py', helpSource)\n    if (exercisesSource) pyodide.FS.writeFile('/tmp/qpyodide/_qpyodide_exercises.py', exercisesSource)\n    pyodide.runPython(\"import sys\\nif '/tmp/qpyodide' not in sys.path: sys.path.insert(0, '/tmp/qpyodide')\")\n    runtime = pyodide.pyimport('_qpyodide')\n\n    const emit = (json) => {\n      buffer.flush()\n      post({ ...JSON.parse(json), runId: buffer.runId })\n    }\n    const setInterrupt = (value) => {\n      if (interruptView) Atomics.store(interruptView, 0, value)\n    }\n    const clearInterrupt = () => setInterrupt(0)\n    runtime.setup(emit, homeDir, (prompt) => runner.ask(prompt), { set: () => setInterrupt(SIGINT), clear: clearInterrupt })\n    runner = createRunner({ pyodide, runtime, post, buffer, clearInterrupt, uninterrupted })\n\n    let failedPackages = []\n    if (packages.length > 0) {\n      post({ type: 'status', message: `Installing ${packages.join(', ')}` })\n      failedPackages = await installPackages(packages)\n    }\n\n    started = true\n    post({\n      type: 'ready',\n      pyodideVersion: pyodide.version,\n      pythonVersion: pyodide.runPython('import sys\\nsys.version.split()[0]'),\n      failedPackages,\n    })\n  } catch (error) {\n    post({ type: 'fatal', message: errorMessage(error) })\n    throw error\n  }\n}\n\n/** Do `work` without Python seeing the interrupt flag. */\nasync function uninterrupted(work) {\n  if (!interruptView) return work()\n  pyodide.setInterruptBuffer(undefined)\n  try {\n    return await work()\n  } finally {\n    pyodide.setInterruptBuffer(interruptFlag(interruptView))\n  }\n}\n\n/** List the variables. A Stop meant for the next run must not end this instead. */\nfunction listVariables() {\n  return uninterrupted(() => post({ type: 'variables', variables: JSON.parse(runtime.variables()) }))\n}\n\n/** Read some rows of a table, sorted by a column if the page says so, or some items of a list. */\nfunction lookInto({ view, envir, name, path, start, sort }) {\n  return uninterrupted(() => {\n    const part = JSON.parse(runtime.look_into(name, path, start, envir ?? '', sort?.column ?? -1, sort?.down ?? false))\n    post({ type: 'part', view, envir, name, path, part })\n  })\n}\n\n/** Get a table, or some rows and columns of it, as text for a spreadsheet. */\nfunction copyTable({ id, envir, name, path, sort, rows, columns }) {\n  return uninterrupted(() => {\n    const text = runtime.copy_table(name, path, envir ?? '', sort?.column ?? -1, sort?.down ?? false, rows, columns)\n    post({ type: 'copy', id, text })\n  })\n}\n\n// Registered before anything is awaited: a module worker drops messages that\n// arrive while its top level is still waiting.\nself.onmessage = (event) => {\n  const message = event.data\n  if (message.type === 'init') {\n    ready = init(message)\n  } else if (message.type === 'cancel') {\n    // Handled at once, not queued: the run it names may be awaiting packages.\n    runner?.cancel(message.runId)\n  } else if (message.type === 'input') {\n    // Also at once: the run is paused until this arrives.\n    runner?.answer(message.runId, message.text)\n  } else if (message.type === 'variables') {\n    // Between runs: code that is still running may be changing them.\n    queue = queue.then(listVariables).catch(() => {})\n  } else if (message.type === 'part') {\n    queue = queue.then(() => lookInto(message)).catch(() => {})\n  } else if (message.type === 'copy') {\n    queue = queue.then(() => copyTable(message)).catch(() => post({ type: 'copy', id: message.id, text: null }))\n  } else if (message.type === 'run') {\n    // Runs wait for startup and then go one at a time, in the order sent.\n    const startup = ready ?? Promise.reject(new Error('Python has not been started.'))\n    queue = queue\n      .then(() => startup)\n      .then(\n        () => runner.run(message),\n        (error) => post({\n          type: 'done',\n          runId: message.runId,\n          error: { name: 'Error', message: errorMessage(error), traceback: '', interrupted: false },\n        }),\n      )\n  }\n}\n"</script>
@@ -3978,11 +4223,14 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
     addHint() {
       this.hint = document.createElement('p')
       this.hint.className = 'qpyodide-toast-hint'
-      const link = button('menu under Tools', () => {
+      const { open, before, place } = openTools
+      const link = button(place, (event) => {
+        // Tools that close on a click elsewhere would close again.
+        event.stopPropagation()
         this.hide()
-        openTools()
+        open()
       })
-      this.hint.append('Find variables, history and restart in the ', link, '.')
+      this.hint.append('Find variables, history and restart ', before, link, '.')
       this.body.append(this.hint)
     }
 
@@ -4113,9 +4361,9 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
       if (settings.showStartupMessage) build()
     },
 
-    /** Slides say that there are tools in their menu, which `open` opens. */
-    offerTools(open) {
-      openTools = open
+    /** Slides say where their tools are, which `open` opens. */
+    offerTools(open, before = 'in the ', place = 'menu under Tools') {
+      openTools = { open, before, place }
       toast?.addHint()
     },
 
@@ -4155,6 +4403,15 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
 // and other buttons below.
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
+
+  /** An icon, which screen readers skip. Its shape is in `qpyodide-icons.css`. */
+  qpyodide.icon = function icon(name) {
+    const node = document.createElement('i')
+    node.className = 'qpyodide-icon'
+    node.dataset.icon = name
+    node.setAttribute('aria-hidden', 'true')
+    return node
+  }
 
   /** A button with a cross that closes something. */
   function closeButton(label, onClick) {
@@ -4518,18 +4775,14 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
     button.type = 'button'
     button.title = 'Copy code'
     button.setAttribute('aria-label', number ? `Copy the code of run ${number}` : 'Copy code')
-    const show = (iconClass) => {
-      const icon = element('i', iconClass)
-      icon.setAttribute('aria-hidden', 'true')
-      button.replaceChildren(icon)
-    }
-    show('fa-regular fa-copy')
+    const show = (icon) => button.replaceChildren(qpyodide.icon(icon))
+    show('copy')
     let timer = null
     button.addEventListener('click', () => {
       navigator.clipboard?.writeText(code).then(() => {
-        show('fa-solid fa-check')
+        show('check')
         clearTimeout(timer)
-        timer = setTimeout(show, 2000, 'fa-regular fa-copy')
+        timer = setTimeout(show, 2000, 'copy')
       }, () => {})
     })
     return button
@@ -4678,9 +4931,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
       const download = element('button', 'qpyodide-button qpyodide-dialog-action')
       download.type = 'button'
       download.title = 'Download all of this code as a Python file'
-      const icon = element('i', 'fa-solid fa-download')
-      icon.setAttribute('aria-hidden', 'true')
-      download.append(icon, 'Download .py')
+      download.append(qpyodide.icon('download'), 'Download .py')
       download.addEventListener('click', () => history.download())
       dialog.header.replaceChildren(dialog.heading, ...(history.runs.length ? [download] : []), dialog.closer)
       dialog.open()
@@ -4725,9 +4976,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
     button.type = 'button'
     button.title = label
     button.setAttribute('aria-label', label)
-    const picture = element('i', `fa-solid ${icon}`)
-    picture.setAttribute('aria-hidden', 'true')
-    button.append(picture)
+    button.append(qpyodide.icon(icon))
     button.addEventListener('click', onClick)
     return button
   }
@@ -4781,8 +5030,8 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
       const blob = Promise.resolve(text).then((words) => new Blob([words], { type: 'text/plain' }))
       await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })])
     } else await navigator.clipboard.writeText(await text)
-    icon.className = 'fa-solid fa-check'
-    setTimeout(() => { icon.className = 'fa-regular fa-copy'; }, 2000)
+    icon.dataset.icon = 'check'
+    setTimeout(() => { icon.dataset.icon = 'copy' }, 2000)
   }
 
   let lastId = 0
@@ -4812,7 +5061,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
       this.place = null
 
       this.backLabel = backLabel
-      this.back = iconButton('fa-chevron-left', backLabel, () => this.goBack())
+      this.back = iconButton('chevron-left', backLabel, () => this.goBack())
       this.list = element('div', 'qpyodide-variables-list')
       // Lets keyboard users scroll it.
       this.list.tabIndex = 0
@@ -4940,8 +5189,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
 
     /** A button that copies the text that `getText` returns, or will return. */
     copyButton(label, getText) {
-      const button = iconButton('fa-copy', label, () => copyFrom(button, getText()))
-      button.firstChild.className = 'fa-regular fa-copy'
+      const button = iconButton('copy', label, () => copyFrom(button, getText()))
       button.append(element('span', '', label))
       return button
     }
@@ -4955,7 +5203,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
       const { add, name } = this.adder?.() ?? {}
       const copy = this.copyButton('Copy code', () => code)
       if (add) {
-        const button = iconButton('fa-plus', name ? `Add this code to “${name}”` : 'Add this code to the cell', () => add(code))
+        const button = iconButton('plus', name ? `Add this code to “${name}”` : 'Add this code to the cell', () => add(code))
         button.append(element('span', '', 'Code'))
         this.code.append(button)
       }
@@ -5170,7 +5418,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
             button.disabled = to < 0 || to >= rows
             return button
           }
-          this.pages.append(turn('fa-chevron-left', 'Previous', start - 1), turn('fa-chevron-right', 'Next', start + many))
+          this.pages.append(turn('chevron-left', 'Previous', start - 1), turn('chevron-right', 'Next', start + many))
         },
         () => (left && this.buttonFor(left)) ?? this.back,
       )
@@ -5453,7 +5701,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
 // controls that act on every cell. It sits in the right margin, or behind a
 // button in the corner if the author prefers or the screen has no margin, and
 // marks each section's cells in the table of contents. Slides have all of this
-// in their menu.
+// in their menu, or a button for the controls if they have no menu.
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
@@ -5497,13 +5745,14 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
   }
 
   /** An action that looks like the links Quarto puts in the margin. */
-  function link(id, iconClass, label, onClick) {
+  function link(id, iconName, label, onClick) {
     const anchor = element('a')
     anchor.href = '#'
     anchor.id = id
     anchor.setAttribute('role', 'button')
-    const icon = element('i', iconClass)
-    icon.setAttribute('aria-hidden', 'true')
+    const icon = qpyodide.icon(iconName)
+    // Quarto's class for the icons of its links, which keeps them apart from the text.
+    icon.classList.add('bi')
     anchor.append(icon, label)
     anchor.addEventListener('click', (event) => {
       event.preventDefault()
@@ -5555,7 +5804,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
       this.busy = false
       this.panel = list.parentElement
       this.button = document.querySelector('.slide-menu-button')
-      this.button?.append(element('span', 'qpyodide-mark'))
+      this.button.append(element('span', 'qpyodide-mark'))
 
       this.status = element('li', 'qpyodide-menu-status')
       this.heading = element('span', '', 'Python')
@@ -5565,10 +5814,10 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
 
       const last = list.querySelector('li.slide-tool-item:last-child')
       let next = last ? parseInt(last.dataset.item, 10) + 1 : 0
-      const tool = (id, iconClass, label, onClick) => {
+      const tool = (id, iconName, label, onClick) => {
         const item = element('li', 'slide-tool-item')
         item.dataset.item = String(next++)
-        const anchor = link(id, iconClass, ` ${label}`, () => {
+        const anchor = link(id, iconName, ` ${label}`, () => {
           onClick()
           globalThis.Reveal?.getPlugin?.('menu')?.closeMenu?.()
         })
@@ -5579,11 +5828,11 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
         item.append(anchor)
         return item
       }
-      const run = tool('qpyodide-run-all', 'fa-solid fa-play', 'Run all cells', () => (this.busy ? actions.stopAll() : actions.runAll()))
+      const run = tool('qpyodide-run-all', 'play', 'Run all cells', () => (this.busy ? actions.stopAll() : actions.runAll()))
       this.run = run.firstChild
-      const variables = tool('qpyodide-view-variables', 'fa-solid fa-table', 'View variables', actions.viewVariables)
-      const history = tool('qpyodide-view-history', 'fa-solid fa-clock-rotate-left', 'View history', actions.viewHistory)
-      const restart = tool('qpyodide-restart', 'fa-solid fa-rotate-right', 'Restart', actions.restart)
+      const variables = tool('qpyodide-view-variables', 'table', 'View variables', actions.viewVariables)
+      const history = tool('qpyodide-view-history', 'clock-rotate-left', 'View history', actions.viewHistory)
+      const restart = tool('qpyodide-restart', 'rotate-right', 'Restart', actions.restart)
       this.restart = restart.firstChild
       list.append(this.status, run, variables, history, restart)
     }
@@ -5596,11 +5845,11 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
 
     render({ phase, headline, cell, detail = '', busy }) {
       this.heading.dataset.phase = phase
-      if (this.button) this.button.dataset.phase = phase
+      this.button.dataset.phase = phase
       this.message.replaceChildren(headline, cell || !detail ? '' : ' ', detail)
       this.busy = busy
       disable(this.restart, phase === 'idle')
-      this.run.querySelector('i').className = `fa-solid ${busy ? 'fa-stop' : 'fa-play'}`
+      this.run.querySelector('i').dataset.icon = busy ? 'stop' : 'play'
       this.run.lastChild.data = busy ? ' Stop all cells' : ' Run all cells'
     }
   }
@@ -5620,16 +5869,16 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
       mark.setAttribute('aria-hidden', 'true')
       this.heading.append(mark)
 
-      this.run = link(`qpyodide-run-all${suffix}`, 'bi bi-play', 'Run all cells', actions.runAll)
+      this.run = link(`qpyodide-run-all${suffix}`, 'page-run', 'Run all cells', actions.runAll)
       this.run.title = 'Run every cell in order'
-      this.stop = link(`qpyodide-stop-all${suffix}`, 'bi bi-stop-fill', 'Stop all cells', actions.stopAll)
+      this.stop = link(`qpyodide-stop-all${suffix}`, 'page-stop', 'Stop all cells', actions.stopAll)
       this.stop.title = 'Stop the running cell and empty the queue'
       this.stop.hidden = true
-      const variables = link(`qpyodide-view-variables${suffix}`, 'bi bi-table', 'View variables', actions.viewVariables)
+      const variables = link(`qpyodide-view-variables${suffix}`, 'page-variables', 'View variables', actions.viewVariables)
       variables.title = 'View Python variables'
-      const history = link(`qpyodide-view-history${suffix}`, 'bi bi-clock-history', 'View history', actions.viewHistory)
+      const history = link(`qpyodide-view-history${suffix}`, 'page-history', 'View history', actions.viewHistory)
       history.title = 'View Python history'
-      this.restart = link(`qpyodide-restart${suffix}`, 'bi bi-arrow-clockwise', 'Restart', actions.restart)
+      this.restart = link(`qpyodide-restart${suffix}`, 'page-restart', 'Restart', actions.restart)
       this.restart.title = 'Restart Python (clears variables)'
 
       // One line that is always there, so the links below it stay put.
@@ -5676,7 +5925,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
       this.engine = engine
       this.placement = placement
       this.delay = delay
-      // Hears how to open the tools in the menu, on slides that have one.
+      // Hears how to open the tools on slides, and where they are.
       this.onTools = onTools
       this.busyTimer = null
       this.showBusy = false
@@ -5696,9 +5945,13 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
       this.stoppedAt = null
     }
 
-    /** Whether the page itself shows the panel. On slides it is in the menu. */
+    get onSlides() {
+      return document.querySelector('.reveal .slides') !== null
+    }
+
+    /** Whether the page itself shows the panel. On slides, the reader has to open it. */
     get visible() {
-      return this.summary !== null
+      return this.summary !== null && !this.onSlides
     }
 
     get actions() {
@@ -5720,7 +5973,11 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
 
     mountSlideMenu() {
       const tools = document.querySelector('div[data-panel="Custom0"] > ul.slide-menu-items')
-      if (!tools) return
+      // With `menu: false`, Quarto has a menu that only opens at a key.
+      if (!tools || !document.querySelector('.slide-menu-button')) {
+        this.mountSlideButton()
+        return
+      }
       this.slides = document.querySelector('div[data-panel="Slides"]')
       const menu = new SlideMenu(tools, this.actions)
       this.views.push(menu)
@@ -5730,7 +5987,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
 
     mount() {
       if (this.placement === 'none') return
-      if (document.querySelector('.reveal .slides')) {
+      if (this.onSlides) {
         const Reveal = globalThis.Reveal
         if (Reveal && typeof Reveal.isReady === 'function' && !Reveal.isReady()) Reveal.on('ready', () => this.mountSlideMenu())
         else this.mountSlideMenu()
@@ -5749,34 +6006,76 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
       this.update()
     }
 
-    mountFloat() {
-      const float = element('details', 'qpyodide-float')
-      float.id = 'qpyodide-float'
-      if (this.placement === 'corner') float.classList.add('qpyodide-float-always')
+    /** Something that opens `links`, and closes after a choice, on Escape and on a click elsewhere. */
+    popup(className, links, ...face) {
+      const root = element('details', className)
       this.summary = element('summary')
-      const mark = element('span', 'qpyodide-mark')
-      mark.setAttribute('aria-hidden', 'true')
-      this.summaryText = element('span', 'qpyodide-float-text')
-      this.summaryRest = element('span', 'qpyodide-visually-hidden')
-      this.summary.append(mark, this.summaryText, this.summaryRest)
-      const links = this.links('-float')
-      float.append(this.summary, links)
+      this.summary.append(...face)
+      root.append(this.summary, links)
 
-      const close = () => {
-        float.open = false
-        this.summary.focus({ preventScroll: true })
+      // On slides, the keys are for the slides again after a click.
+      const close = (clicked) => {
+        root.open = false
+        if (clicked && this.onSlides) document.activeElement?.blur()
+        else this.summary.focus({ preventScroll: true })
       }
-      // Close after a choice, so the page behind it is visible again.
+      // Close after a choice, so what is behind it is visible again.
       links.addEventListener('click', (event) => {
-        if (event.target.closest('a[href]')) close()
+        if (event.target.closest('a[href]')) close(event.detail > 0)
       })
-      float.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && float.open) close()
+      root.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !root.open) return
+        event.stopPropagation()
+        close(false)
       })
       document.addEventListener('click', (event) => {
-        if (!float.contains(event.target)) float.open = false
+        if (!root.contains(event.target)) root.open = false
       })
+      return root
+    }
+
+    /** What the button is called, which says what Python is doing. */
+    summaryName() {
+      this.summaryText = element('span', 'qpyodide-float-text')
+      this.summaryRest = element('span', 'qpyodide-visually-hidden')
+      return [this.summaryText, this.summaryRest]
+    }
+
+    mark() {
+      const mark = element('span', 'qpyodide-mark')
+      mark.setAttribute('aria-hidden', 'true')
+      return mark
+    }
+
+    mountFloat() {
+      const float = this.popup('qpyodide-float', this.links('-float'), this.mark(), ...this.summaryName())
+      float.id = 'qpyodide-float'
+      if (this.placement === 'corner') float.classList.add('qpyodide-float-always')
       document.body.appendChild(float)
+    }
+
+    /** Slides without a menu have a button where the button of the menu would be. */
+    mountSlideButton() {
+      const deck = document.querySelector('.reveal')
+      // The corner is shared with quarto-webr, which adds its own button.
+      let corner = deck.querySelector(':scope > .quarto-slide-buttons')
+      if (!corner) {
+        corner = element('div', 'quarto-slide-buttons')
+        deck.append(corner)
+      }
+      const name = element('span', 'qpyodide-visually-hidden')
+      name.append(...this.summaryName())
+      const button = this.popup('qpyodide-slide-button', this.links(), qpyodide.icon('python'), name, this.mark())
+      this.summary.addEventListener('click', (event) => {
+        if (button.open && event.detail) this.summary.blur()
+      })
+      // Slides move on at the space bar.
+      button.addEventListener('keydown', (event) => {
+        if (event.key === ' ' || event.key === 'Enter') event.stopPropagation()
+      })
+      corner.append(button)
+      this.onTools(() => { button.open = true }, 'at the ', 'bottom left')
+      this.update()
     }
 
     /** Follow these cells. Setup and output cells run by themselves, so only interactive ones count. */
@@ -6009,13 +6308,13 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
   /** How a run ended, as cells and the history say it. */
   qpyodide.describeResult = function describeResult({ stopped, error, elapsedMs }) {
     if (stopped) return { phase: 'stopped', text: 'Stopped' }
-    if (error) return { phase: 'error', text: 'Error', iconClass: 'fa-solid fa-xmark' }
-    return { phase: 'done', text: qpyodide.formatDuration(elapsedMs), iconClass: 'fa-solid fa-check', hiddenPrefix: 'Done in ' }
+    if (error) return { phase: 'error', text: 'Error', icon: 'xmark' }
+    return { phase: 'done', text: qpyodide.formatDuration(elapsedMs), icon: 'check', hiddenPrefix: 'Done in ' }
   }
 
-  qpyodide.fillStatus = function fillStatus(node, { text, iconClass, hiddenPrefix, title = '' }) {
+  qpyodide.fillStatus = function fillStatus(node, { text, icon, hiddenPrefix, title = '' }) {
     node.replaceChildren()
-    if (iconClass) node.append(icon(iconClass))
+    if (icon) node.append(qpyodide.icon(icon))
     if (hiddenPrefix) node.append(element('span', { className: 'qpyodide-visually-hidden', text: hiddenPrefix }))
     node.append(text)
     node.title = title
@@ -6049,21 +6348,17 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
     return node
   }
 
-  function icon(className) {
-    return element('i', { className, attributes: { 'aria-hidden': 'true' } })
-  }
-
-  function iconButton(id, className, iconClass, label) {
+  function iconButton(id, className, iconName, label) {
     const button = element('button', { id, className: `qpyodide-button ${className}`, attributes: { type: 'button', 'aria-label': label } })
     button.title = label
-    button.appendChild(icon(iconClass))
+    button.appendChild(qpyodide.icon(iconName))
     return button
   }
 
   function placeholder() {
     const card = element('div', { className: 'qpyodide-placeholder' })
     const spinner = element('span', { className: 'qpyodide-icon-spinner', attributes: { 'aria-hidden': 'true' } })
-    card.append(icon('fa-brands fa-python qpyodide-icon-python'), spinner, element('span', { text: 'Loading Python…' }))
+    card.append(qpyodide.icon('python'), spinner, element('span', { text: 'Loading Python…' }))
     return card
   }
 
@@ -6170,19 +6465,20 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
     if (choice === 'false' || (choice !== 'true' && !hasR)) return []
     const logo = element('span', { className: 'qpyodide-language', attributes: { role: 'img', 'aria-label': 'Python' } })
     logo.title = 'Python'
-    logo.append(icon('fa-brands fa-python'))
+    logo.append(qpyodide.icon('python'))
     return [logo]
   }
 
   /** What every kind of cell shares: options, an output area and a run helper. */
   class Cell {
-    constructor({ id, code, options, solution = null, checks = null, mistakes = null, setup = null }, engine) {
+    constructor({ id, code, options, solution = null, checks = null, message = null, mistakes = null, setup = null }, engine) {
       this.id = id
       this.originalCode = code
       // What a check of an exercise compares with, or the author's code for it.
       this.solution = solution
       this.checks = checks
       // Wrong answers that have a message of their own.
+      this.message = message
       this.mistakes = mistakes
       // What an exercise starts from, which runs out of sight.
       this.setup = setup
@@ -6327,10 +6623,10 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
         attributes: { type: 'button' },
       })
       this.runButton.title = 'Run code (Shift + Enter)'
-      this.runButton.append(icon('fa-solid fa-play qpyodide-icon-run-code'), ' ', element('span', { text: 'Run' }))
+      this.runButton.append(qpyodide.icon('play'), ' ', element('span', { text: 'Run' }))
       this.runButton.addEventListener('click', () => this.run())
 
-      this.stopButton = iconButton(`qpyodide-button-stop-${id}`, 'qpyodide-button-stop', 'fa-solid fa-stop', 'Stop')
+      this.stopButton = iconButton(`qpyodide-button-stop-${id}`, 'qpyodide-button-stop', 'stop', 'Stop')
       this.stopButton.append(element('span', { text: 'Stop' }))
       this.stopButton.title = this.stopTitle
       this.stopButton.addEventListener('click', () => this.stop())
@@ -6354,12 +6650,12 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
         attributes: { 'aria-live': 'polite' },
       })
 
-      this.resetButton = iconButton(`qpyodide-button-reset-${id}`, 'qpyodide-button-reset', 'fa-solid fa-rotate-left', 'Reset code')
+      this.resetButton = iconButton(`qpyodide-button-reset-${id}`, 'qpyodide-button-reset', 'rotate-left', 'Reset code')
       this.resetButton.append(element('span', { text: 'Reset' }))
       this.resetButton.title = 'Go back to the original code'
       this.resetButton.addEventListener('click', () => this.reset())
 
-      this.copyButton = iconButton(`qpyodide-button-copy-${id}`, 'qpyodide-button-copy', 'fa-regular fa-copy', 'Copy code')
+      this.copyButton = iconButton(`qpyodide-button-copy-${id}`, 'qpyodide-button-copy', 'copy', 'Copy code')
       this.copyButton.addEventListener('click', () => this.copy())
 
       this.runNumber = element('span', { className: 'qpyodide-run-number' })
@@ -6405,7 +6701,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
     environmentTag() {
       const { envir } = this.options
       if (!envir || envir === 'global') return []
-      const tag = iconButton(`qpyodide-button-envir-${this.id}`, 'qpyodide-button-envir', 'fa-solid fa-table', `Environment ${envir}`)
+      const tag = iconButton(`qpyodide-button-envir-${this.id}`, 'qpyodide-button-envir', 'table', `Environment ${envir}`)
       tag.title = `This cell keeps its variables in the environment “${envir}”. Click to view them.`
       this.variables = new qpyodide.CellVariables(this.engine, { id: `qpyodide-variables-${this.id}`, envir, tag, prepared: Boolean(this.setup), inherit: this.options.inherit !== 'false' })
       if (this.options['read-only'] !== 'true') this.variables.adder = () => ({ add: (code) => this.addCode(code) })
@@ -6571,7 +6867,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
         },
         onStart: () => {
           this.stopping = false
-          this.setVerdict(null)
+          this.setVerdict(null, { hold: check })
           this.showNumber(++this.engine.runCount)
           this.ranMs = 0
           this.showRunning()
@@ -6622,15 +6918,16 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
           this.activity.hidden = true
           this.setRunnable(true)
           if (stopHadFocus) this.runButton.focus({ preventScroll: true })
+          if (!this.verdict) this.setVerdict(null)
           this.showResult(result)
           onDone?.(result)
         },
       }, { front, onStart, check, part })
     }
 
-    setVerdict(verdict) {
+    setVerdict(verdict, ...rest) {
       this.verdict = verdict
-      this.showVerdict?.(verdict)
+      this.showVerdict?.(verdict, ...rest)
     }
 
     showResult(result) {
@@ -6659,10 +6956,10 @@ globalThis.qpyodideConfig = {"cells":[{"code":"from_setup = \"set by the setup c
       const clipboard = navigator.clipboard
       if (!clipboard) return
       clipboard.writeText(this.code || '').then(() => {
-        this.copyButton.replaceChildren(icon('fa-solid fa-check'))
+        this.copyButton.replaceChildren(qpyodide.icon('check'))
         clearTimeout(this.copyTimer)
         this.copyTimer = setTimeout(() => {
-          this.copyButton.replaceChildren(icon('fa-regular fa-copy'))
+          this.copyButton.replaceChildren(qpyodide.icon('copy'))
         }, COPY_CONFIRM_MS)
       }, () => {})
     }
@@ -7482,16 +7779,6 @@ print("slow cell done")</code></pre></div>
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
-  // The icons on buttons.
-  const FONT_AWESOME = {
-    href: 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css',
-    properties: {
-      integrity: 'sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==',
-      crossOrigin: 'anonymous',
-      referrerPolicy: 'no-referrer',
-    },
-  }
-
   /**
    * Whether Python can wait until a reader uses it. It can't if a cell runs by itself
    * and shows what comes out. By default it waits if every cell is hidden at first, as
@@ -7526,8 +7813,6 @@ print("slow cell done")</code></pre></div>
 
     const panel = new qpyodide.PagePanel({ engine, placement: config.panel, onTools: status.offerTools })
     panel.mount()
-    qpyodide.loadStylesheet(FONT_AWESOME.href, FONT_AWESOME.properties).catch((error) => console.warn(`quarto-pyodide: ${error.message}`))
-
     status.mount({
       // The panel says the same, so the title line is for pages without one.
       showStartupMessage: config.showStartupMessage ?? !panel.visible,
