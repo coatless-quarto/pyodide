@@ -184,9 +184,13 @@ test.describe('with load-on-demand', () => {
     await page.waitForLoadState('networkidle')
     expect(downloads).toEqual([])
     await expect(page.locator('#qpyodide-restart')).toHaveAttribute('aria-disabled', 'true')
+    // The setup cell has nothing to say yet, and later the cell that runs says it.
+    const setup = page.locator('.qpyodide-placeholder')
+    await expect(setup).toBeHidden()
 
     await page.locator('#qpyodide-button-run-2').click()
     await expect(page.locator('.qpyodide-panel > h2').first()).toHaveAttribute('data-phase', 'starting')
+    await expect(setup).toBeHidden()
     await expect(cellOutput(page, 2)).toHaveText('42')
     await waitReady(page)
     await expect(page.locator('#qpyodide-restart')).not.toHaveAttribute('aria-disabled')
