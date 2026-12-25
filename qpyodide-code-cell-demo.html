@@ -1316,6 +1316,28 @@ button.qpyodide-button.qpyodide-close:hover {
   margin-left: auto;
 }
 
+.qpyodide-history-run .qpyodide-button-reuse {
+  gap: 0.35em;
+  padding-block: 0.15rem;
+  color: var(--qpyodide-muted);
+  font-size: inherit;
+}
+
+.qpyodide-history-run .qpyodide-button-reuse:hover {
+  color: var(--qpyodide-text);
+}
+
+/* Phones have no room for all of it. The name of the cell says more than the time. */
+@media (max-width: 480px) {
+  .qpyodide-history-run :is(time, .qpyodide-button-reuse span) {
+    display: none;
+  }
+
+  .qpyodide-history-label {
+    flex: 1;
+  }
+}
+
 /* Runs after this line could not use anything from before it. */
 .qpyodide-history-restart {
   display: flex;
@@ -2390,6 +2412,10 @@ button.qpyodide-button.qpyodide-variables-copy {
 
 .qpyodide-icon[data-icon="circle-info"] {
   --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM216 336h24V272H216c-13.3 0-24-10.7-24-24s10.7-24 24-24h48c13.3 0 24 10.7 24 24v88h8c13.3 0 24 10.7 24 24s-10.7 24-24 24H216c-13.3 0-24-10.7-24-24s10.7-24 24-24zm40-208a32 32 0 1 1 0 64 32 32 0 1 1 0-64z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="reply"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M205 34.8c11.5 5.1 19 16.6 19 29.2v64H336c97.2 0 176 78.8 176 176c0 113.3-81.5 163.9-100.2 174.1c-2.5 1.4-5.3 1.9-8.1 1.9c-10.9 0-19.7-8.9-19.7-19.7c0-7.5 4.3-14.4 9.8-19.5c9.4-8.8 22.2-26.4 22.2-56.7c0-53-43-96-96-96H224v64c0 12.6-7.4 24.1-19 29.2s-25 3-34.4-5.4l-160-144C3.9 225.7 0 217.1 0 208s3.9-17.7 10.6-23.8l160-144c9.4-8.5 22.9-10.6 34.4-5.4z'/%3E%3C/svg%3E");
 }
 
 .qpyodide-icon[data-icon="python"] {
@@ -4837,6 +4863,25 @@ globalThis.qpyodideConfig = {"cells":[{"code":"1 + 1","id":1,"options":{"autorun
     return button
   }
 
+  /**
+   * A button that puts the code of a run back into its cell. Runs of only a part of
+   * the code have none, as the rest would be gone.
+   */
+  function reuseButton({ target, code, hidden, part, number }) {
+    const cell = target && !hidden && !part && qpyodide.page?.cells.find((each) => each.element?.id === target)
+    if (!cell || !cell.takesCode) return []
+    const button = element('button', 'qpyodide-button qpyodide-button-reuse')
+    button.type = 'button'
+    button.title = `Put this code back into “${qpyodide.cellName(cell.label)}”`
+    button.setAttribute('aria-label', `Reuse the code of run ${number}`)
+    button.append(qpyodide.icon('reply'), element('span', '', 'Reuse'))
+    button.addEventListener('click', () => {
+      dialog.close()
+      cell.replaceCode(code)
+    })
+    return [button]
+  }
+
   function showResult(run, { result }) {
     const status = run.querySelector('.qpyodide-cell-status')
     if (!result) {
@@ -4874,7 +4919,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"1 + 1","id":1,"options":{"autorun
       const pre = element('pre', '', entry.code)
       colourCode(pre, entry.code)
       qpyodide.markHiddenSides(pre)
-      header.append(copyButton(entry))
+      header.append(...reuseButton(entry), copyButton(entry))
       run.append(header, pre)
     }
     showResult(run, entry)
@@ -4914,9 +4959,13 @@ globalThis.qpyodideConfig = {"cells":[{"code":"1 + 1","id":1,"options":{"autorun
       return history.entries.filter((entry) => !entry.restart)
     },
 
-    /** Add a run that has just started. `target` is the id of its cell on the page. The code of a `hidden` one isn't kept. */
-    log(label, code, { date = new Date(), number = null, context = 'interactive', target = null, hidden = false } = {}) {
-      return add({ label, code: hidden ? '' : code, hidden, date, number, context, target, result: null })
+    /**
+     * Add a run that has just started. `target` is the id of its cell on the page, and
+     * `part` says that it was only some of the cell's code. The code of a `hidden` one
+     * isn't kept.
+     */
+    log(label, code, { date = new Date(), number = null, context = 'interactive', target = null, hidden = false, part = false } = {}) {
+      return add({ label, code: hidden ? '' : code, hidden, part, date, number, context, target, result: null })
     },
 
     /** Say how a run went once it is over. */
@@ -6578,6 +6627,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"1 + 1","id":1,"options":{"autorun
             context: this.options.context,
             target: this.element?.id,
             hidden: this.options.history === 'false',
+            part,
           })
           onStart?.()
         },
@@ -6796,15 +6846,42 @@ globalThis.qpyodideConfig = {"cells":[{"code":"1 + 1","id":1,"options":{"autorun
       return this.editor ? this.editor.getValue() : this.initialCode
     }
 
-    /** Add a line at the end of the code, which Undo takes back. */
+    /**
+     * Whether code can go here: the reader may type, and the cell isn't in a tab, a
+     * callout or a panelize block that shows something else.
+     */
+    get takesCode() {
+      return this.options['read-only'] !== 'true' && !this.element.closest('[hidden]:not(section), .tab-pane:not(.active), .collapse:not(.show)')
+    }
+
+    /** Add a line at the end of the code. */
     async addCode(code) {
+      await this.editCode((model) => {
+        const { endLineNumber, endColumn } = model.getFullModelRange()
+        const range = { startLineNumber: endLineNumber, startColumn: endColumn, endLineNumber, endColumn }
+        return { range, text: (model.getLineContent(endLineNumber).trim() ? '\n' : '') + code }
+      })
+    }
+
+    /** Put other code in the place of what is there, and go there. */
+    async replaceCode(code) {
+      const slide = this.element.closest('.reveal .slides section')
+      if (slide) {
+        const { h, v } = Reveal.getIndices(slide)
+        Reveal.slide(h, v)
+      } else {
+        this.editorArea.scrollIntoView({ block: 'center' })
+      }
+      await this.editCode((model) => ({ range: model.getFullModelRange(), text: code }))
+    }
+
+    /** Change the code, which Undo takes back, and go on typing at its end. */
+    async editCode(editFor) {
       const editor = await this.ensureEditor()
       if (!editor) return
       const model = editor.getModel()
-      const { endLineNumber, endColumn } = model.getFullModelRange()
-      const range = { startLineNumber: endLineNumber, startColumn: endColumn, endLineNumber, endColumn }
       editor.pushUndoStop()
-      editor.executeEdits('variables', [{ range, text: (model.getLineContent(endLineNumber).trim() ? '\n' : '') + code }])
+      editor.executeEdits('quarto-pyodide', [editFor(model)])
       editor.pushUndoStop()
       const last = model.getLineCount()
       editor.setPosition({ lineNumber: last, column: model.getLineMaxColumn(last) })
@@ -7075,10 +7152,8 @@ globalThis.qpyodideConfig = {"cells":[{"code":"1 + 1","id":1,"options":{"autorun
    * used last, or the closest one to the middle of the screen.
    */
   qpyodide.cellFor = function cellFor(envir = 'global') {
-    const cells = qpyodide.page.cells.filter(({ options, element }) => {
-      if (options.context !== 'interactive' || options['read-only'] === 'true') return false
-      // Not in a tab, a callout or a panelize block that shows something else.
-      if (element.closest('[hidden]:not(section), .tab-pane:not(.active), .collapse:not(.show)')) return false
+    const cells = qpyodide.page.cells.filter(({ options, takesCode }) => {
+      if (!takesCode) return false
       const own = options.envir || 'global'
       return own === envir || (envir === 'global' && options.inherit !== 'false')
     })
@@ -8039,7 +8114,7 @@ for second in range(60):
 <h2 class="anchored" data-anchor-id="looking-back-at-your-runs">Looking back at your runs</h2>
 <p>Click “View history” in the Python panel to see every run so far, and where Python restarted:</p>
 <div style="overflow-x: auto;">
-<svg id="drawing-history" xmlns="http://www.w3.org/2000/svg" viewbox="-4 -4 768 294" role="img" aria-label="The window with the history. Each run has its number, the name of its cell, how it went, how long it took, the time of day and its code. The name leads to the cell and a button copies the code. Another button downloads every run as one .py file.">
+<svg id="drawing-history" xmlns="http://www.w3.org/2000/svg" viewbox="-4 -4 768 294" role="img" aria-label="The window with the history. Each run has its number, the name of its cell, how it went, how long it took, the time of day and its code. The name leads to the cell, and buttons copy the code or put it back into its cell. Another button downloads every run as one .py file.">
   <style>
     #drawing-history { --text: var(--qpyodide-text, #212529); --muted: var(--qpyodide-muted, #6c757d); --border: var(--qpyodide-border, #dee2e6); --toolbar-bg: var(--qpyodide-toolbar-bg, #f6f7f8); --stderr: var(--qpyodide-stderr, #b3261e); --logo: var(--qpyodide-logo, #3776ab); --code-number: var(--qpyodide-code-number, #098658); }
     .quarto-dark #drawing-history { --text: var(--qpyodide-text, #e9ecef); --muted: var(--qpyodide-muted, #adb5bd); --border: var(--qpyodide-border, #3d4247); --toolbar-bg: var(--qpyodide-toolbar-bg, #2b2f33); --stderr: var(--qpyodide-stderr, #ff8a80); --logo: var(--qpyodide-logo, #6ea8d8); --code-number: var(--qpyodide-code-number, #b5cea8); }
@@ -8082,7 +8157,9 @@ for second in range(60):
   <text x="196" y="74" text-decoration="underline">cell 1</text>
   <g transform="translate(242 63.5) scale(0.75)" class="icon muted"><path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"></path></g>
   <text x="259" y="74" class="muted">0.2 s</text>
-  <text x="498" y="74" class="muted small" text-anchor="end">2:14:05 PM</text>
+  <text x="430" y="74" class="muted small" text-anchor="end">2:14:05 PM</text>
+  <g transform="translate(442 64) scale(0.0225)" class="icon muted"><path d="M8.309 189.836 184.313 37.851C199.719 24.546 224 35.347 224 56.015v80.053c160.629 1.839 288 34.032 288 186.258 0 61.441-39.581 122.309-83.333 154.132-13.653 9.931-33.111-2.533-28.077-18.631 45.344-145.012-21.507-183.51-176.59-185.742V360c0 20.7-24.3 31.453-39.687 18.164l-176.004-152c-11.071-9.562-11.086-26.753 0-36.328z"></path></g>
+  <text x="457" y="74" class="muted small">Reuse</text>
   <g transform="translate(512 63) scale(0.812)" class="icon muted"><path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"></path></g>
   <text x="164" y="105" class="mono">steps = [<tspan class="num">4</tspan>, <tspan class="num">7</tspan>, <tspan class="num">5</tspan>, <tspan class="num">9</tspan>]</text>
   <path d="M152.5 160V136.5a6 6 0 0 1 6-6H533.5a6 6 0 0 1 6 6V160z" class="bar"></path>
@@ -8092,7 +8169,9 @@ for second in range(60):
   <text x="196" y="150" text-decoration="underline">cell 2</text>
   <g transform="translate(242 139.5) scale(0.75)" class="icon bad"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"></path></g>
   <text x="259" y="150" class="bad">Error</text>
-  <text x="498" y="150" class="muted small" text-anchor="end">2:14:31 PM</text>
+  <text x="430" y="150" class="muted small" text-anchor="end">2:14:31 PM</text>
+  <g transform="translate(442 140) scale(0.0225)" class="icon muted"><path d="M8.309 189.836 184.313 37.851C199.719 24.546 224 35.347 224 56.015v80.053c160.629 1.839 288 34.032 288 186.258 0 61.441-39.581 122.309-83.333 154.132-13.653 9.931-33.111-2.533-28.077-18.631 45.344-145.012-21.507-183.51-176.59-185.742V360c0 20.7-24.3 31.453-39.687 18.164l-176.004-152c-11.071-9.562-11.086-26.753 0-36.328z"></path></g>
+  <text x="457" y="150" class="muted small">Reuse</text>
   <g transform="translate(512 139) scale(0.812)" class="icon muted"><path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"></path></g>
   <text x="164" y="181" class="mono">sum(step)</text>
   <path d="M152.5 236V212.5a6 6 0 0 1 6-6H533.5a6 6 0 0 1 6 6V236z" class="bar"></path>
@@ -8102,11 +8181,14 @@ for second in range(60):
   <text x="196" y="226" text-decoration="underline">cell 2</text>
   <g transform="translate(242 215.5) scale(0.75)" class="icon muted"><path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"></path></g>
   <text x="259" y="226" class="muted">2 ms</text>
-  <text x="498" y="226" class="muted small" text-anchor="end">2:14:48 PM</text>
+  <text x="430" y="226" class="muted small" text-anchor="end">2:14:48 PM</text>
+  <g transform="translate(442 216) scale(0.0225)" class="icon muted"><path d="M8.309 189.836 184.313 37.851C199.719 24.546 224 35.347 224 56.015v80.053c160.629 1.839 288 34.032 288 186.258 0 61.441-39.581 122.309-83.333 154.132-13.653 9.931-33.111-2.533-28.077-18.631 45.344-145.012-21.507-183.51-176.59-185.742V360c0 20.7-24.3 31.453-39.687 18.164l-176.004-152c-11.071-9.562-11.086-26.753 0-36.328z"></path></g>
+  <text x="457" y="226" class="muted small">Reuse</text>
   <g transform="translate(512 215) scale(0.812)" class="icon muted"><path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"></path></g>
   <text x="164" y="257" class="mono">sum(steps)</text>
   <g class="note"><rect x="402" y="7" width="115" height="26" rx="4" class="ring"></rect><path d="M480 33V39a8 8 0 0 0 8 8H580" class="lead"></path><circle cx="480" cy="33" r="2.5" class="dot"></circle><text x="588" y="51.5"><tspan class="key">Download all runs</tspan></text><text x="588" y="69">in one file</text></g>
   <g class="note"><rect x="157" y="134" width="146" height="23" rx="4" class="ring"></rect><path d="M112 145.5H157" class="lead"></path><circle cx="157" cy="145.5" r="2.5" class="dot"></circle><text x="0" y="150"><tspan class="key">Compare runs</tspan></text><text x="0" y="168.5">and click a name</text><text x="0" y="186.5">to jump to a cell</text></g>
+  <g class="note"><rect x="437" y="133" width="60" height="25" rx="4" class="ring"></rect><path d="M468 158V166a8 8 0 0 0 8 8H580" class="lead"></path><circle cx="468" cy="158" r="2.5" class="dot"></circle><text x="588" y="178.5"><tspan class="key">Reuse the code</tspan></text><text x="588" y="196" class="muted">Put it back into its cell</text></g>
   <g class="note"><rect x="507" y="209" width="27" height="25" rx="4" class="ring"></rect><path d="M528 221.5L580 221.5" class="lead"></path><circle cx="528" cy="221.5" r="2.5" class="dot"></circle><text x="588" y="226"><tspan class="key">Copy the code</tspan></text><text x="588" y="243.5">of one run</text></g>
 </svg>
 

@@ -1270,6 +1270,28 @@ button.qpyodide-button.qpyodide-close:hover {
   margin-left: auto;
 }
 
+.qpyodide-history-run .qpyodide-button-reuse {
+  gap: 0.35em;
+  padding-block: 0.15rem;
+  color: var(--qpyodide-muted);
+  font-size: inherit;
+}
+
+.qpyodide-history-run .qpyodide-button-reuse:hover {
+  color: var(--qpyodide-text);
+}
+
+/* Phones have no room for all of it. The name of the cell says more than the time. */
+@media (max-width: 480px) {
+  .qpyodide-history-run :is(time, .qpyodide-button-reuse span) {
+    display: none;
+  }
+
+  .qpyodide-history-label {
+    flex: 1;
+  }
+}
+
 /* Runs after this line could not use anything from before it. */
 .qpyodide-history-restart {
   display: flex;
@@ -2344,6 +2366,10 @@ button.qpyodide-button.qpyodide-variables-copy {
 
 .qpyodide-icon[data-icon="circle-info"] {
   --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM216 336h24V272H216c-13.3 0-24-10.7-24-24s10.7-24 24-24h48c13.3 0 24 10.7 24 24v88h8c13.3 0 24 10.7 24 24s-10.7 24-24 24H216c-13.3 0-24-10.7-24-24s10.7-24 24-24zm40-208a32 32 0 1 1 0 64 32 32 0 1 1 0-64z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="reply"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M205 34.8c11.5 5.1 19 16.6 19 29.2v64H336c97.2 0 176 78.8 176 176c0 113.3-81.5 163.9-100.2 174.1c-2.5 1.4-5.3 1.9-8.1 1.9c-10.9 0-19.7-8.9-19.7-19.7c0-7.5 4.3-14.4 9.8-19.5c9.4-8.8 22.2-26.4 22.2-56.7c0-53-43-96-96-96H224v64c0 12.6-7.4 24.1-19 29.2s-25 3-34.4-5.4l-160-144C3.9 225.7 0 217.1 0 208s3.9-17.7 10.6-23.8l160-144c9.4-8.5 22.9-10.6 34.4-5.4z'/%3E%3C/svg%3E");
 }
 
 .qpyodide-icon[data-icon="python"] {
@@ -4791,6 +4817,25 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Welcome to behind the sce
     return button
   }
 
+  /**
+   * A button that puts the code of a run back into its cell. Runs of only a part of
+   * the code have none, as the rest would be gone.
+   */
+  function reuseButton({ target, code, hidden, part, number }) {
+    const cell = target && !hidden && !part && qpyodide.page?.cells.find((each) => each.element?.id === target)
+    if (!cell || !cell.takesCode) return []
+    const button = element('button', 'qpyodide-button qpyodide-button-reuse')
+    button.type = 'button'
+    button.title = `Put this code back into “${qpyodide.cellName(cell.label)}”`
+    button.setAttribute('aria-label', `Reuse the code of run ${number}`)
+    button.append(qpyodide.icon('reply'), element('span', '', 'Reuse'))
+    button.addEventListener('click', () => {
+      dialog.close()
+      cell.replaceCode(code)
+    })
+    return [button]
+  }
+
   function showResult(run, { result }) {
     const status = run.querySelector('.qpyodide-cell-status')
     if (!result) {
@@ -4828,7 +4873,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Welcome to behind the sce
       const pre = element('pre', '', entry.code)
       colourCode(pre, entry.code)
       qpyodide.markHiddenSides(pre)
-      header.append(copyButton(entry))
+      header.append(...reuseButton(entry), copyButton(entry))
       run.append(header, pre)
     }
     showResult(run, entry)
@@ -4868,9 +4913,13 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Welcome to behind the sce
       return history.entries.filter((entry) => !entry.restart)
     },
 
-    /** Add a run that has just started. `target` is the id of its cell on the page. The code of a `hidden` one isn't kept. */
-    log(label, code, { date = new Date(), number = null, context = 'interactive', target = null, hidden = false } = {}) {
-      return add({ label, code: hidden ? '' : code, hidden, date, number, context, target, result: null })
+    /**
+     * Add a run that has just started. `target` is the id of its cell on the page, and
+     * `part` says that it was only some of the cell's code. The code of a `hidden` one
+     * isn't kept.
+     */
+    log(label, code, { date = new Date(), number = null, context = 'interactive', target = null, hidden = false, part = false } = {}) {
+      return add({ label, code: hidden ? '' : code, hidden, part, date, number, context, target, result: null })
     },
 
     /** Say how a run went once it is over. */
@@ -6532,6 +6581,7 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Welcome to behind the sce
             context: this.options.context,
             target: this.element?.id,
             hidden: this.options.history === 'false',
+            part,
           })
           onStart?.()
         },
@@ -6750,15 +6800,42 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Welcome to behind the sce
       return this.editor ? this.editor.getValue() : this.initialCode
     }
 
-    /** Add a line at the end of the code, which Undo takes back. */
+    /**
+     * Whether code can go here: the reader may type, and the cell isn't in a tab, a
+     * callout or a panelize block that shows something else.
+     */
+    get takesCode() {
+      return this.options['read-only'] !== 'true' && !this.element.closest('[hidden]:not(section), .tab-pane:not(.active), .collapse:not(.show)')
+    }
+
+    /** Add a line at the end of the code. */
     async addCode(code) {
+      await this.editCode((model) => {
+        const { endLineNumber, endColumn } = model.getFullModelRange()
+        const range = { startLineNumber: endLineNumber, startColumn: endColumn, endLineNumber, endColumn }
+        return { range, text: (model.getLineContent(endLineNumber).trim() ? '\n' : '') + code }
+      })
+    }
+
+    /** Put other code in the place of what is there, and go there. */
+    async replaceCode(code) {
+      const slide = this.element.closest('.reveal .slides section')
+      if (slide) {
+        const { h, v } = Reveal.getIndices(slide)
+        Reveal.slide(h, v)
+      } else {
+        this.editorArea.scrollIntoView({ block: 'center' })
+      }
+      await this.editCode((model) => ({ range: model.getFullModelRange(), text: code }))
+    }
+
+    /** Change the code, which Undo takes back, and go on typing at its end. */
+    async editCode(editFor) {
       const editor = await this.ensureEditor()
       if (!editor) return
       const model = editor.getModel()
-      const { endLineNumber, endColumn } = model.getFullModelRange()
-      const range = { startLineNumber: endLineNumber, startColumn: endColumn, endLineNumber, endColumn }
       editor.pushUndoStop()
-      editor.executeEdits('variables', [{ range, text: (model.getLineContent(endLineNumber).trim() ? '\n' : '') + code }])
+      editor.executeEdits('quarto-pyodide', [editFor(model)])
       editor.pushUndoStop()
       const last = model.getLineCount()
       editor.setPosition({ lineNumber: last, column: model.getLineMaxColumn(last) })
@@ -7029,10 +7106,8 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Welcome to behind the sce
    * used last, or the closest one to the middle of the screen.
    */
   qpyodide.cellFor = function cellFor(envir = 'global') {
-    const cells = qpyodide.page.cells.filter(({ options, element }) => {
-      if (options.context !== 'interactive' || options['read-only'] === 'true') return false
-      // Not in a tab, a callout or a panelize block that shows something else.
-      if (element.closest('[hidden]:not(section), .tab-pane:not(.active), .collapse:not(.show)')) return false
+    const cells = qpyodide.page.cells.filter(({ options, takesCode }) => {
+      if (!takesCode) return false
       const own = options.envir || 'global'
       return own === envir || (envir === 'global' && options.inherit !== 'false')
     })
