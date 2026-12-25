@@ -208,13 +208,14 @@
 
   /** What every kind of cell shares: options, an output area and a run helper. */
   class Cell {
-    constructor({ id, code, options, solution = null, checks = null, mistakes = null, setup = null }, engine) {
+    constructor({ id, code, options, solution = null, checks = null, message = null, mistakes = null, setup = null }, engine) {
       this.id = id
       this.originalCode = code
       // What a check of an exercise compares with, or the author's code for it.
       this.solution = solution
       this.checks = checks
       // Wrong answers that have a message of their own.
+      this.message = message
       this.mistakes = mistakes
       // What an exercise starts from, which runs out of sight.
       this.setup = setup

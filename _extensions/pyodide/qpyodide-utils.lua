@@ -167,6 +167,7 @@ function M.buildDefaultCellOptions(isRevealJS)
     ["envir"] = "",
     ["exercise"] = "",
     ["check"] = "true",
+    ["reveal-solution"] = "true",
     ["builds-on"] = "",
     ["inherit"] = "true",
     ["classes"] = "",

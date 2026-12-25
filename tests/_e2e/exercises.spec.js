@@ -126,7 +126,7 @@ test.describe('checks by the author', () => {
     await expect(cell.getByRole('status')).toHaveText('Not yet. Try double(2).')
     await write(page, 6, 'double = lambda x: x + x')
     await check.click()
-    await expect(cell.getByRole('status')).toHaveText('Correct!')
+    await expect(cell.getByRole('status')).toHaveText('Correct! Twice as much.')
     await write(page, 6, 'def double(x): return x / 0')
     await check.click()
     await expect(cell.getByRole('status')).toHaveText(/^Not yet\. .* ZeroDivisionError: division by zero\.$/)

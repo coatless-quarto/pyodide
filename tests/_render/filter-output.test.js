@@ -167,17 +167,17 @@ describe('exercises', () => {
 
   it('exercise: hints and solutions are no cells of their own', () => {
     expect(config(html).cells.map(({ id, options }) => [id, options.label, options.envir]))
-      .toEqual([[1, 'ex01', 'ex01'], [2, 'shared', 'global'], [3, 'other-hint', ''], [4, 'ex02', 'ex02'], [5, 'ex03', 'ex03'], [6, 'ex04', 'ex04'], [7, 'ex05', 'ex05'], [8, 'ex06', 'ex06'], [9, 'ex07', 'ex07'], [10, 'plot', ''], [11, 'plot-check', '']])
+      .toEqual([[1, 'ex01', 'ex01'], [2, 'shared', 'global'], [3, 'other-hint', ''], [4, 'ex02', 'ex02'], [5, 'ex03', 'ex03'], [6, 'ex04', 'ex04'], [7, 'ex05', 'ex05'], [8, 'ex06', 'ex06'], [9, 'ex07', 'ex07'], [10, 'plot', ''], [11, 'plot-check', ''], [12, 'ex08', 'ex08']])
   })
 
   it('exercise: help makes one of the cell it is named after, unless the cell says no', () => {
     expect(config(html).cells.map(({ options }) => [options.label, options.exercise]))
-      .toEqual([['ex01', 'true'], ['shared', 'true'], ['other-hint', 'false'], ['ex02', 'true'], ['ex03', 'true'], ['ex04', 'true'], ['ex05', 'true'], ['ex06', 'true'], ['ex07', 'true'], ['plot', 'false'], ['plot-check', 'false']])
+      .toEqual([['ex01', 'true'], ['shared', 'true'], ['other-hint', 'false'], ['ex02', 'true'], ['ex03', 'true'], ['ex04', 'true'], ['ex05', 'true'], ['ex06', 'true'], ['ex07', 'true'], ['plot', 'false'], ['plot-check', 'false'], ['ex08', 'true']])
   })
 
   it('exercise: a check gets the code of the solution', () => {
     expect(config(html).cells.map(({ solution }) => solution)).toEqual([
-      'total = sum([1, 2, 3])\ntotal', undefined, undefined, 'def one():\n    return 1\n\none()', undefined, undefined, 'prices.append(6)\ntotal()', undefined, undefined, undefined, undefined,
+      'total = sum([1, 2, 3])\ntotal', undefined, undefined, 'def one():\n    return 1\n\none()', undefined, undefined, 'prices.append(6)\ntotal()', undefined, undefined, undefined, undefined, 'sum([1, 2, 3])',
     ])
   })
 
@@ -205,6 +205,17 @@ describe('exercises', () => {
       { code: 'len([1, 2, 3])', message: 'That is how many numbers there are, not their “sum”.' },
     ]])
     expect($('main').text()).not.toContain('That is')
+  })
+
+  it('exercise: what to say about a correct answer goes with the cell, in Markdown', () => {
+    expect(config(html).cells.map(({ options, message }) => [options.label, message]).filter(([, message]) => message)).toEqual([
+      ['ex04', 'Twice as much.'], ['ex08', 'All <strong>three</strong> make <code>6</code>.'],
+    ])
+  })
+
+  it('exercise: a solution that readers are not to see stays off the page', () => {
+    expect($('[data-exercise="ex08"]')).toHaveLength(0)
+    expect($('main').text()).not.toMatch(/sum\(\[1, 2, 3\]\)[^]*sum\(\[1, 2, 3\]\)|All three/)
   })
 
   it('exercise: only pages with exercises carry what they need', () => {

@@ -20,7 +20,7 @@ import warnings
 
 import _qpyodide as runtime
 
-UNCHECKED_MESSAGE = "This answer can't be checked automatically. Compare it with the solution."
+UNCHECKED_MESSAGE = "This answer can't be checked automatically."
 SETUP_NOTE = (
     "Your code hasn't run yet: the setup of this exercise stopped with an error. "
     "If it builds on cells above, run those first."
