@@ -341,7 +341,7 @@ describe('cells', () => {
 
   it('says so when only a line or a selection runs', async () => {
     let hooks
-    ctx.qpyodide.createEditor = async (container, given) => { hooks = given; return { layout() {}, onDidChangeModelContent() {} } }
+    ctx.qpyodide.createEditor = async (container, given) => { hooks = given; return { layout() {}, onDidChangeModelContent() {}, getValue: () => 'x' } }
     const cell = interactive()
     await cell.ensureEditor()
     hooks.onRunSelection('x = 1')
