@@ -78,7 +78,7 @@ tap.eq(defaults, {
   ["classes"] = "", ["results"] = "markup", ["output"] = "true", ["warning"] = "true",
   ["message"] = "true", ["comment"] = "", ["row-numbers"] = "", ["column-types"] = "", ["fig-width"] = "", ["fig-height"] = "", ["dpi"] = "",
   ["fig-cap"] = "", ["out-width"] = "", ["out-height"] = "", ["editor-font-scale"] = "1",
-  ["editor-max-height"] = "", ["editor-quick-suggestions"] = "false", ["editor-word-wrap"] = "true",
+  ["editor-max-height"] = "", ["editor-quick-suggestions"] = "true", ["editor-word-wrap"] = "true",
   ["editor-code-line-numbers"] = "",
 }, "defaults: exact table for html")
 tap.eq(utils.buildDefaultCellOptions(true)["editor-font-scale"], "0.5", "defaults: revealjs font scale")

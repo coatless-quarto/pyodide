@@ -76,11 +76,15 @@ print("You can run me, but not edit me.")
 
 ## Quick suggestions
 
-**Look for:** typing `pri` shows a suggestion list.
+**Look for:** typing `val` shows a suggestion list in the first cell, and none in the second.
 
 ```{pyodide-python}
-#| editor-quick-suggestions: true
-x = [3, 1, 2]
+values = [3, 1, 2]
+```
+
+```{pyodide-python}
+#| editor-quick-suggestions: false
+values = [3, 1, 2]
 ```
 
 ## Keyboard shortcuts

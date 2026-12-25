@@ -69,7 +69,7 @@ quarto-pyodide supports the options in the tables below. Other Quarto cell optio
 |---|---|---|
 | `editor-font-scale` | `1` (`0.5` in revealjs) | Editor text size relative to the page's font size. |
 | `editor-max-height` | unset | Height in pixels at which the editor stops growing and scrolls. Unset means it grows with the code. |
-| `editor-quick-suggestions` | `false` | Show completion suggestions while typing. |
+| `editor-quick-suggestions` | `true` | Suggest matching words from the code on the page while a reader types. |
 | `editor-word-wrap` | `true` | Wrap long lines. `false` scrolls them sideways instead. |
 | `editor-code-line-numbers` | unset | Lines to highlight, such as `"1,3-5"`. |
 
@@ -501,17 +501,23 @@ print(a + b + c + d + e + f)
 
 ## `editor-quick-suggestions`
 
-Type `pri` on a new line to see the suggestions:
+A list of matching words from the code on the page shows while a reader types. Type `val` on a new line, then press <kbd>Enter</kbd> or <kbd>Tab</kbd> to complete it:
+
+```{pyodide-python}
+values = [3, 1, 2]
+```
+
+Turn the list off for a cell:
 
 ````md
 ```{pyodide-python}
-#| editor-quick-suggestions: true
+#| editor-quick-suggestions: false
 values = [3, 1, 2]
 ```
 ````
 
 ```{pyodide-python}
-#| editor-quick-suggestions: true
+#| editor-quick-suggestions: false
 values = [3, 1, 2]
 ```
 

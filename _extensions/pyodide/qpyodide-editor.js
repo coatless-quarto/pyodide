@@ -118,7 +118,9 @@
       // of slides and of Quarto's search only spare text fields, and take the keys.
       editContext: false,
       readOnly: options['read-only'] === 'true',
-      quickSuggestions: options['editor-quick-suggestions'] === 'true',
+      quickSuggestions: options['editor-quick-suggestions'] !== 'false',
+      // Enter starts a new line after a word that is complete.
+      acceptSuggestionOnEnter: 'smart',
       wordWrap: options['editor-word-wrap'] === 'true' ? 'on' : 'off',
     })
 
@@ -186,7 +188,11 @@
     // one editor otherwise fires in whichever editor was created last.
     // https://github.com/microsoft/monaco-editor/issues/2947
     editor.onDidFocusEditorText(() => {
-      editor.addCommand(monaco.KeyMod.Shift | monaco.KeyCode.Enter, () => onRunAll(editor.getValue()))
+      editor.addCommand(monaco.KeyMod.Shift | monaco.KeyCode.Enter, () => {
+        // The list of suggestions would cover the output.
+        editor.trigger('keyboard', 'hideSuggestWidget')
+        onRunAll(editor.getValue())
+      })
       editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, runSelection)
     })
 

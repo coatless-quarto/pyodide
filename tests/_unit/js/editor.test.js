@@ -33,6 +33,7 @@ class FakeEditor {
   setPosition(position) { this.position = position }
   executeEdits(source, edits) { this.edits.push(...edits) }
   addCommand(keybinding, handler) { this.commands.set(keybinding, handler) }
+  trigger() {}
   onDidChangeModelContent(handler) { this.changeHandler = handler }
   onDidFocusEditorText(handler) { this.focusHandlers.push(handler) }
   onDidContentSizeChange(handler) { this.sizeHandlers.push(handler) }
@@ -67,7 +68,7 @@ function fakeMonaco() {
 const OPTIONS = {
   label: 'cell-1',
   'read-only': 'false',
-  'editor-quick-suggestions': 'false',
+  'editor-quick-suggestions': 'true',
   'editor-word-wrap': 'true',
   'editor-font-scale': '1',
   'editor-max-height': '',
@@ -163,12 +164,12 @@ describe('createEditor', () => {
   })
 
   it('creates a python editor with the cell options', async () => {
-    await create({ 'read-only': 'true', 'editor-quick-suggestions': 'true', 'editor-word-wrap': 'false', 'editor-font-scale': '0.5' })
+    await create({ 'read-only': 'true', 'editor-quick-suggestions': 'false', 'editor-word-wrap': 'false', 'editor-font-scale': '0.5' })
     expect(monaco.created[0].options).toMatchObject({
       value: 'x = 1\ny = 2',
       language: 'python',
       readOnly: true,
-      quickSuggestions: true,
+      quickSuggestions: false,
       wordWrap: 'off',
       fontSize: 10,
       theme: 'vs',
@@ -178,9 +179,10 @@ describe('createEditor', () => {
     })
   })
 
-  it('defaults to an editable, wrapping editor without suggestions', async () => {
+  it('defaults to an editable, wrapping editor with suggestions', async () => {
     await create()
-    expect(monaco.created[0].options).toMatchObject({ readOnly: false, quickSuggestions: false, wordWrap: 'on' })
+    await create({ 'editor-quick-suggestions': undefined })
+    for (const { options } of monaco.created) expect(options).toMatchObject({ readOnly: false, quickSuggestions: true, wordWrap: 'on' })
   })
 
   it('lets the page scroll on when the pointer is over an editor', async () => {
