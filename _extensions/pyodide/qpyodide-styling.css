@@ -554,6 +554,45 @@ body:is(.quarto-dark, .qpyodide-dark),
   font-weight: 400;
 }
 
+/* A click on a title sorts. The arrow is between the columns, so that titles
+   stay in line with what is below them. */
+.qpyodide-variables-list .qpyodide-table-sort {
+  position: relative;
+  margin: -0.3rem -0.7rem;
+  max-width: none;
+  padding: 0.3rem 0.7rem;
+  color: inherit;
+  text-align: inherit;
+}
+
+.qpyodide-variables-list .qpyodide-table-sort:hover {
+  text-decoration: none;
+}
+
+.qpyodide-table-sort::after {
+  position: absolute;
+  top: 0.95em;
+  right: 0.1rem;
+  width: 0.55em;
+  height: 0.38em;
+  background-color: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  opacity: 0;
+  content: "";
+}
+
+.qpyodide-table-sort:is(:hover, :focus-visible)::after {
+  opacity: 0.4;
+}
+
+[aria-sort] > .qpyodide-table-sort::after {
+  opacity: 1;
+}
+
+[aria-sort="descending"] > .qpyodide-table-sort::after {
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
 .qpyodide-table tbody th {
   color: var(--qpyodide-muted);
   font-weight: 400;

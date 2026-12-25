@@ -75,6 +75,11 @@ test.describe('rich output', () => {
     const table = page.getByRole('dialog', { name: 'birds DataFrame, 250 rows × 1 column' })
     await expect(table.getByRole('row')).toHaveCount(101)
     await expect(table.getByRole('button', { name: 'Back to all variables' })).toBeFocused()
+    const sort = table.getByRole('button', { name: 'Sort by number' })
+    for (const first of [/^\s*0\s*0\s*$/, /^\s*249\s*249\s*$/, /^\s*0\s*0\s*$/]) {
+      await sort.click()
+      await expect(table.getByRole('row').nth(1)).toHaveText(first)
+    }
     await table.getByRole('button', { name: 'Next rows' }).click()
     await expect(table).toContainText('Rows 101 to 200 of 250')
     await expect(table.getByRole('row').nth(1)).toHaveText(/^\s*100\s*100\s*$/)

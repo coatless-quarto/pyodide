@@ -563,9 +563,12 @@ function listVariables() {
   return uninterrupted(() => post({ type: 'variables', variables: JSON.parse(runtime.variables()) }))
 }
 
-/** Read some rows of a table. */
-function readTable({ view, envir, name, start }) {
-  return uninterrupted(() => post({ type: 'table', view, envir, name, table: JSON.parse(runtime.table(name, envir ?? '', start)) }))
+/** Read some rows of a table, sorted by a column if the page says so. */
+function readTable({ view, envir, name, start, sort }) {
+  return uninterrupted(() => {
+    const table = JSON.parse(runtime.table(name, envir ?? '', start, sort?.column ?? -1, sort?.down ?? false))
+    post({ type: 'table', view, envir, name, table })
+  })
 }
 
 // Registered before anything is awaited: a module worker drops messages that

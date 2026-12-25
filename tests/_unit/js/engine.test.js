@@ -597,8 +597,9 @@ describe('PyodideEngine', () => {
     engine.requestTable({ envir: 'ex01', name: 'df', start: 100 })
     expect(workers[0].posted).toHaveLength(1)
     workers[0].emit(READY)
-    engine.requestTable({ view: 2, envir: 'ex01', name: 'df', start: 100 })
-    expect(workers[0].posted[1]).toEqual({ type: 'table', view: 2, envir: 'ex01', name: 'df', start: 100 })
+    const sort = { column: 1, name: 't', down: true }
+    engine.requestTable({ view: 2, envir: 'ex01', name: 'df', start: 100, sort })
+    expect(workers[0].posted[1]).toEqual({ type: 'table', view: 2, envir: 'ex01', name: 'df', start: 100, sort })
     const answer = { type: 'table', view: 2, envir: 'ex01', name: 'df', table: null }
     workers[0].emit(answer)
     expect(answers).toEqual([answer])

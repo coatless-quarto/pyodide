@@ -832,8 +832,8 @@ class TableTests(unittest.TestCase):
     def define(self, code, envir=None):
         exec(code, rt.namespace(envir))
 
-    def table(self, name, envir="", start=0):
-        return json.loads(rt.table(name, envir, start))
+    def table(self, name, envir="", start=0, **sort):
+        return json.loads(rt.table(name, envir, start, **sort))
 
     def rows(self, table):
         return [re.sub(r"<.*?>|\s+", " ", row).split() for row in re.findall(r"(?s)<tr.*?</tr>", table["html"])]
@@ -868,6 +868,26 @@ class TableTests(unittest.TestCase):
     def test_long_text_and_many_rows_are_not_abbreviated(self):
         self.define("df = pd.DataFrame({'t': ['x' * 150] * 90})")
         self.assertEqual(self.table("df")["html"].count("x" * 150), 90)
+
+    def test_a_column_sorts_all_rows_which_keep_their_labels(self):
+        self.define("df = pd.DataFrame({'n': [3, 1, None, 2, 1], 't': ['b', 'c', None, 'a', 'c']})\nlong = pd.DataFrame({'n': range(250, 0, -1)})")
+        labels = lambda name="df", **sort: [row[0] for row in self.rows(self.table(name, **sort))[1:]]
+        self.assertEqual(labels(by=0), ["1", "4", "3", "0", "2"])
+        self.assertEqual(labels(by=0, down=True), ["0", "3", "1", "4", "2"], "gaps last, and equal ones as they were")
+        self.assertEqual(labels(by=1, down=True), ["1", "4", "0", "3", "2"])
+        self.assertEqual(labels(), ["0", "1", "2", "3", "4"], "the table itself is as it was")
+        self.assertEqual(labels(by=2), ["0", "1", "2", "3", "4"], "a column that is gone")
+        self.assertEqual(labels("long", start=100, by=0)[0], "149")
+
+    def test_each_kind_of_column_sorts_somehow(self):
+        self.define("""
+df = pd.DataFrame({"mixed": [2, "a", 10], "lists": [[2], [1, 5], [1]], "same": pd.Categorical(["low", "high", "mid"], ["low", "mid", "high"], ordered=True)})
+df.columns = ["x", "x", "x"]
+s = pd.Series([2, 3, 1], index=["b", "b", "b"], name="n")
+""")
+        order = lambda name, **sort: [row[-1] for row in self.rows(self.table(name, **sort))[1:]]
+        self.assertEqual([order("df", by=by) for by in range(3)], [["mid", "low", "high"], ["mid", "high", "low"], ["low", "mid", "high"]])
+        self.assertEqual(order("s", by=0), ["1", "2", "3"])
 
     def test_a_series_has_one_column(self):
         self.define("s = pd.Series([1, 2], name='n')\nt = pd.Series([3])")
@@ -925,6 +945,25 @@ del name, frame, bare, data
                 self.assertEqual(cells[0], "100")
                 if not series:
                     self.assertIn("&lt;b&gt;", cells[1])
+
+    @unittest.skipUnless(HAS_OTHER_TABLES, "polars, narwhals and pyarrow are not installed")
+    def test_tables_of_other_libraries_sort_too(self):
+        self.define('''
+import narwhals as nw, polars as pl, pyarrow as pa
+data = {"n": [2.0, None, float("nan"), 1.0, 2.0], "t": ["b", "a", "c", "d", "e"], "l": [[2], [1], [3], [0], [4]]}
+p, a = pl.DataFrame(data), pa.table(data)
+w, s, chunks = nw.from_native(p), p["n"], pa.concat_tables([a, a])
+''')
+        # polars puts text in quotation marks.
+        cells = lambda name, at=0, **sort: re.findall(r"<td>(?:&quot;)?(.*?)(?:&quot;)?</td>", self.table(name, **sort)["html"])[at::1 if name == "s" else 3]
+        for name in "pwa":
+            with self.subTest(name):
+                self.assertEqual("".join(cells(name, 1, by=0))[:3], "dbe")
+                self.assertEqual("".join(cells(name, 1, by=0, down=True))[:3], "bed")
+                self.assertEqual("".join(cells(name, 1, by=1, down=True)), "edcba")
+                self.assertEqual("".join(cells(name, 1, by=2)), "dabce")
+        self.assertEqual(cells("s", by=0)[:3], ["1.0", "2.0", "2.0"])
+        self.assertEqual("".join(cells("chunks", 1, by=1)), "aabbccddee")
 
     @unittest.skipUnless(HAS_OTHER_TABLES, "polars, narwhals and pyarrow are not installed")
     def test_tables_without_html_of_their_own_show_as_tables(self):
