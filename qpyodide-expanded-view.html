@@ -8899,8 +8899,13 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
         document.exitFullscreen().then(() => setTimeout(() => page.fit(cell), 150), () => {})
       }
       if (!onSlides()) {
-        if (cell === from.cell) scrollTo({ left: from.scrollX, top: from.scrollY, behavior: 'instant' })
-        else cell.scrollIntoView({ block: 'center', behavior: 'instant' })
+        let { scrollX: left, scrollY: top } = from
+        if (cell !== from.cell) {
+          // Also a cell that is taller than the window shows from its top, below some of the text before it.
+          const box = cell.getBoundingClientRect()
+          top = scrollY + box.top - Math.max((innerHeight - box.height) / 2, innerHeight * 0.3)
+        }
+        scrollTo({ left, top, behavior: 'instant' })
       }
       // On phones, the button may be in the menu of an exercise.
       const buttons = [from.focus, ...cell.querySelectorAll('.qpyodide-button-expand, .qpyodide-button-more')].filter((each) => cell.contains(each) && each !== cell)
@@ -9645,7 +9650,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
 </header>
 
 
-<p>A wide table or a detailed plot can need more room than a page has. Press the button at the top right of a cell to fill the window with it, and <kbd>Esc</kbd> to go back to the page. On phones, exercises have the button in their <strong>…</strong> menu.</p>
+<p>A wide table or a detailed plot can need more room than a page has. Press the button at the top right of a cell to fill the window with it, and <kbd>Esc</kbd> to go back to the page. If you moved to another cell, the page shows that one. On phones, exercises have the button in their <strong>…</strong> menu.</p>
 <section id="try-it" class="level1">
 <h1>Try it</h1>
 <p>These cells ask how far cars go before they stop. Expand one, then use the arrows or the list to go to the others.</p>

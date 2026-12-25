@@ -8908,8 +8908,13 @@
           document.exitFullscreen().then(() => setTimeout(() => page.fit(cell), 150), () => {})
         }
         if (!onSlides()) {
-          if (cell === from.cell) scrollTo({ left: from.scrollX, top: from.scrollY, behavior: 'instant' })
-          else cell.scrollIntoView({ block: 'center', behavior: 'instant' })
+          let { scrollX: left, scrollY: top } = from
+          if (cell !== from.cell) {
+            // Also a cell that is taller than the window shows from its top, below some of the text before it.
+            const box = cell.getBoundingClientRect()
+            top = scrollY + box.top - Math.max((innerHeight - box.height) / 2, innerHeight * 0.3)
+          }
+          scrollTo({ left, top, behavior: 'instant' })
         }
         // On phones, the button may be in the menu of an exercise.
         const buttons = [from.focus, ...cell.querySelectorAll('.qpyodide-button-expand, .qpyodide-button-more')].filter((each) => cell.contains(each) && each !== cell)
@@ -9859,7 +9864,7 @@ plt.show()</code></pre></div>
 <section id="quarto-pyodide-countdown" class="slide level2">
 <h2>quarto-{pyodide + countdown}</h2>
 <p>Pair code cells with a <a href="https://github.com/gadenbuie/countdown/tree/main/quarto">countdown timer</a> to allow for practice</p>
-<countdown-timer id="timer_a1453b5a7410b7f5a8463942d1ce564dd9d1c144" minutes="00" seconds="05" class="countdown" warn-when="0" update-every="1" play-sound="false" blink-colon="false" start-immediately="false" tabindex="0" style="top: 0;right: 0;">
+<countdown-timer id="timer_274c2868fc223bfc23efbf69ab3dcd087ead9ae9" minutes="00" seconds="05" class="countdown" warn-when="0" update-every="1" play-sound="false" blink-colon="false" start-immediately="false" tabindex="0" style="top: 0;right: 0;">
  </countdown-timer>
 <p>Fill in the following function to say hi!</p>
 <div id="qpyodide-insertion-location-3"><pre class="qpyodide-static" style="font-size: 0.5em"><code>def say_hello(name):
