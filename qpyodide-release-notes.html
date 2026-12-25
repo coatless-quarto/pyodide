@@ -373,21 +373,24 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#off-the-main-thread-12-21-2026" id="toc-off-the-main-thread-12-21-2026" class="nav-link active" aria-current="location" data-scroll-target="#off-the-main-thread-12-21-2026">0.1.0: Off the Main Thread (12-21-2026)</a>
+  <li><a href="#off-the-main-thread-12-25-2026" id="toc-off-the-main-thread-12-25-2026" class="nav-link active" aria-current="location" data-scroll-target="#off-the-main-thread-12-25-2026">0.1.0: Off the Main Thread (12-25-2026)</a>
   <ul class="collapse">
+  <li><a href="#more-room-to-work" id="toc-more-room-to-work" class="nav-link" data-scroll-target="#more-room-to-work">More room to work</a></li>
+  <li><a href="#exercises-that-check-answers" id="toc-exercises-that-check-answers" class="nav-link" data-scroll-target="#exercises-that-check-answers">Exercises that check answers</a></li>
+  <li><a href="#data-you-can-look-through" id="toc-data-you-can-look-through" class="nav-link" data-scroll-target="#data-you-can-look-through">Data you can look through</a></li>
+  <li><a href="#interactive-charts-and-better-tables" id="toc-interactive-charts-and-better-tables" class="nav-link" data-scroll-target="#interactive-charts-and-better-tables">Interactive charts and better tables</a></li>
+  <li><a href="#python-on-your-terms" id="toc-python-on-your-terms" class="nav-link" data-scroll-target="#python-on-your-terms">Python on your terms</a></li>
   <li><a href="#breaking-changes" id="toc-breaking-changes" class="nav-link" data-scroll-target="#breaking-changes">Breaking changes</a></li>
-  <li><a href="#features" id="toc-features" class="nav-link" data-scroll-target="#features">Features</a></li>
-  <li><a href="#bug-fixes" id="toc-bug-fixes" class="nav-link" data-scroll-target="#bug-fixes">Bug fixes</a></li>
-  <li><a href="#changes" id="toc-changes" class="nav-link" data-scroll-target="#changes">Changes</a></li>
+  <li><a href="#minor-improvements-and-bug-fixes" id="toc-minor-improvements-and-bug-fixes" class="nav-link" data-scroll-target="#minor-improvements-and-bug-fixes">Minor improvements and bug fixes</a></li>
   </ul></li>
   <li><a href="#what-does-the-python-say-02-19-2024" id="toc-what-does-the-python-say-02-19-2024" class="nav-link" data-scroll-target="#what-does-the-python-say-02-19-2024">0.0.1: What does the Python Say? (02-19-2024)</a>
   <ul class="collapse">
-  <li><a href="#features-1" id="toc-features-1" class="nav-link" data-scroll-target="#features-1">Features</a></li>
+  <li><a href="#features" id="toc-features" class="nav-link" data-scroll-target="#features">Features</a></li>
   <li><a href="#documentation" id="toc-documentation" class="nav-link" data-scroll-target="#documentation">Documentation</a></li>
   </ul></li>
   <li><a href="#dev.0-one-python-08-12-2023" id="toc-dev.0-one-python-08-12-2023" class="nav-link" data-scroll-target="#dev.0-one-python-08-12-2023">0.0.0-dev.0: One Python (08-12-2023)</a>
   <ul class="collapse">
-  <li><a href="#features-2" id="toc-features-2" class="nav-link" data-scroll-target="#features-2">Features</a></li>
+  <li><a href="#features-1" id="toc-features-1" class="nav-link" data-scroll-target="#features-1">Features</a></li>
   </ul></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/coatless-quarto/pyodide/edit/main/docs/qpyodide-release-notes.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/coatless-quarto/pyodide/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
@@ -426,106 +429,91 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 </header>
 
 
-<section id="off-the-main-thread-12-21-2026" class="level1">
-<h1>0.1.0: Off the Main Thread (12-21-2026)</h1>
+<section id="off-the-main-thread-12-25-2026" class="level1">
+<h1>0.1.0: Off the Main Thread (12-25-2026)</h1>
+<p>Python now runs in the background, so pages keep scrolling while it loads or while a cell is busy. Cells also open across the whole window, show the data behind your results and check a reader’s answer on the spot.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> update extension coatless-quarto/pyodide</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="more-room-to-work" class="level2">
+<h2 class="anchored" data-anchor-id="more-room-to-work">More room to work</h2>
+<p>A new button lets a cell <a href="./qpyodide-expanded-view.html">fill the window</a>. The output gets most of the space, the code and its variables stay in view and every other cell is a click away. It works on slides, tablets and phones too.</p>
+</section>
+<section id="exercises-that-check-answers" class="level2">
+<h2 class="anchored" data-anchor-id="exercises-that-check-answers">Exercises that check answers</h2>
+<p>Give a cell a label, then write a solution that shares its name. Hints work the same way. That makes it an <a href="./qpyodide-exercises.html">exercise</a>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode md code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="in">```{pyodide-python}</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: ex01</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="bu">sum</span>(<span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">10</span>))</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="in">```{pyodide-python}</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: ex01-solution</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">#| message: "`range()` stops before its second number."</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="bu">sum</span>(<span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">11</span>))</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Readers press <strong>Check</strong> to compare their answer with yours. You can reply to <a href="./qpyodide-exercises.html#common-mistakes">common mistakes</a> or <a href="./qpyodide-exercises.html#your-own-checks">write the check yourself</a>. The solution is in the page’s source, so use exercises to practice and not to grade.</p>
+</section>
+<section id="data-you-can-look-through" class="level2">
+<h2 class="anchored" data-anchor-id="data-you-can-look-through">Data you can look through</h2>
+<p><strong>View variables</strong> lists everything your cells have made. Open a data frame from pandas, polars, pyarrow or narwhals to sort it, then copy the values you select or the Python code that gets them. <strong>View history</strong> keeps every run and can put any of them back into its cell.</p>
+</section>
+<section id="interactive-charts-and-better-tables" class="level2">
+<h2 class="anchored" data-anchor-id="interactive-charts-and-better-tables">Interactive charts and better tables</h2>
+<p>Charts from altair, plotly and bokeh respond to the mouse. Data frames show as striped <a href="./qpyodide-theming.html#tables">tables</a> and values from other packages use their richest form, such as HTML, Markdown or LaTeX. <code>display()</code> works as well.</p>
+</section>
+<section id="python-on-your-terms" class="level2">
+<h2 class="anchored" data-anchor-id="python-on-your-terms">Python on your terms</h2>
+<p><strong>Stop</strong> ends a long run and keeps the variables wherever the <a href="./qpyodide-faq.html#what-does-the-stop-button-do">browser allows it</a>. <code>input()</code> waits for the reader’s answer. With <a href="./qpyodide-document-options.html#load-on-demand"><code>load-on-demand: true</code></a>, Python waits until somebody uses a cell, so people who only read skip the download.</p>
+</section>
 <section id="breaking-changes" class="level2">
 <h2 class="anchored" data-anchor-id="breaking-changes">Breaking changes</h2>
 <ul>
-<li>pyodide now requires Quarto 1.11 or later.</li>
-<li>Python now runs in a Web Worker instead of on the page. Python code can no longer reach the page, so <code>from js import document</code> and other DOM access from Python stop working.</li>
-<li>Figures are now static PNG images. <code>matplotlib.use("module://matplotlib_pyodide.html5_canvas_backend")</code> no longer works. <code>plt.show()</code> is still accepted but no longer needed.</li>
-<li>The default Pyodide release moves from 0.27.2 to 314.0.8, which brings Python 3.14 in place of Python 3.12. Package versions change too. Set <code>version: 0.27.2</code> under <code>pyodide:</code> to keep the old release.</li>
-<li>The page-level JavaScript globals (<code>mainPyodide</code>, <code>qpyodideInstance</code>, <code>qpyodideCreateCell</code> and the others) are gone.</li>
-<li>The defaults for <code>fig-width</code>, <code>fig-height</code>, <code>dpi</code> and <code>out-width</code> change. Left unset, figures now use matplotlib’s own size and resolution and display at their natural width. The old defaults (7, 5, 72 and <code>700px</code>) were never applied, so rendered output only changes where an author set one of these options.</li>
+<li>quarto-pyodide now needs Quarto 1.11 or later.</li>
+<li>Python can no longer reach the page, so code that uses <code>from js import document</code> stops working.</li>
+<li>The default Pyodide is now 314.0.8, which comes with Python 3.14 and newer packages. Set <a href="./qpyodide-document-options.html#version"><code>version</code></a> to pick another release from 0.27 on.</li>
+<li>Figures are now static images. Remove <code>matplotlib.use("module://matplotlib_pyodide.html5_canvas_backend")</code> from your code.</li>
+<li>JavaScript globals such as <code>mainPyodide</code> are gone.</li>
 </ul>
 </section>
-<section id="features" class="level2">
-<h2 class="anchored" data-anchor-id="features">Features</h2>
+<section id="minor-improvements-and-bug-fixes" class="level2">
+<h2 class="anchored" data-anchor-id="minor-improvements-and-bug-fixes">Minor improvements and bug fixes</h2>
 <ul>
-<li>Python runs in a Web Worker. The page keeps scrolling and responding while Pyodide loads and while a cell runs. You can edit other cells in the meantime.</li>
-<li>Cells have a new look: the code, its output and what the cell is doing share one card. While a cell is busy, a line under the code says whether it is queued, installing packages, running or waiting for an answer, with a Stop button. You can press Run before Python has loaded, while it is grey and a line moves above the code: the cell then says what Python is still doing, and runs after that. Afterwards the cell shows a number next to Run, such as <code>[3]</code> for the third run as in Jupyter, and how long your code took, leaving out installs. Stop interrupts Python and keeps your variables. Where the browser doesn’t allow that, it restarts Python and runs the setup cells again. See the <a href="./qpyodide-faq.html#what-does-the-stop-button-do">FAQ</a>.</li>
-<li>A Python panel in the page margin shows what Python is doing across the whole page. From there you can run every cell in order, stop them all, or restart Python. The table of contents marks the sections with cells and shows which are yet to run, queued, running, done or failed, and whether the answer to an exercise is correct. On narrow screens the panel is behind a button in the corner. In revealjs the slide menu has all of it: the marks are in its list of slides, and the status and controls are under Tools. The new <code>panel</code> document option moves it to the corner everywhere or leaves it out.</li>
-<li>Pages can use quarto-pyodide and <a href="https://github.com/coatless/quarto-webr">quarto-webr</a> together. The two share one code editor, whichever filter comes first, and each cell shows the logo of its language. The new <code>show-language-logo</code> document option shows it on every page or on none.</li>
-<li>Pages whose only theme is dark get dark cells and readable output.</li>
-<li>Python’s status shows in the panel instead of under the page title. Pages without a panel keep the line under the title. Slides show it in the bottom right corner of every slide until Python is ready. Set <code>show-startup-message</code> to choose for yourself.</li>
-<li>The code of interactive cells is part of the page, so it shows in blog feeds, in the site search and in browsers without JavaScript.</li>
-<li>Pages show up sooner. The text no longer waits for the code editor to arrive from another server, icons are part of the page, and editors are built one at a time when the browser is idle.</li>
-<li>Python can wait to load until a reader runs a cell or clicks into its code. Pages do so by default if every cell is hidden at first. The new <a href="./qpyodide-document-options.html#load-on-demand"><code>load-on-demand</code></a> document option makes any page wait, or none.</li>
-<li>When Python or a package takes long to download, the page says so and tries again over a new connection. A file that breaks off on the way is fetched again.</li>
-<li>The last expression of a cell shows its richest representation: HTML, Markdown, LaTeX, SVG, PNG, JPEG or plain text. Data frames from pandas, polars, pyarrow and narwhals show as tables with a header band and striped rows, and <a href="./qpyodide-theming.html">CSS variables</a> set their colors. The new <code>row-numbers</code> and <code>column-types</code> cell options say what else they show. Long column names wrap so more columns fit, and a table that is still too wide fades at the edge and scrolls.</li>
-<li><code>display()</code> and <code>IPython.display</code> work. Their output keeps its place among printed lines.</li>
-<li>Charts from altair, plotly and bokeh render as interactive charts. An altair chart fills the width of the output unless you give it a width.</li>
-<li>Tracebacks are trimmed to the frames from your own cell and name the cell’s label.</li>
-<li>A cell that imports packages for the first time names them while they install, as in “Installing matplotlib and 9 packages it needs”.</li>
-<li>Printed text appears while a cell runs, including a partial line from <code>print("Working...", end="")</code>.</li>
-<li>Edits to a cell’s code are saved in the reader’s browser and come back after a refresh. Reset brings back the original. Set the new <code>save-edits</code> cell option to <code>false</code> to turn this off. (<a href="https://github.com/coatless-quarto/pyodide/issues/21">#21</a>)</li>
-<li><code>input()</code> works in interactive cells. The question and a text box appear in the cell’s output, and Python waits for the answer. (<a href="https://github.com/coatless-quarto/pyodide/issues/27">#27</a>)</li>
-<li>Long output stops at 5,000 lines with a note saying how many more lines there were. A long plain-text value is cut the same way, and a cell shows at most 1,000 <code>display()</code> outputs.</li>
-<li>New <code>version</code> document option to pick the Pyodide release. Quarto warns when the release, from <code>version</code> or named in <code>base-url</code>, is older than 0.27.</li>
-<li>New <code>cell-options</code> document option to set defaults for every cell in a document.</li>
-<li>New <code>show-header-message</code> document option. It adds a line under the page title saying whether Stop can interrupt Python.</li>
-<li>Stop keeps variables on hosts such as GitHub Pages too, without any setup. The first page with Python cells that a reader opens reloads once for this. The new <code>cross-origin-isolation</code> document option turns it off, or on for pages with embedded videos or comments.</li>
-<li>New <code>envir</code> cell option to give cells an environment of their own, so that exercises on one page don’t overwrite each other’s variables. Click the table button above the code to list its variables inside the cell. With <code>inherit: false</code>, a cell starts clean and can’t use the variables of others.</li>
-<li>Cells can be <a href="./qpyodide-exercises.html">exercises</a> with hints that show one at a time and a solution. Hints can be code or Markdown. On phones, a menu holds the buttons that have no room. Name them after the cell they belong to, as in <code>ex01-hint-1</code> and <code>ex01-solution</code>, or use the new <code>exercise</code> option for one without help. Every run starts from fresh copies of what other cells have defined. Lines that aren’t the point of an exercise go into a cell such as <code>ex01-setup</code>, which runs out of sight first. With <code>builds-on: ex01</code>, an exercise starts where the solution of another one ends. Readers can check their answer against the solution, or against your own code in a cell such as <code>ex01-check</code>, unless the new <code>check</code> option is <code>false</code>. Cells such as <code>ex01-mistake</code> hold common wrong answers and what to tell readers who give them, and a <code>message</code> on the solution shows after a correct one. With <code>reveal-solution: false</code>, readers can check their answer but not open the solution.</li>
-<li>New <code>fig-alt</code> cell option for the alt text of figures.</li>
-<li>New editor cell options: <code>editor-font-scale</code>, <code>editor-max-height</code>, <code>editor-quick-suggestions</code>, <code>editor-word-wrap</code> and <code>editor-code-line-numbers</code>.</li>
-<li>Suggestions show while a reader types. Set <code>editor-quick-suggestions</code> to <code>false</code> to turn them off.</li>
-<li>Cells without a <code>label</code> are named <code>unnamed-chunk-1</code>, <code>unnamed-chunk-2</code> and so on, as in quarto-webr.</li>
-<li>“View variables” opens a window that lists what the cells have defined, with types and short values. Click a data frame in it to look through its rows and sort them, whether it comes from pandas, polars, pyarrow or narwhals. Select rows, columns or values to copy them, or to get the Python code for them and add it to a cell. NumPy arrays, lists and dictionaries open too.</li>
-<li>“View history” lists every run with its number, cell, result, time and highlighted code, and shows where Python restarted. Every run has a button to copy its code and one to put it back into its cell. The window downloads the lot as a <code>.py</code> file that editors such as VS Code and Spyder split into cells. Set the new <code>history</code> cell option to <code>false</code> to leave out a cell’s code.</li>
-<li>Let a cell <a href="./qpyodide-expanded-view.html">fill the window</a> with the new button at its top right. The output gets most of the room, next to the code and its variables. A list and arrows lead to the other cells, and the list shows which ones ran and which were edited since. Buttons above the list and a menu next to <strong>Run</strong> run the cells above, all cells, or those below. Exercises show their question above the code, and the hint and the solution below the verdict. The new <a href="./qpyodide-document-options.html#expanded-view"><code>expanded-view</code></a> document option leaves the button out.</li>
-<li>Editors follow Quarto’s light and dark mode toggle.</li>
-<li>Figures have a download button.</li>
-<li>A figure grows to fit long labels or a legend beside it. Before, they were cut off at its edge.</li>
-<li>Three or more plots in a row share one place. One of them shows, and small ones below it choose which. Before, they went on for several screens.</li>
-<li>Plots fit on slides. They go below the code, or next to it if that makes them larger, and two plots share a row. Output that is still too long scrolls inside its cell. Slides with the class <code>.scrollable</code> keep plots at their full size.</li>
-<li>Help such as <code>help(np.mean)</code> shows with its sections instead of as plain text. Pages fold all but the first ones, and slides have a tab for each. Next to other results, help is one line that opens it: in place on pages, in a window on slides.</li>
-<li>Updated the version of Pyodide from 0.26.2 to 0.27.2 (<a href="https://github.com/coatless-quarto/pyodide/pull/26">#26</a>)</li>
-<li>New code cell option that set the interactive cell to be read-only. (<a href="https://github.com/coatless-quarto/pyodide/issues/4">#4</a>)</li>
-</ul>
-</section>
-<section id="bug-fixes" class="level2">
-<h2 class="anchored" data-anchor-id="bug-fixes">Bug fixes</h2>
-<ul>
-<li><code>context: setup</code>, <code>context: output</code>, <code>autorun: true</code> and the <code>packages</code> document option now work.</li>
-<li>Printed output is escaped, so text that looks like HTML shows as text. Use <code>results: asis</code> to render it as HTML.</li>
-<li>A <code>&lt;/script&gt;</code> inside a cell no longer breaks the page.</li>
-<li>Documents opened from disk run Python in every current browser, also those with <code>embed-resources: true</code>.</li>
-<li><code>build-variant</code> and <code>base-url</code> give a working URL with or without trailing slashes. Before, <code>build-variant: debug</code> produced a broken one. A copy of Pyodide that you host yourself works without <code>pyodide-http</code>.</li>
-<li>Cells in tabs and callouts have the same room on all sides.</li>
-<li>The list of suggestions shows in full. Before, the edges of the code cut it off.</li>
-<li>The buttons of a cell stay inside it on phones and in narrow columns. Reset is only its icon there, and the time of a run shows if there is room for it.</li>
-<li>Long code in the history fades out on the side where it goes on, and the editor’s keyboard button on phones and tablets no longer hides the code.</li>
-<li>A data frame that pandas shows no longer changes the headers of other tables on the page.</li>
-</ul>
-</section>
-<section id="changes" class="level2">
-<h2 class="anchored" data-anchor-id="changes">Changes</h2>
-<ul>
-<li>Updated the version of Pyodide from 0.25.0 to 0.26.1 (<a href="https://github.com/coatless-quarto/pyodide/pull/20">#20</a>)</li>
-<li>We now load the <code>micropip</code> and <code>pyodide_http</code> packages during document initialization.
-<ul>
-<li><code>micropip</code> package allows for installation of pure Python or Pyodide-compiled Python packages. (<a href="https://github.com/coatless-quarto/pyodide/issues/3">#3</a>)</li>
-<li><code>pyodide_http</code> provides the necessary shims to ensure uses of <code>requests</code> and <code>urllib3</code> are able to be processed instead of returning a URL error. (<a href="https://github.com/coatless-quarto/pyodide/issues/9">#9</a>)</li>
-</ul></li>
+<li><code>autorun</code>, <code>context: setup</code>, <code>context: output</code> and the <code>packages</code> document option now work.</li>
+<li><code>cell-options</code> sets defaults for every cell in a document.</li>
+<li><code>envir</code> gives a cell variables of its own. Add <code>inherit: false</code> to keep the shared ones out.</li>
+<li><code>save-edits</code> keeps what readers change until their next visit. Set it to <code>false</code> to turn this off. (<a href="https://github.com/coatless-quarto/pyodide/issues/21">#21</a>)</li>
+<li><code>fig-width</code>, <code>fig-height</code>, <code>dpi</code> and <code>out-width</code> now take effect and <code>fig-alt</code> describes a figure to people who use a screen reader.</li>
+<li><code>read-only</code> keeps readers from changing a cell. (<a href="https://github.com/coatless-quarto/pyodide/issues/4">#4</a>)</li>
+<li><code>history: false</code> leaves a cell out of the history.</li>
+<li>New <code>editor-*</code> options set the font size, height, line wrapping, line numbers and suggestions of a cell’s editor.</li>
+<li><code>base-url</code> and <code>build-variant</code> work with or without slashes at the end.</li>
+<li>A Python panel in the margin runs every cell, stops them all or restarts Python. The table of contents shows which sections are done.</li>
+<li>Readers can press <strong>Run</strong> before Python is ready. The cell waits for its turn, then shows how long it took.</li>
+<li>Packages that come with Pyodide install themselves when a cell imports them and the cell names them while it waits.</li>
+<li>Printed text appears while a cell runs and tracebacks only show your own code.</li>
+<li>Help such as <code>help(np.mean)</code> keeps its sections.</li>
+<li>Figures have a download button, fit on slides and grow to fit long labels. Three or more share one place.</li>
+<li>Slow downloads start again over a new connection.</li>
+<li>Documents opened from disk run Python in every current browser, also with <code>embed-resources: true</code>.</li>
+<li>Cells keep code that contains <code>&lt;/script&gt;</code> and printed HTML shows as text unless you set <code>results: asis</code>.</li>
+<li>Pages with a dark theme get dark cells and editors follow Quarto’s light and dark switch.</li>
+<li>Pages can use <a href="https://github.com/coatless/quarto-webr">quarto-webr</a> too and show the logo of each cell’s language.</li>
 <li>Pages, dashboards and slides also work with the pre-release of <a href="https://github.com/quarto-dev/q2">Quarto 2</a>.</li>
-<li>Slides without a menu, such as those with <code>menu: false</code>, have a button with Python’s logo at the bottom left. It opens the links to the variables, the history and the restart.</li>
 </ul>
 </section>
 </section>
 <section id="what-does-the-python-say-02-19-2024" class="level1">
 <h1>0.0.1: What does the Python Say? (02-19-2024)</h1>
-<section id="features-1" class="level2">
-<h2 class="anchored" data-anchor-id="features-1">Features</h2>
+<section id="features" class="level2">
+<h2 class="anchored" data-anchor-id="features">Features</h2>
 <ul>
 <li>Enable an interactive <a href="https://www.python.org/">Python</a> code cells using <a href="https://pyodide.org/en/stable/">Pyodide</a> inside of a <a href="https://quarto.org/">Quarto</a> document.</li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode md code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>This is a pyodide code cell in a Quarto document. </span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="in">```{pyodide-python}</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> say_hello(name):</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="bu">print</span>(<span class="ss">f"Hello there </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">"</span><span class="op">!</span>)</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode md code-with-copy"><code class="sourceCode markdown"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>This is a pyodide code cell in a Quarto document. </span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="in">```{pyodide-python}</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> say_hello(name):</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="bu">print</span>(<span class="ss">f"Hello there </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">"</span><span class="op">!</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li>Execute code in the code cell using keyboard shortcuts:
 <ul>
@@ -544,8 +532,8 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 </section>
 <section id="dev.0-one-python-08-12-2023" class="level1">
 <h1>0.0.0-dev.0: One Python (08-12-2023)</h1>
-<section id="features-2" class="level2">
-<h2 class="anchored" data-anchor-id="features-2">Features</h2>
+<section id="features-1" class="level2">
+<h2 class="anchored" data-anchor-id="features-1">Features</h2>
 <ul>
 <li>An initial proof of concept of the code cell.</li>
 </ul>
