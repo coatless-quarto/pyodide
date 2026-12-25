@@ -4,7 +4,7 @@ html:has(.qpyodide-expanded) {
   overflow: hidden;
 }
 
-/* A bar across the top. Below it, the code and the variables on the left, and the
+/* A bar across the top. Below it, the list of cells, the code and the variables, and the
    output on the right. Text and plots have a row each, and plots get what is left. */
 .reveal div.qpyodide-interactive-area.qpyodide-expanded,
 div.qpyodide-interactive-area.qpyodide-expanded {
@@ -16,7 +16,7 @@ div.qpyodide-interactive-area.qpyodide-expanded {
   inset: 0;
   display: grid;
   grid-template-rows: auto auto fit-content(45%) minmax(0, 1fr);
-  grid-template-columns: var(--qpyodide-view-split, 45%) 1px minmax(0, 1fr);
+  grid-template-columns: [cells] auto [code] var(--qpyodide-view-split, minmax(0, 45fr)) [divider] 1px [output] minmax(0, 55fr);
   box-sizing: border-box;
   width: 100vw;
   height: 100dvh;
@@ -135,15 +135,14 @@ div.qpyodide-interactive-area.qpyodide-expanded {
   color: var(--qpyodide-stop);
 }
 
-.qpyodide-view-see,
-.qpyodide-view-shade {
+.qpyodide-expanded :is(.qpyodide-view-overview, .qpyodide-view-see, .qpyodide-view-shade) {
   display: none;
 }
 
 /* The parts, and the headings that open and close them */
 
 .qpyodide-view-left {
-  grid-area: 2 / 1 / -1;
+  grid-area: 2 / code / -1;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -179,7 +178,7 @@ div.qpyodide-interactive-area.qpyodide-expanded {
 }
 
 .qpyodide-view-head-output {
-  grid-area: 2 / 3;
+  grid-area: 2 / output;
 }
 
 .qpyodide-view-head > .qpyodide-close {
@@ -212,6 +211,93 @@ div.qpyodide-interactive-area.qpyodide-expanded {
 .qpyodide-view-fold .qpyodide-icon {
   height: 0.85em;
   opacity: 0.75;
+}
+
+/* The list of cells */
+
+.qpyodide-view-cells {
+  grid-area: 2 / cells / -1;
+  width: clamp(13rem, 17vw, 18rem);
+  background-color: var(--qpyodide-toolbar-bg);
+  border-right: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-view-cells > .qpyodide-view-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 0.4rem 0.6rem;
+}
+
+.qpyodide-view-cell {
+  display: grid;
+  grid-template-columns: 1.1rem auto minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  margin: 0 0 0.1rem;
+  padding: 0.35rem 0.45rem;
+  color: var(--qpyodide-text);
+  font: inherit;
+  font-size: var(--qpyodide-view-ui);
+  line-height: 1.35;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 0.3rem;
+  cursor: pointer;
+}
+
+.qpyodide-view-cell:hover {
+  background-color: var(--qpyodide-button-hover);
+}
+
+.qpyodide-view-cell[aria-current] {
+  font-weight: 600;
+  background-color: var(--qpyodide-button-bg);
+  box-shadow: 0 0 0 1px var(--qpyodide-border);
+}
+
+.qpyodide-view-cell:focus-visible {
+  outline: 2px solid var(--qpyodide-focus);
+}
+
+.qpyodide-view-cell .qpyodide-toc-mark {
+  margin: 0;
+}
+
+/* The name has what the note next to it leaves. */
+.qpyodide-view-cell-name {
+  grid-column: 2 / -1;
+}
+
+.qpyodide-view-cell[data-edited] .qpyodide-view-cell-name {
+  grid-column: 2;
+}
+
+.qpyodide-expanded .qpyodide-view-cell code {
+  grid-column: 2 / -1;
+  overflow: hidden;
+  padding: 0;
+  color: var(--qpyodide-muted);
+  font-size: var(--qpyodide-view-small);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+}
+
+.qpyodide-view-edited,
+.qpyodide-view-since {
+  margin-left: 0.5rem;
+  color: var(--qpyodide-muted);
+  font-size: var(--qpyodide-view-small);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* Edited since it ran: the mark is empty again, but keeps its color. */
+.qpyodide-view-cell[data-edited] .qpyodide-toc-mark {
+  background-color: transparent;
 }
 
 /* The code */
@@ -263,7 +349,7 @@ div.qpyodide-interactive-area.qpyodide-expanded {
 /* Between the two */
 
 .qpyodide-view-divider {
-  grid-area: 2 / 2 / -1;
+  grid-area: 2 / divider / -1;
   z-index: 5;
   width: 9px;
   margin-left: -4px;
@@ -280,7 +366,7 @@ div.qpyodide-interactive-area.qpyodide-expanded {
 /* The output, which stays in its place on the page */
 
 .qpyodide-view-empty {
-  grid-area: 3 / 3 / -1;
+  grid-area: 3 / output / -1;
   margin: auto;
   padding: 1rem;
   color: var(--qpyodide-muted);
@@ -291,7 +377,7 @@ div.qpyodide-interactive-area.qpyodide-expanded {
 /* The output is one node, in the order of the code. */
 div.qpyodide-interactive-area.qpyodide-expanded > .qpyodide-output {
   --qpyodide-output-left: 0.85rem;
-  grid-area: 3 / 3 / -1;
+  grid-area: 3 / output / -1;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -352,7 +438,29 @@ div.qpyodide-interactive-area.qpyodide-expanded[data-closed~="output"] > .qpyodi
   justify-content: safe center;
 }
 
-/* Closed parts are a narrow strip with their name. */
+/* Closed parts are a narrow strip with their name. The list keeps its marks, too. */
+
+.qpyodide-expanded[data-closed~="cells"] .qpyodide-view-cells {
+  width: 2.5rem;
+}
+
+.qpyodide-expanded[data-closed~="cells"] .qpyodide-view-cells > .qpyodide-view-body {
+  padding: 0 0.3rem;
+}
+
+.qpyodide-expanded[data-closed~="cells"] .qpyodide-view-cell {
+  display: flex;
+  justify-content: center;
+  padding: 0.55rem 0;
+}
+
+.qpyodide-expanded[data-closed~="cells"] .qpyodide-view-cell > :not(.qpyodide-toc-mark) {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
 
 .qpyodide-expanded[data-closed~="variables"] .qpyodide-view-variables {
   flex: none;
@@ -366,12 +474,12 @@ div.qpyodide-interactive-area.qpyodide-expanded[data-closed~="output"] > .qpyodi
 
 .reveal div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="code"],
 div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="code"] {
-  grid-template-columns: 2.5rem 1px minmax(0, 1fr);
+  grid-template-columns: [cells] auto [code] 2.5rem [divider] 1px [output] minmax(0, 1fr);
 }
 
 .reveal div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"],
 div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
-  grid-template-columns: minmax(0, 1fr) 1px 2.5rem;
+  grid-template-columns: [cells] auto [code] minmax(0, 1fr) [divider] 1px [output] 2.5rem;
 }
 
 .qpyodide-expanded[data-closed~="code"] .qpyodide-view-code {
@@ -393,6 +501,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
   flex: 1;
 }
 
+.qpyodide-expanded[data-closed~="cells"] .qpyodide-view-head-cells .qpyodide-view-fold,
 .qpyodide-expanded[data-closed~="code"] .qpyodide-view-head-code .qpyodide-view-fold,
 .qpyodide-expanded[data-closed~="output"] .qpyodide-view-head-output .qpyodide-view-fold {
   flex-direction: column-reverse;
@@ -402,6 +511,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
   padding: 0.75rem 0 0.6rem;
 }
 
+.qpyodide-expanded[data-closed~="cells"] .qpyodide-view-head-cells span,
 .qpyodide-expanded[data-closed~="code"] .qpyodide-view-head-code span,
 .qpyodide-expanded[data-closed~="output"] .qpyodide-view-head-output span {
   writing-mode: vertical-rl;
@@ -452,13 +562,12 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     visibility: hidden;
   }
 
-  .qpyodide-view-session,
   .qpyodide-view-divider,
   .qpyodide-view-head-code {
     display: none;
   }
 
-  .qpyodide-expanded .qpyodide-view-see {
+  .qpyodide-expanded :is(.qpyodide-view-overview, .qpyodide-view-see) {
     display: inline-flex;
   }
 
@@ -531,11 +640,13 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     animation: qpyodide-view-fade 0.18s;
   }
 
+  .qpyodide-view-cells,
   .qpyodide-view-variables {
     position: fixed;
     inset: auto 0 0;
     z-index: 9;
     box-sizing: border-box;
+    width: auto;
     min-height: 45dvh;
     max-height: 78dvh;
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
@@ -545,11 +656,12 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     animation: qpyodide-view-rise 0.22s ease-out;
   }
 
+  .qpyodide-expanded:not([data-sheet="cells"]) .qpyodide-view-cells,
   .qpyodide-expanded:not([data-sheet="variables"]) .qpyodide-view-variables {
     display: none;
   }
 
-  .qpyodide-view-variables .qpyodide-view-head {
+  :is(.qpyodide-view-cells, .qpyodide-view-variables) > .qpyodide-view-head {
     position: relative;
     align-items: center;
     padding: 0.9rem 0.5rem 0.3rem;
@@ -557,7 +669,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
   }
 
   /* Something to hold on to */
-  .qpyodide-view-variables .qpyodide-view-head::before {
+  :is(.qpyodide-view-cells, .qpyodide-view-variables) > .qpyodide-view-head::before {
     content: "";
     position: absolute;
     top: 0.45rem;
@@ -568,7 +680,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     border-radius: 1rem;
   }
 
-  .qpyodide-expanded .qpyodide-view-variables .qpyodide-view-fold {
+  .qpyodide-expanded :is(.qpyodide-view-cells, .qpyodide-view-variables) .qpyodide-view-fold {
     padding: 0 0.35rem;
     color: var(--qpyodide-text);
     font-size: 1.1rem;
@@ -579,6 +691,32 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     justify-content: center;
     min-width: 2.75rem;
     height: 2.75rem;
+  }
+
+  .qpyodide-view-cell {
+    padding: 0.55rem 0.5rem;
+  }
+
+  .qpyodide-view-cell[aria-current] {
+    background-color: var(--qpyodide-toolbar-bg);
+    box-shadow: none;
+  }
+
+  /* What the bar has on wide screens */
+  .qpyodide-view-session {
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.6rem 0.85rem 0;
+    border: none;
+    border-top: 1px solid var(--qpyodide-border);
+  }
+
+  .qpyodide-expanded .qpyodide-view-session .qpyodide-button {
+    flex: 1;
+    justify-content: center;
+    min-height: 2.6rem;
+    font-size: 1rem;
+    border-color: var(--qpyodide-button-border);
   }
 }
 
@@ -596,6 +734,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
 
 @media (prefers-reduced-motion: reduce) {
   .qpyodide-view-shade,
+  .qpyodide-view-cells,
   .qpyodide-view-variables {
     animation: none;
   }

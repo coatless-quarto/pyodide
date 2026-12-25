@@ -486,6 +486,7 @@
           code: this.initialCode,
           options: this.options,
           onChange: (code) => {
+            qpyodide.expandedView?.update()
             this.savedEdit.save(code)
             this.showReset(code)
           },
@@ -639,12 +640,18 @@
       this.ticker = null
     }
 
+    /** Whether the cell shows what came out of other code than it has now. */
+    get isEdited() {
+      return ['done', 'error', 'stopped'].includes(this.phase) && this.ranCode !== this.code
+    }
+
     /** Run the reader's code. If it is only a `part` of what the cell has, an exercise doesn't start over. */
     run(code = this.code, { front = false, onStart, onDone, startup = false, check = false, part = false } = {}) {
       let showActivity = null
       if (!startup) qpyodide.status?.runStarted()
       return this.execute(code, {
         onPending: () => {
+          this.ranCode = this.code
           this.setRunnable(false)
           this.setStatus('')
           this.setPhase('queued')
