@@ -172,11 +172,9 @@
   const waiting = new Set()
 
   /**
-   * Fit a cell on its slide after a change, before the page is drawn again. Pages
-   * scroll, so there is nothing to do there.
+   * Fit a cell on its slide after a change, before the page is drawn again.
    */
   qpyodide.fitCell = function fitCell(cell) {
-    if (!cell.element.closest('.reveal .slides section')) return
     if (!changed.size) requestAnimationFrame(fitChanged)
     changed.add(cell)
   }
@@ -193,6 +191,7 @@
       if (isHidden) continue
       if (['auto', 'scroll'].includes(getComputedStyle(slide).overflowY)) {
         // Authors can let a slide scroll.
+        cell.groupPlots()
         qpyodide.fitHelp(cell.output)
         continue
       }
@@ -219,9 +218,10 @@
     // A run holds the height of the one before, so that pages don't jump.
     output.style.minHeight = ''
     putBack(cell)
+    cell.groupPlots()
     shape()
     const figures = [...output.querySelectorAll(':scope > .qpyodide-figure')]
-    const plots = figures.map((figure) => figure.querySelector('img'))
+    const plots = figures.map(qpyodide.shownPlot)
     setColumns(cell, figures, 1)
     resize(plots)
     qpyodide.fitHelp(output, () => -missing())

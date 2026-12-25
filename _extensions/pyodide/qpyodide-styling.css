@@ -971,6 +971,63 @@ body:is(.quarto-dark, .qpyodide-dark),
   }
 }
 
+/* One plot at a time, and small ones to choose from. Paper shows all of them. */
+.qpyodide-plot-strip {
+  display: flex;
+  flex-basis: 100%;
+  gap: 0.5rem;
+  /* As wide as the plot, and not the other way around */
+  contain: inline-size;
+  margin: -3px;
+  padding: 3px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.qpyodide-plot-strip button {
+  flex: none;
+  width: 5.25rem;
+  padding: 3px;
+  background: none;
+  border: 1px solid var(--qpyodide-border);
+  border-radius: 0.25rem;
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+.qpyodide-plot-strip button:is(:hover, [aria-pressed="true"]) {
+  opacity: 1;
+}
+
+.qpyodide-plot-strip button[aria-pressed="true"] {
+  border-color: var(--qpyodide-focus);
+  box-shadow: 0 0 0 1px var(--qpyodide-focus);
+}
+
+.qpyodide-plot-strip button:focus-visible {
+  outline: 2px solid var(--qpyodide-focus);
+  outline-offset: 1px;
+}
+
+.qpyodide-plot-strip button > * {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+
+@media not print {
+  .qpyodide-plot-other {
+    display: none;
+  }
+}
+
+@media print {
+  .qpyodide-plot-strip {
+    display: none;
+  }
+}
+
 /* ----------------------------------------------------------------- dialog */
 
 .qpyodide-dialog {

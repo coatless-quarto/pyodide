@@ -12,6 +12,7 @@ const INLINED = [
   'qpyodide_exercises.py',
   'qpyodide-engine.js',
   'qpyodide-output.js',
+  'qpyodide-plots.js',
   'qpyodide-editor.js',
   'qpyodide-theme.js',
   'qpyodide-status.js',

@@ -321,6 +321,7 @@ local PAGE_SCRIPTS = {
   "qpyodide-isolation.js",
   "qpyodide-engine.js",
   "qpyodide-output.js",
+  "qpyodide-plots.js",
   "qpyodide-editor.js",
   "qpyodide-theme.js",
   "qpyodide-status.js",

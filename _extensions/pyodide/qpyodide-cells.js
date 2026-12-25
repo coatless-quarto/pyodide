@@ -228,12 +228,25 @@
       return this.options.label
     }
 
+    /** Several plots in a row share one place. Without an editor, all output looks like the rest of the page. */
+    groupPlots() {
+      if (this.options.context !== 'interactive') return
+      // Until the end of a run, the second plot may not be the last.
+      qpyodide.groupPlots(this.output, { least: this.pending ? 2 : 3, onChoose: () => this.arrangeOutput() })
+    }
+
+    /** Give everything in the output its place, which slides have less of. */
+    arrangeOutput() {
+      if (qpyodide.fitCell && this.element?.closest('.reveal .slides section')) qpyodide.fitCell(this)
+      else this.groupPlots()
+    }
+
     /** Ask the engine to run `code`; null if this cell already has a run waiting or going. */
     execute(code, hooks, { front = false, onStart, check = false, part = false } = {}) {
       if (this.pending) return null
       const state = { done: false, handle: null }
       this.pending = state
-      this.renderer.onLate = () => qpyodide.fitCell?.(this)
+      this.renderer.onLate = () => this.arrangeOutput()
       hooks.onPending?.()
 
       // Output from the last run stays until this one starts.
@@ -268,15 +281,15 @@
         },
         onInput: (prompt, reply) => {
           hooks.onInput?.(prompt, reply)
-          qpyodide.fitCell?.(this)
+          this.arrangeOutput()
         },
         onStream: (name, text) => {
           this.renderer.stream(name, text)
-          qpyodide.fitCell?.(this)
+          this.arrangeOutput()
         },
         onDisplay: (data, metadata) => {
           this.renderer.display(data, metadata)
-          qpyodide.fitCell?.(this)
+          this.arrangeOutput()
         },
         onVerdict: (verdict) => hooks.onVerdict?.(verdict),
         onDone: (result) => {
@@ -291,7 +304,7 @@
           this.renderer.finish()
           if (entry) qpyodide.history.finish(entry, result)
           hooks.onDone?.(result)
-          qpyodide.fitCell?.(this)
+          this.arrangeOutput()
         },
       }
 

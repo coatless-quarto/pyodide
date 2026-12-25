@@ -24,7 +24,7 @@ test.describe('plots on slides', () => {
         top: at(section.querySelector('h2')).top,
         bottom: Math.max(...[...section.children].map((node) => at(node).bottom)),
         code: at(section.querySelector('.qpyodide-editor')),
-        plots: [...section.querySelectorAll('.qpyodide-figure img')].map(at),
+        plots: [...section.querySelectorAll('.qpyodide-figure > img')].filter((plot) => plot.offsetWidth).map(at),
         scrolls: output.scrollHeight > output.clientHeight + 1,
       }
     })
@@ -55,6 +55,16 @@ test.describe('plots on slides', () => {
     expect(two.plots.map(({ top }) => Math.round(top))).toEqual(Array(2).fill(Math.round(two.plots[0].top)))
     expect(two.plots[0].width).toBeGreaterThan(350)
     expect(two.bottom).toBeLessThanOrEqual(DECK_HEIGHT)
+
+    const many = await show(page, 6)
+    expect(many.plots).toHaveLength(1)
+    expect(many.plots[0].width).toBeGreaterThan(450)
+    expect(many.bottom).toBeLessThanOrEqual(DECK_HEIGHT)
+    const small = page.locator('.slides section').nth(6).getByRole('button', { name: /^Show plot/ })
+    await expect(small).toHaveCount(4)
+    await small.nth(2).click()
+    await expect(small.nth(2)).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.slides section').nth(6).locator('.qpyodide-figure > img:visible')).toHaveAttribute('alt', /3 from/)
   })
 
   test('long text scrolls in the cell, and nothing is left out', async ({ page }) => {

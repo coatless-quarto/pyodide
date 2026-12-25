@@ -235,6 +235,19 @@ y = [-5, 8, 9, 4]
 plt.plot(x, y)
 ```
 
+Three or more figures in a row share one place. Run this cell, and click a small one to see it in full:
+
+```{pyodide-python}
+import numpy as np
+import matplotlib.pyplot as plt
+
+t = np.linspace(0, 2 * np.pi, 200)
+for waves in [1, 2, 4, 8]:
+    plt.figure()
+    plt.plot(t, np.sin(waves * t))
+    plt.title(f"{waves} waves")
+```
+
 ## Rich output
 
 The last expression of a cell shows its richest form, which is why the pandas data frames above appear as tables. So do those of polars, pyarrow and narwhals, and tables made with [Great Tables](https://posit-dev.github.io/great-tables/). `display()` shows a value in the middle of a cell, in order with anything printed around it:
