@@ -62,4 +62,18 @@ test.describe('the expanded view', () => {
     await page.getByRole('button', { name: 'Back to the page' }).click()
     await expect(cell(2).locator('.qpyodide-editor')).toBeVisible()
   })
+
+  test('on a phone, the code stays in view while Python loads', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 780 })
+    await page.route(/\.wasm/, () => {}) // Python never arrives
+    await page.goto(fixture.url)
+    const cell = page.locator('#qpyodide-interactive-area-1')
+    await expect(cell).toHaveAttribute('data-starting')
+    await cell.getByRole('button', { name: 'Expand' }).click()
+    const bar = await cell.locator('.qpyodide-view-bar').boundingBox()
+    const buttons = await cell.locator('.qpyodide-editor-toolbar').boundingBox()
+    const code = await cell.locator('.qpyodide-editor').boundingBox()
+    expect(buttons.y).toBeCloseTo(bar.y + bar.height, 0)
+    expect(code.y).toBeGreaterThanOrEqual(buttons.y + buttons.height)
+  })
 })
