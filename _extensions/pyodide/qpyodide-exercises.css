@@ -13,26 +13,100 @@
   }
 }
 
+.qpyodide-button-check:not(:disabled) i {
+  color: var(--qpyodide-focus);
+}
+
 .qpyodide-button-help {
   color: var(--qpyodide-muted);
   white-space: nowrap;
 }
 
-.qpyodide-button-help[aria-expanded="true"] {
-  color: var(--qpyodide-text);
+/* The bulb is lit. */
+.qpyodide-button-hint[aria-expanded="true"] i {
+  font-weight: 900;
 }
 
-/* On phones the buttons of an exercise need a line of their own. */
-.qpyodide-editor-toolbar:has(.qpyodide-button-help),
-.qpyodide-editor-toolbar:has(.qpyodide-button-help) .qpyodide-editor-toolbar-right-buttons {
+/* Without room for all buttons, those on the right are in a menu. */
+.qpyodide-button-more {
+  display: none;
+  order: 1;
+}
+
+.qpyodide-button-more .qpyodide-drawing {
+  width: 1rem;
+  height: 1em;
+  stroke-width: 2.5;
+}
+
+@container (max-width: 38rem) {
+  .qpyodide-editor-toolbar-right-buttons:has(> .qpyodide-button-more) .qpyodide-button-reset span {
+    display: none;
+  }
+}
+
+@container (max-width: 35rem) {
+  .qpyodide-editor-toolbar-right-buttons:has(> .qpyodide-button-more) > :not(.qpyodide-button-more) {
+    display: none;
+  }
+
+  .qpyodide-editor-toolbar .qpyodide-button-more {
+    display: inline-flex;
+  }
+}
+
+/* The text is larger on slides. */
+@container (max-width: 46rem) {
+  .reveal .qpyodide-editor-toolbar-right-buttons:has(> .qpyodide-button-more) > :not(.qpyodide-button-more) {
+    display: none;
+  }
+
+  .reveal .qpyodide-editor-toolbar .qpyodide-button-more {
+    display: inline-flex;
+  }
+}
+
+/* Without the menu, the buttons need a line of their own on phones. */
+.qpyodide-editor-toolbar:has(.qpyodide-button-help):not(:has(.qpyodide-button-more)),
+.qpyodide-editor-toolbar:has(.qpyodide-button-help):not(:has(.qpyodide-button-more)) .qpyodide-editor-toolbar-right-buttons {
   flex-wrap: wrap;
   row-gap: 0.2rem;
 }
 
-.qpyodide-editor-toolbar:has(.qpyodide-button-help) .qpyodide-editor-toolbar-right-buttons {
-  flex-shrink: 1;
-  justify-content: flex-end;
-  margin-left: auto;
+.qpyodide-menu {
+  position: fixed;
+  inset: auto;
+  min-width: 12rem;
+  margin: 0;
+  padding: 0.3rem;
+  color: var(--qpyodide-text);
+  background-color: var(--qpyodide-button-bg);
+  border: 1px solid var(--qpyodide-button-border);
+  border-radius: 0.4rem;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.14);
+}
+
+.qpyodide-menu .qpyodide-button {
+  display: flex;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 2.6rem;
+  font-size: 0.95rem;
+}
+
+.qpyodide-menu .qpyodide-button :is(i, svg) {
+  flex: none;
+  width: 1.1rem;
+  color: var(--qpyodide-muted);
+  text-align: center;
+}
+
+.qpyodide-menu .qpyodide-button[aria-expanded="true"] {
+  background-color: color-mix(in srgb, var(--qpyodide-focus) 13%, transparent);
+}
+
+.qpyodide-menu .qpyodide-button[aria-expanded="true"] i {
+  color: var(--qpyodide-focus);
 }
 
 /* The hints and the solution of an exercise, under its code. */
@@ -58,19 +132,39 @@
   font-weight: 600;
 }
 
-.qpyodide-help-title span {
-  margin-right: auto;
+.qpyodide-help-title .qpyodide-help-place {
+  font-weight: 400;
 }
 
-/* Hints of different heights leave these in place, as they are above them. */
-.qpyodide-help-title .qpyodide-button-step {
-  margin: -0.25rem 0;
-  padding: 0.3rem 0.5rem;
+/* Small buttons that are only a drawing */
+.qpyodide-help-title .qpyodide-button {
+  justify-content: center;
+  width: 2.2em;
+  height: 2.2em;
+  margin: -0.4rem 0;
+  padding: 0;
+  color: inherit;
   font-size: inherit;
 }
 
-.qpyodide-button-step:last-child {
-  margin-right: -0.5rem;
+.qpyodide-drawing {
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+
+/* Hints of different heights leave these in place, as they are above them. */
+.qpyodide-help-title span:first-child + .qpyodide-button-step {
+  margin-left: 0.35rem;
+}
+
+.qpyodide-help-title .qpyodide-button-close {
+  margin-right: -0.4rem;
+  margin-left: auto;
 }
 
 .qpyodide-button-step[aria-disabled="true"] {
@@ -143,6 +237,10 @@
 .reveal .qpyodide-help-part,
 .reveal .qpyodide-verdict {
   font-size: 0.5em;
+}
+
+.reveal .qpyodide-help-part .qpyodide-help-title {
+  font-size: 0.85em;
 }
 
 .reveal .qpyodide-help-part .qpyodide-button {

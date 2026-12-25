@@ -23,13 +23,18 @@ test.describe('exercises', () => {
     await expect(help.locator('.qpyodide-help-body:visible')).toHaveText(['total = sum(...)'])
     await cell.getByRole('button', { name: 'Solution' }).click()
     await expect(help.last()).toContainText('total = sum([1, 2, 3])')
-    await cell.getByRole('button', { name: 'Hide solution' }).click()
+    await cell.getByRole('button', { name: 'Close the solution' }).click()
     await expect(help).toHaveText([/Hint 2 of 2/])
 
     await page.setViewportSize({ width: 375, height: 700 })
     const card = await cell.boundingBox()
-    const copy = await cell.getByRole('button', { name: 'Copy code' }).first().boundingBox()
-    expect(copy.x + copy.width, 'every button fits on a phone').toBeLessThanOrEqual(card.x + card.width)
+    const more = cell.getByRole('button', { name: 'More' })
+    const [first, last] = [await cell.locator('.qpyodide-button-run').boundingBox(), await more.boundingBox()]
+    expect(last.x + last.width, 'every button fits on a phone').toBeLessThanOrEqual(card.x + card.width)
+    expect(Math.abs(first.y - last.y), 'on one line').toBeLessThan(first.height / 2)
+    await more.click()
+    await page.getByRole('menuitem', { name: 'Hint' }).click()
+    await expect(help).toHaveCount(0)
     await page.setViewportSize({ width: 1280, height: 720 })
 
     await waitReady(page)
