@@ -1,0 +1,326 @@
+import { describe, it, expect, vi } from 'vitest'
+import { loadBrowserScripts } from '../../_harness/load-globals.js'
+
+const SCRIPTS = ['qpyodide-output.js', 'qpyodide-plots.js', 'qpyodide-theme.js', 'qpyodide-editor.js', 'qpyodide-status.js', 'qpyodide-dialog.js', 'qpyodide-history.js', 'qpyodide-variables.js', 'qpyodide-panel.js', 'qpyodide-expanded-view.js', 'qpyodide-cells.js', 'qpyodide-startup.js']
+
+const PAGE = `
+  <header id="title-block-header"></header>
+  <main id="quarto-document-content">
+    <section id="data"><h2>Look at the data</h2><p id="text">Text</p><div id="qpyodide-insertion-location-1"></div></section>
+    <section id="fit"><h2>Fit a model</h2><div id="qpyodide-insertion-location-2"></div>
+      <div class="tab-content"><div class="tab-pane"><div id="qpyodide-insertion-location-3"></div></div></div></section>
+    <section id="plot"><h2>Plot it</h2><div id="qpyodide-insertion-location-4"></div></section>
+  </main>`
+
+const cell = (id, options = {}) => ({ id, code: `x${id} = ${id}`, options: { context: 'interactive', autorun: 'false', 'read-only': 'false', label: `unnamed-chunk-${id}`, ...options } })
+
+/** Python that has started, and runs code until the test says that it is done */
+class FakeEngine {
+  constructor() { Object.assign(this, { listeners: {}, state: 'ready', active: false, canInterrupt: true, runs: [], start: vi.fn(), restart: vi.fn(), requestVariables: vi.fn() }) }
+  on(event, handler) { (this.listeners[event] ||= []).push(handler); return this }
+  emit(event, ...news) { for (const handler of this.listeners[event] ?? []) handler(...news) }
+  run(code, options, handlers) {
+    const run = { handlers, stop: vi.fn() }
+    run.done = new Promise((resolve) => { run.end = () => { const result = { ok: true, error: null, stopped: false, elapsedMs: 5 }; handlers.onDone?.(result); resolve(result) } })
+    this.runs.push(run)
+    return run
+  }
+}
+const CELLS = [cell(1), cell(2, { envir: 'fit' }), cell(3), cell(4)]
+
+describe('the expanded view', () => {
+  let ctx
+  let engine
+  let editors
+  const $ = (selector) => ctx.document.querySelector(selector)
+  const $$ = (selector) => [...ctx.document.querySelectorAll(selector)]
+  const area = (id) => $(`#qpyodide-interactive-area-${id}`)
+  const view = () => $('.qpyodide-expanded')
+  const expand = (id) => area(id).querySelector('.qpyodide-button-expand').click()
+  const press = (name) => $$('.qpyodide-expanded button').find((button) => (button.getAttribute('aria-label') ?? button.textContent.trim()) === name).click()
+  const key = (target, name) => target.dispatchEvent(new ctx.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
+  const closed = () => view().dataset.closed
+
+  /** The page on a screen that is `width` pixels wide */
+  const load = async ({ width = 1200, body = PAGE, cells = CELLS, scripts = SCRIPTS } = {}) => {
+    engine = new FakeEngine()
+    editors = new Map()
+    ctx = loadBrowserScripts(scripts, { bodyHtml: body, globals: { innerWidth: width, scrollTo: vi.fn(), matchMedia: (query) => ({ matches: width <= Number(query.match(/max-width: ([\d.]+)rem/)?.[1] ?? 0) * 16, addEventListener() {} }) } })
+    // jsdom has no popovers.
+    ctx.HTMLElement.prototype.showPopover = function () { this.dataset.onTop = '' }
+    ctx.HTMLElement.prototype.hidePopover = function () { delete this.dataset.onTop }
+    ctx.HTMLElement.prototype.scrollIntoView = vi.fn()
+    ctx.qpyodide.createEditor = async (area, { code }) => {
+      const editor = { sizes: [], updateOptions: ({ fontSize }) => editor.sizes.push(fontSize), layout() {}, getValue: () => code }
+      editors.set(Number(area.id.split('-').at(-1)), editor)
+      return editor
+    }
+    const page = ctx.qpyodide.startup({ indexURL: 'https://cdn.test/', cells }, { doc: ctx.document, createEngine: () => engine })
+    page.panel.delay = 0
+    await Promise.all(page.cells.map((each) => each.ensureEditor()))
+    engine.emit('ready', { pythonVersion: '3.14.2', failedPackages: [] }, { restarted: false })
+    await new Promise((resolve) => setTimeout(resolve))
+  }
+
+  it('has a button in every cell, after the others', async () => {
+    await load()
+    for (const id of [1, 2, 3, 4]) expect(area(id).querySelector('.qpyodide-editor-toolbar-right-buttons').lastChild.getAttribute('aria-label')).toBe('Expand')
+  })
+
+  it('has no button if the author turned it off, or the browser is too old', async () => {
+    await load({ scripts: SCRIPTS.filter((name) => name !== 'qpyodide-expanded-view.js') })
+    expect($('.qpyodide-button-expand')).toBe(null)
+    expect($$('.qpyodide-button-copy')).toHaveLength(4)
+  })
+
+  it('puts the code on the left, and leaves the output where it is', async () => {
+    await load()
+    const output = $('#qpyodide-output-1')
+    const home = output.parentElement
+    expand(1)
+    expect(view()).toBe(area(1))
+    expect(view().dataset.onTop).toBe('')
+    expect($('.qpyodide-view-code').contains($('#qpyodide-editor-1'))).toBe(true)
+    expect($('.qpyodide-view-code').contains($('#qpyodide-button-run-1'))).toBe(true)
+    // Widgets start again when they move.
+    expect(output.parentElement).toBe(home)
+    expect(output.previousElementSibling.className).toBe('qpyodide-view-empty')
+    expect([view().getAttribute('role'), view().getAttribute('aria-modal'), view().getAttribute('aria-label')]).toEqual(['dialog', 'true', 'Look at the data'])
+  })
+
+  it('leaves the cell as it was', async () => {
+    await load()
+    for (const id of [1, 2]) {
+      const before = area(id).outerHTML
+      expand(id)
+      expect(area(id).outerHTML).not.toBe(before)
+      press('Back to the page')
+      expect(view()).toBe(null)
+      expect(area(id).outerHTML).toBe(before)
+      expect(ctx.document.activeElement).toBe(area(id).querySelector('.qpyodide-button-expand'))
+    }
+  })
+
+  it('takes away the buttons for what it has itself, also from the menu of an exercise', async () => {
+    await load()
+    const hidden = () => ['envir', 'expand', 'copy'].map((kind) => area(2).querySelector(`.qpyodide-button-${kind}`).hidden)
+    expect(hidden()).toEqual([false, false, false])
+    expand(2)
+    expect(hidden()).toEqual([true, true, false])
+    press('Back to the page')
+    expect(hidden()).toEqual([false, false, false])
+  })
+
+  it('has no sections, which decks take for slides', async () => {
+    await load()
+    expand(1)
+    expect(area(1).querySelectorAll('section')).toHaveLength(0)
+    expect($$('.qpyodide-expanded [role=region]').map((part) => part.getAttribute('aria-label'))).toEqual(['Code', 'Variables'])
+  })
+
+  it('gives the code a size to read, and takes it back', async () => {
+    await load()
+    const editor = editors.get(1)
+    expand(1)
+    expect(editor.sizes).toHaveLength(1)
+    press('Back to the page')
+    expect(editor.sizes).toEqual([expect.any(Number), ctx.qpyodide.scaledFontSize($('#qpyodide-editor-1'))])
+  })
+
+  it('keeps everything else out of reach', async () => {
+    await load()
+    const inert = () => $$('body *').filter((node) => node.inert).map((node) => node.id || node.className || node.tagName)
+    expand(1)
+    expect(inert()).toEqual(expect.arrayContaining(['title-block-header', 'text', 'fit', 'plot']))
+    expect(view().closest('[inert]')).toBe(null)
+    press('Next cell: Fit a model')
+    expect(inert()).toEqual(expect.arrayContaining(['data', 'plot']))
+    expect(inert()).not.toContain('fit')
+    press('Back to the page')
+    expect(inert()).toEqual([])
+  })
+
+  it('goes on to the cells that can show', async () => {
+    await load()
+    expand(1)
+    const place = () => [$('.qpyodide-view-place').textContent, $('.qpyodide-view-name').textContent]
+    // The third is in a tab that doesn't show.
+    expect(place()).toEqual(['1 of 3', 'Look at the data'])
+    expect($('.qpyodide-view-back').getAttribute('aria-disabled')).toBe('true')
+    press('Next cell: Fit a model')
+    expect(view()).toBe(area(2))
+    expect(ctx.document.activeElement).toBe($('.qpyodide-view-forth'))
+    press('Next cell: Plot it')
+    expect(view()).toBe(area(4))
+    expect(place()).toEqual(['3 of 3', 'Plot it'])
+    $('.qpyodide-view-forth').click()
+    expect(view()).toBe(area(4))
+    press('Previous cell: Fit a model')
+    expect(view()).toBe(area(2))
+  })
+
+  it('has no arrows on a page with one cell', async () => {
+    await load({ cells: [cell(1)] })
+    expand(1)
+    expect($('.qpyodide-view-steps').hidden).toBe(true)
+  })
+
+  it('opens and closes its parts, but always shows the code or the output', async () => {
+    await load()
+    expand(1)
+    expect(closed()).toBe('')
+    press('Variables')
+    expect(closed()).toBe('variables')
+    press('Code')
+    expect(closed()).toBe('code variables')
+    press('Output')
+    expect(closed()).toBe('variables output')
+    // What is open stays open for the next cell.
+    press('Next cell: Fit a model')
+    expect(closed()).toBe('variables output')
+    expect($$('.qpyodide-view-fold').map((fold) => fold.getAttribute('aria-expanded'))).toEqual(['true', 'false', 'false'])
+    press('Variables')
+    expect(closed()).toBe('output')
+    expect($('.qpyodide-view-variables .qpyodide-cell-variables').hidden).toBe(false)
+    press('Variables')
+    expect(closed()).toBe('variables output')
+  })
+
+  it('closes the list of variables at Esc', async () => {
+    await load()
+    expand(1)
+    const list = $('.qpyodide-view-variables .qpyodide-variables-list')
+    list.focus()
+    key(list, 'Escape')
+    expect(closed()).toBe('variables')
+    expect(ctx.document.activeElement).toBe($('.qpyodide-view-head-variables .qpyodide-view-fold'))
+    expect(view()).toBe(area(1))
+  })
+
+  it('starts without the variables on narrower screens', async () => {
+    await load({ width: 800 })
+    expand(1)
+    expect(closed()).toBe('variables')
+  })
+
+  it('shows the output again once the code runs', async () => {
+    await load()
+    expand(1)
+    press('Output')
+    expect(closed()).toBe('output')
+    ctx.qpyodide.page.cells[0].run()
+    engine.runs[0].handlers.onStart?.()
+    expect(closed()).toBe('')
+  })
+
+  it('lists the variables that the cell uses', async () => {
+    await load()
+    expand(1)
+    const refresh = (id, variables) => engine.emit('variables', variables)
+    const x = { envir: '', name: 'x', type: 'int', value: '1', opens: false }
+    const y = { ...x, envir: 'fit', name: 'y' }
+    refresh(1, [x, y])
+    const names = () => $$('.qpyodide-view-variables tbody tr').map((row) => row.cells[0].textContent.trim())
+    expect(names()).toEqual(['x'])
+    expect($('.qpyodide-view-variables .qpyodide-variables-envir')).toBe(null)
+    press('Next cell: Fit a model')
+    refresh(2, [x, y])
+    expect(names()).toEqual(['y'])
+    expect($('.qpyodide-view-variables').textContent).toContain('In fit')
+  })
+
+  it('has Stop in place of Restart while something runs', async () => {
+    await load()
+    expand(1)
+    const shown = () => $$('.qpyodide-view-session button').filter((button) => !button.hidden).map((button) => button.textContent.trim())
+    expect(shown()).toEqual(['History', 'Restart'])
+    press('Restart')
+    expect(engine.restart).toHaveBeenCalled()
+    $('.qpyodide-view-restart').focus()
+    ctx.qpyodide.page.cells[3].run()
+    engine.runs[0].handlers.onStart?.()
+    expect(shown()).toEqual(['History', 'Stop'])
+    expect(ctx.document.activeElement).toBe($('.qpyodide-view-stop'))
+    press('Stop')
+    expect(engine.runs[0].stop).toHaveBeenCalled()
+    engine.runs[0].end()
+    await engine.runs[0].done
+    expect(shown()).toEqual(['History', 'Restart'])
+  })
+
+  it('leaves the editor at Esc, and then the view', async () => {
+    await load()
+    $('#qpyodide-editor-1').innerHTML = '<div class="monaco-editor"><textarea></textarea><div class="suggest-widget visible"></div></div>'
+    const passed = vi.fn()
+    ctx.document.addEventListener('keydown', passed)
+    expand(1)
+    const code = $('#qpyodide-editor-1 textarea')
+    code.focus()
+    key(code, 'Escape')
+    expect(ctx.document.activeElement).toBe(code)
+    $('.suggest-widget').classList.remove('visible')
+    key(code, 'Escape')
+    expect(ctx.document.activeElement).toBe($('#qpyodide-button-run-1'))
+    key(ctx.document.activeElement, 'Escape')
+    expect(view()).toBe(null)
+    // Slides would turn at some keys.
+    expect(passed).not.toHaveBeenCalled()
+  })
+
+  it('opens with only the output from a button on a plot, and goes back to it', async () => {
+    await load()
+    const [enlarge] = ctx.qpyodide.enlargeButton()
+    $('#qpyodide-output-1').append(enlarge)
+    enlarge.focus()
+    enlarge.click()
+    expect([view(), closed().split(' ').includes('code')]).toEqual([area(1), true])
+    // There may be other plots and text above it.
+    await vi.waitFor(() => expect(ctx.HTMLElement.prototype.scrollIntoView.mock.contexts).toContain(enlarge.parentElement))
+    key(area(1), 'Escape')
+    expect(ctx.document.activeElement).toBe(enlarge)
+  })
+
+  it('hears the keys when nothing has the focus', async () => {
+    await load()
+    const passed = vi.fn()
+    ctx.document.addEventListener('keydown', passed)
+    expand(1)
+    // A button that gets disabled loses it.
+    ctx.document.activeElement.blur()
+    key(ctx.document.body, 'ArrowRight')
+    expect(passed).not.toHaveBeenCalled()
+    key(ctx.document.body, 'Escape')
+    expect(view()).toBe(null)
+    key(ctx.document.body, 'Escape')
+    expect(passed).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens a cell from the history', async () => {
+    await load()
+    expect(ctx.qpyodide.expandedView.follow(2)).toBe(false)
+    expand(1)
+    expect(ctx.qpyodide.expandedView.follow(2)).toBe(true)
+    expect(view()).toBe(area(2))
+    // One that can't show is on the page.
+    expect(ctx.qpyodide.expandedView.follow(3)).toBe(false)
+    expect(view()).toBe(null)
+  })
+
+  it('has the variables come up from below on phones', async () => {
+    await load({ width: 390 })
+    expand(1)
+    expect(closed()).toBe('')
+    expect(view().dataset.sheet).toBe('')
+    press('Show the variables')
+    expect(view().dataset.sheet).toBe('variables')
+    expect(ctx.document.activeElement).toBe($('.qpyodide-view-variables .qpyodide-close'))
+    key(ctx.document.activeElement, 'Escape')
+    expect(view().dataset.sheet).toBe('')
+    expect(ctx.document.activeElement.getAttribute('aria-label')).toBe('Show the variables')
+    press('Show the variables')
+    $('.qpyodide-view-shade').click()
+    expect(view().dataset.sheet).toBe('')
+    key(ctx.document.activeElement, 'Escape')
+    expect(view()).toBe(null)
+  })
+})

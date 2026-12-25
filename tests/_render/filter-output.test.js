@@ -373,6 +373,15 @@ describe('escaping', () => {
   })
 })
 
+describe('the expanded view', () => {
+  it('is on every page with a cell to edit, unless the author turns it off', () => {
+    const has = (name) => ['qpyodide.expandButton = ', '.qpyodide-expanded {'].map((part) => renderFixture(name).includes(part))
+    expect(has('basic-cell')).toEqual([true, true])
+    expect(has('no-expanded-view')).toEqual([false, false])
+    expect(has('only-output')).toEqual([false, false])
+  })
+})
+
 describe('formats', () => {
   it('revealjs defaults the editor font scale to 0.5', () => {
     const html = renderFixture('revealjs', 'revealjs')

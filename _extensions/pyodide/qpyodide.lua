@@ -59,6 +59,9 @@ local showLanguageLogo = "auto"
 ---@type string
 local loadOnDemand = "auto"
 
+-- Whether readers can let a cell fill the window
+local hasExpandedView = true
+
 --- Packages to install with micropip once Python starts.
 ---@type string[]
 local packages = {}
@@ -198,6 +201,11 @@ local pyodideOptions = {
   -- Load Python once a reader uses it.
   { key = "load-on-demand", apply = function(value)
     loadOnDemand = autoOrSwitch("load-on-demand", value)
+  end },
+
+  -- Let readers fill the window with a cell.
+  { key = "expanded-view", apply = function(value)
+    hasExpandedView = pandoc.utils.stringify(value) ~= "false"
   end },
 
   -- Install these packages with micropip at startup.
@@ -356,6 +364,15 @@ local function provideIsolationWorker()
   copy:close()
 end
 
+--- Whether the page has a cell that readers can edit
+---@return boolean
+local function hasInteractiveCells()
+  for _, cell in ipairs(qpyodideCapturedCodeBlocks) do
+    if cell.options["context"] == "interactive" then return true end
+  end
+  return false
+end
+
 --- Add everything the page needs, once, after every cell has been seen.
 local function ensurePyodideSetup()
   local indexURL = utils.buildIndexUrl(customBaseUrl, pyodideVersion, buildVariant)
@@ -387,6 +404,11 @@ local function ensurePyodideSetup()
 
   for _, file in ipairs(PAGE_SCRIPTS) do
     quarto.doc.include_text("in-header", wrap(readTemplateFile(file), "module"))
+  end
+
+  if hasExpandedView and hasInteractiveCells() then
+    quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-expanded-view.css"), "css"))
+    quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-expanded-view.js"), "module"))
   end
 
   if quarto.doc.is_format("revealjs") then

@@ -1,0 +1,13 @@
+---
+title: Without the expanded view
+format: html
+engine: markdown
+pyodide:
+  expanded-view: false
+filters:
+  - pyodide
+---
+
+```{pyodide-python}
+1 + 1
+```

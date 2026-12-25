@@ -189,7 +189,7 @@ body:is(.quarto-dark, .qpyodide-dark),
 }
 
 .qpyodide-button:focus-visible,
-.qpyodide-figure-download:focus-visible,
+:is(.qpyodide-figure-download, .qpyodide-plot-enlarge):focus-visible,
 .qpyodide-dialog button:focus-visible {
   outline: 2px solid var(--qpyodide-focus);
   outline-offset: 2px;
@@ -882,7 +882,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   margin-top: 0.25rem;
 }
 
-.qpyodide-figure-download {
+:is(.qpyodide-figure-download, .qpyodide-plot-enlarge) {
   position: absolute;
   top: 0.4rem;
   right: 0.4rem;
@@ -898,8 +898,13 @@ body:is(.quarto-dark, .qpyodide-dark),
   transition: opacity 0.15s ease-in-out;
 }
 
-.qpyodide-figure:hover .qpyodide-figure-download,
-.qpyodide-figure:focus-within .qpyodide-figure-download {
+/* To the left of the other */
+.qpyodide-plot-enlarge {
+  right: calc(1.3rem + 18px);
+}
+
+.qpyodide-figure:hover :is(.qpyodide-figure-download, .qpyodide-plot-enlarge),
+.qpyodide-figure:focus-within :is(.qpyodide-figure-download, .qpyodide-plot-enlarge) {
   opacity: 1;
 }
 
@@ -959,14 +964,14 @@ body:is(.quarto-dark, .qpyodide-dark),
 
   .qpyodide-button,
   .qpyodide-toast,
-  .qpyodide-figure-download {
+  :is(.qpyodide-figure-download, .qpyodide-plot-enlarge) {
     transition: none;
   }
 }
 
 /* Touch screens have no pointer to bring the button up. */
 @media (hover: none) {
-  .qpyodide-figure-download {
+  :is(.qpyodide-figure-download, .qpyodide-plot-enlarge) {
     opacity: 1;
   }
 }

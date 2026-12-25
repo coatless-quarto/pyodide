@@ -151,7 +151,7 @@
       start()
     }
 
-    qpyodide.page = { engine, cells }
+    qpyodide.page = { engine, cells, panel }
     return qpyodide.page
   }
 

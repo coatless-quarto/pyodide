@@ -130,12 +130,11 @@
     editor.onDidChangeModelContent(() => onChange?.(editor.getValue()))
 
     // Grow with the code, up to editor-max-height. The extra 2 px keeps a
-    // vertical scroll bar from appearing.
+    // vertical scroll bar from appearing. The expanded view lifts the limit.
     const maxHeight = Number(options['editor-max-height'])
+    container.style.maxHeight = maxHeight > 0 ? `${maxHeight}px` : ''
     const updateHeight = () => {
-      const contentHeight = editor.getContentHeight() + 2
-      const height = maxHeight > 0 ? Math.min(contentHeight, maxHeight) : contentHeight
-      container.style.height = `${height}px`
+      container.style.height = `${editor.getContentHeight() + 2}px`
       editor.layout()
     }
     editor.onDidContentSizeChange(updateHeight)

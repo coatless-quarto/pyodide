@@ -21,6 +21,16 @@
     strip.className = 'qpyodide-plot-strip'
     strip.setAttribute('role', 'group')
     strip.setAttribute('aria-label', 'Plots')
+    strip.addEventListener('keydown', (event) => {
+      const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+      if (!step || event.altKey || event.ctrlKey || event.metaKey) return
+      // On slides, these keys would go to another one.
+      event.stopPropagation()
+      event.preventDefault()
+      const next = strip.children[[...strip.children].indexOf(event.target) + step]
+      next?.focus()
+      next?.click()
+    })
     block.append(strip)
     return block
   }

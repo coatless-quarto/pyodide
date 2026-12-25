@@ -410,7 +410,9 @@
       this.engine.on('restarting', () => this.showNumber(null))
 
       left.append(...languageLogo(this.showLanguageLogo), this.runButton, this.runNumber, this.status)
-      right.append(...this.environmentTag(), this.resetButton, this.copyButton)
+      // Authors can leave the expanded view out of the page.
+      const expandButton = qpyodide.expandButton?.(root) ?? []
+      right.append(...this.environmentTag(), this.resetButton, this.copyButton, ...expandButton)
       toolbar.append(left, right)
 
       this.editorArea = element('div', { id: `qpyodide-editor-${id}`, className: 'qpyodide-editor' })
@@ -450,9 +452,22 @@
       if (!envir || envir === 'global') return []
       const tag = iconButton(`qpyodide-button-envir-${this.id}`, 'qpyodide-button-envir', 'table', `Environment ${envir}`)
       tag.title = `This cell keeps its variables in the environment “${envir}”. Click to view them.`
-      this.variables = new qpyodide.CellVariables(this.engine, { id: `qpyodide-variables-${this.id}`, envir, tag, prepared: Boolean(this.setup), inherit: this.options.inherit !== 'false' })
-      if (this.options['read-only'] !== 'true') this.variables.adder = () => ({ add: (code) => this.addCode(code) })
+      this.variables = this.listVariables({ id: `qpyodide-variables-${this.id}`, tag })
       return [tag]
+    }
+
+    /** A list of the variables that the code can use. `tag` is the button that opens it. */
+    listVariables({ id, tag }) {
+      const { envir = 'global', inherit } = this.options
+      const variables = new qpyodide.CellVariables(this.engine, {
+        id,
+        tag,
+        envir: envir === 'global' ? '' : envir,
+        prepared: Boolean(this.setup),
+        inherit: inherit !== 'false',
+      })
+      if (this.options['read-only'] !== 'true') variables.adder = () => ({ add: (code) => this.addCode(code) })
+      return variables
     }
 
     /** Number the cell's last run, as Jupyter does. */
@@ -480,6 +495,7 @@
         .then((editor) => {
           this.editor = editor
           this.editorPlaceholder.remove()
+          qpyodide.expandedView?.update()
           return editor
         })
         .catch((error) => {

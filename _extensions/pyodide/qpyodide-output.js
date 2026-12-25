@@ -235,6 +235,8 @@
     button.addEventListener('click', () => {
       downloadImage(src, `${label}-${index}.${IMAGE_EXTENSIONS[mime] || 'png'}`)
     })
+    // Authors can leave the expanded view out of the page.
+    if (options.context === 'interactive') figure.append(...(qpyodide.enlargeButton?.() ?? []))
     figure.appendChild(button)
 
     if (caption) {

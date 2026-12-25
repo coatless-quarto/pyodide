@@ -110,6 +110,7 @@
     button.append(qpyodide.icon('reply'), element('span', '', 'Reuse'))
     button.addEventListener('click', () => {
       dialog.close()
+      qpyodide.expandedView?.follow(cell.id)
       cell.replaceCode(code)
     })
     return [button]
@@ -140,7 +141,11 @@
       const link = element('a', '', qpyodide.cellName(entry.label))
       link.href = `#${entry.target}`
       link.title = 'Go to this cell'
-      link.addEventListener('click', () => dialog.close())
+      link.addEventListener('click', (event) => {
+        dialog.close()
+        const cell = qpyodide.page?.cells.find((each) => each.element?.id === entry.target)
+        if (cell && qpyodide.expandedView?.follow(cell.id)) event.preventDefault()
+      })
       name.append(link)
     } else {
       name.append(qpyodide.cellName(entry.label))
