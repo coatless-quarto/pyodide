@@ -2475,6 +2475,14 @@ button.qpyodide-button.qpyodide-variables-copy {
   --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 1a.5.5 0 0 0-.5.5v4a.5.5 0 0 1-1 0v-4A1.5 1.5 0 0 1 1.5 0h4a.5.5 0 0 1 0 1h-4zM10 .5a.5.5 0 0 1 .5-.5h4A1.5 1.5 0 0 1 16 1.5v4a.5.5 0 0 1-1 0v-4a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 1-.5-.5zM.5 10a.5.5 0 0 1 .5.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 1 0 1h-4A1.5 1.5 0 0 1 0 14.5v-4a.5.5 0 0 1 .5-.5zm15 0a.5.5 0 0 1 .5.5v4a1.5 1.5 0 0 1-1.5 1.5h-4a.5.5 0 0 1 0-1h4a.5.5 0 0 0 .5-.5v-4a.5.5 0 0 1 .5-.5z'/%3E%3C/svg%3E");
 }
 
+.qpyodide-icon[data-icon="page-up"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5z'/%3E%3C/svg%3E");
+}
+
+.qpyodide-icon[data-icon="page-down"] {
+  --qpyodide-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1z'/%3E%3C/svg%3E");
+}
+
 </style>
 <style type="text/css">
 /* Help pages, which qpyodide-help-pages.js lays out */
@@ -6367,11 +6375,11 @@ globalThis.qpyodideConfig = {"cells":[{"code":"print(\"Welcome to behind the sce
     }
 
     /** Run the interactive cells in order, ending at the first that fails or is stopped. */
-    runAll() {
+    runAll(cells = this.cells) {
       this.stoppedAt = null
       const queued = []
       let ended = false
-      for (const cell of this.cells) {
+      for (const cell of cells) {
         // Heard before the next cell can start.
         const onDone = ({ error, stopped }) => {
           // Taking one cell out of the queue doesn't end the rest.
@@ -7503,7 +7511,7 @@ div.qpyodide-interactive-area.qpyodide-expanded {
   min-width: 5.9em;
 }
 
-.qpyodide-view-stop .qpyodide-icon {
+:is(.qpyodide-view-stop, .qpyodide-view-halt) .qpyodide-icon {
   color: var(--qpyodide-stop);
 }
 
@@ -7589,7 +7597,8 @@ div.qpyodide-interactive-area.qpyodide-expanded {
 
 .qpyodide-view-cells {
   grid-area: 2 / cells / -1;
-  width: clamp(13rem, 17vw, 18rem);
+  /* At least as wide as the buttons above the list */
+  width: clamp(14rem, 17vw, 18rem);
   background-color: var(--qpyodide-toolbar-bg);
   border-right: 1px solid var(--qpyodide-border);
 }
@@ -7599,6 +7608,59 @@ div.qpyodide-interactive-area.qpyodide-expanded {
   min-height: 0;
   overflow-y: auto;
   padding: 0 0.4rem 0.6rem;
+}
+
+/* Buttons in one piece, in line with the marks and the names below */
+.qpyodide-view-runs {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0.1rem 0.6rem 0.5rem 0.85rem;
+  font-size: var(--qpyodide-view-small);
+}
+
+.qpyodide-view-runs > .qpyodide-icon {
+  flex: none;
+  margin-right: 0.55rem;
+  color: var(--qpyodide-ready);
+  font-size: 0.75em;
+}
+
+.qpyodide-view-runs:not(:has(.qpyodide-button:not([aria-disabled]))) > .qpyodide-icon {
+  color: var(--qpyodide-muted);
+}
+
+.qpyodide-expanded .qpyodide-view-runs .qpyodide-button {
+  gap: 0.25rem;
+  margin-left: -1px;
+  padding: 0.25rem 0.45rem;
+  font-size: inherit;
+  white-space: nowrap;
+  background-color: var(--qpyodide-button-bg);
+  border-color: var(--qpyodide-button-border);
+  border-radius: 0;
+}
+
+.qpyodide-expanded .qpyodide-view-runs .qpyodide-button:first-of-type {
+  margin-left: 0;
+  border-radius: 0.3rem 0 0 0.3rem;
+}
+
+.qpyodide-expanded .qpyodide-view-runs .qpyodide-button:last-of-type {
+  border-radius: 0 0.3rem 0.3rem 0;
+}
+
+.qpyodide-expanded .qpyodide-view-runs .qpyodide-button:focus-visible {
+  z-index: 1;
+}
+
+.qpyodide-expanded :is(.qpyodide-view-runs, .qpyodide-view-menu) .qpyodide-button:hover:not([aria-disabled]) {
+  background-color: var(--qpyodide-button-hover);
+}
+
+.qpyodide-expanded :is(.qpyodide-view-runs, .qpyodide-view-menu) .qpyodide-button[aria-disabled] {
+  color: color-mix(in srgb, var(--qpyodide-muted) 60%, transparent);
+  cursor: default;
 }
 
 .qpyodide-view-cell {
@@ -7667,12 +7729,141 @@ div.qpyodide-interactive-area.qpyodide-expanded {
   white-space: nowrap;
 }
 
+.qpyodide-view-since {
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* Exercises have more buttons, and the list says it, too. */
+@container (max-width: 22rem) {
+  .qpyodide-editor-toolbar:has(.qpyodide-button-check) .qpyodide-view-since {
+    display: none;
+  }
+}
+
 /* Edited since it ran: the mark is empty again, but keeps its color. */
 .qpyodide-view-cell[data-edited] .qpyodide-toc-mark {
   background-color: transparent;
 }
 
 /* The code */
+
+/* One piece with Run */
+.qpyodide-expanded .qpyodide-button-run:has(+ .qpyodide-view-more:not([hidden])) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.qpyodide-expanded .qpyodide-view-more {
+  align-self: stretch;
+  margin-left: calc(-0.25rem - 1px);
+  padding-inline: 0.5rem;
+  background-color: var(--qpyodide-button-bg);
+  border-color: var(--qpyodide-button-border);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.qpyodide-expanded .qpyodide-view-more:is(:hover, [aria-expanded="true"]) {
+  background-color: var(--qpyodide-button-hover);
+}
+
+/* Like Run, which is off at the same time */
+.qpyodide-expanded .qpyodide-view-more[aria-disabled] {
+  background-color: transparent;
+  border-color: transparent;
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Other buttons turn blue while what they open shows. */
+.qpyodide-expanded .qpyodide-view-more.qpyodide-button .qpyodide-icon {
+  height: 0.75em;
+  color: inherit;
+}
+
+.qpyodide-view-menu {
+  position: fixed;
+  inset: auto;
+  min-width: 14rem;
+  margin: 0;
+  padding: 0.3rem;
+  color: var(--qpyodide-text);
+  background-color: var(--qpyodide-button-bg);
+  border: 1px solid var(--qpyodide-button-border);
+  border-radius: 0.4rem;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.14);
+}
+
+.qpyodide-expanded .qpyodide-view-menu .qpyodide-button {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  font-size: var(--qpyodide-view-ui);
+}
+
+.qpyodide-view-way {
+  flex: none;
+  width: 1.1em;
+}
+
+.qpyodide-view-many {
+  margin-left: auto;
+  padding-left: 1.5rem;
+  color: var(--qpyodide-muted);
+  font-size: var(--qpyodide-view-small);
+}
+
+/* What another cell does takes the place of what this one waits for. */
+.qpyodide-view-news {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.2rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.85rem;
+  font-size: var(--qpyodide-view-ui);
+  background-color: var(--qpyodide-input-bg);
+  border-top: 1px solid var(--qpyodide-border);
+}
+
+.qpyodide-expanded .qpyodide-activity:has(+ .qpyodide-view-news:not([hidden])) {
+  display: none;
+}
+
+.qpyodide-view-says {
+  flex: 1;
+  min-width: 0;
+}
+
+.qpyodide-view-news .qpyodide-icon-spinner {
+  flex: none;
+  color: var(--qpyodide-focus);
+}
+
+.qpyodide-view-news[data-phase="waiting"] .qpyodide-icon-spinner {
+  border-right-color: currentColor;
+  animation: none;
+}
+
+.qpyodide-view-news[data-phase="error"] {
+  background-color: transparent;
+}
+
+.qpyodide-view-news[data-phase="error"] .qpyodide-icon-spinner,
+.qpyodide-view-halt {
+  display: none;
+}
+
+.qpyodide-expanded .qpyodide-view-news .qpyodide-button {
+  flex: none;
+  font-size: inherit;
+}
+
+.qpyodide-expanded .qpyodide-view-show {
+  border-color: var(--qpyodide-button-border);
+}
 
 .qpyodide-expanded .qpyodide-editor-toolbar {
   position: sticky;
@@ -7814,6 +8005,10 @@ div.qpyodide-interactive-area.qpyodide-expanded[data-closed~="output"] > .qpyodi
 
 .qpyodide-expanded[data-closed~="cells"] .qpyodide-view-cells {
   width: 2.5rem;
+}
+
+.qpyodide-expanded[data-closed~="cells"] .qpyodide-view-runs {
+  display: none;
 }
 
 .qpyodide-expanded[data-closed~="cells"] .qpyodide-view-cells > .qpyodide-view-body {
@@ -8069,6 +8264,31 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     padding: 0.55rem 0.5rem;
   }
 
+  .qpyodide-view-runs {
+    padding: 0.25rem 0.85rem 0.75rem;
+    font-size: 1rem;
+  }
+
+  .qpyodide-view-runs > .qpyodide-icon {
+    width: 0.75rem;
+    font-size: 0.75rem;
+  }
+
+  .qpyodide-expanded .qpyodide-view-runs .qpyodide-button {
+    min-height: 2.6rem;
+    padding-inline: 0.9rem;
+  }
+
+  .qpyodide-expanded .qpyodide-view-menu .qpyodide-button {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+
+  /* The bar has no Stop here. */
+  .qpyodide-expanded .qpyodide-view-halt {
+    display: inline-flex;
+  }
+
   .qpyodide-view-cell[aria-current] {
     background-color: var(--qpyodide-toolbar-bg);
     box-shadow: none;
@@ -8127,6 +8347,12 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
   const NARROWEST = 260
   // How far down a reader drags what came up from below to put it away
   const FAR = 60
+  // Which cells to run, from the one that shows
+  const WAYS = [
+    { name: 'Above', icon: 'page-up', title: 'Run the cells above, then this one', from: (cells, at) => cells.slice(0, at + 1) },
+    { name: 'All', title: 'Run all cells', from: (cells) => cells },
+    { name: 'Below', icon: 'page-down', title: 'Run this cell, then those below', from: (cells, at) => cells.slice(at) },
+  ]
 
   // What Python's cells and its panel have for the view
   const cellOf = (element) => qpyodide.page.cells.find((cell) => cell.element === element)
@@ -8145,6 +8371,19 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     fit: (element) => cellOf(element).arrangeOutput(),
     get isReady() { return qpyodide.page.panel.state().phase !== 'idle' },
     get isBusy() { return Boolean(qpyodide.page.panel.state().busy) },
+    /** Whether several cells can run now */
+    get canRun() {
+      const { panel } = qpyodide.page
+      return panel.state().phase !== 'failed' && !panel.cells.some((cell) => cell.pending)
+    },
+    run: (elements) => qpyodide.page.panel.runAll(elements.map(cellOf)),
+    /** The cell that runs, waits for an answer or ended the others, and how many are in line */
+    get news() {
+      const { panel } = qpyodide.page
+      const { cell, phase, busy } = panel.state()
+      if (busy) return cell ? { cell: cell.element, phase, inLine: panel.cells.filter((each) => each.pending).length - 1 } : null
+      return panel.stoppedAt?.phase === 'error' ? { cell: panel.stoppedAt.element, phase: 'error', inLine: 0 } : null
+    },
     restart: () => qpyodide.page.engine.restart(),
     stop: () => qpyodide.page.panel.stopAll(),
     openHistory: () => qpyodide.history.openDialog(),
@@ -8276,6 +8515,9 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
       this.folds = {}
       this.list = element('div', 'qpyodide-view-body')
       this.cellsPart = this.part('cells', 'Cells', this.list)
+      this.list.before(this.buildRuns())
+      this.buildMenu()
+      this.buildNews()
       this.since = element('span', 'qpyodide-view-since', 'Edited')
       this.since.title = 'The code changed since it ran'
       this.code = element('div', 'qpyodide-view-body')
@@ -8427,6 +8669,107 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
       arrow.focus({ preventScroll: true })
     }
 
+    /** Buttons above the list that run several cells */
+    buildRuns() {
+      this.runs = WAYS.map(({ name, icon, title }, i) => {
+        const node = button('', title, () => this.run(i), ...(icon ? [qpyodide.icon(icon)] : []), name)
+        node.setAttribute('aria-label', `Run ${name.toLowerCase()}`)
+        return node
+      })
+      const root = element('div', 'qpyodide-view-runs', qpyodide.icon('play'), ...this.runs)
+      root.setAttribute('role', 'group')
+      root.setAttribute('aria-label', 'Run several cells')
+      return root
+    }
+
+    /** The same in a menu next to Run, which says how many cells that is */
+    buildMenu() {
+      this.offers = WAYS.map(({ name, icon, title }, i) => {
+        const sign = element('span', 'qpyodide-view-way', ...(icon ? [qpyodide.icon(icon)] : []))
+        const node = button('', title, () => this.run(i), sign, element('span', '', name), element('span', 'qpyodide-view-many'))
+        node.setAttribute('role', 'menuitem')
+        return node
+      })
+      const menu = element('div', 'qpyodide-view-menu', ...this.offers)
+      menu.popover = 'auto'
+      menu.setAttribute('role', 'menu')
+      this.menu = menu
+      this.more = iconButton('qpyodide-view-more', 'Run other cells', 'chevron-down', () => {})
+      this.more.setAttribute('aria-haspopup', 'menu')
+      menu.addEventListener('toggle', ({ newState }) => {
+        this.more.setAttribute('aria-expanded', String(newState === 'open'))
+        if (newState !== 'open') return
+        const { left, bottom } = this.more.previousElementSibling.getBoundingClientRect()
+        menu.style.left = `${left}px`
+        menu.style.top = `${bottom + 4}px`
+        this.offers.find((offer) => !offer.ariaDisabled)?.focus({ preventScroll: true })
+      })
+      menu.addEventListener('keydown', (event) => {
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
+        if (!step) return
+        event.preventDefault()
+        const at = this.offers.indexOf(document.activeElement)
+        this.offers[(at + step + this.offers.length) % this.offers.length].focus()
+      })
+    }
+
+    /** What another cell does, below the code */
+    buildNews() {
+      const spinner = element('span', 'qpyodide-icon-spinner')
+      spinner.setAttribute('aria-hidden', 'true')
+      this.says = element('span', 'qpyodide-view-says')
+      this.halt = button('qpyodide-view-halt', 'Stop the running cell, and those that wait', () => page.stop(), qpyodide.icon('stop'), 'Stop')
+      this.show = button('qpyodide-view-show', 'Go to that cell', () => this.showOther(), 'Show it')
+      this.news = element('div', 'qpyodide-view-news', spinner, this.says, this.halt, this.show)
+      this.news.setAttribute('role', 'status')
+    }
+
+    showOther() {
+      const { cell } = page.news
+      this.move(cell)
+      // It may ask for something.
+      const next = page.outputOf(cell).querySelector('input:enabled') ?? cell
+      next.focus({ preventScroll: true })
+    }
+
+    /** Run the cells of one of the `WAYS`. */
+    run(i) {
+      const cells = this.ways[i]
+      if (this.menu.offsetWidth) this.menu.hidePopover()
+      if (cells.length < 2 || !page.canRun) return
+      this.closeSheet()
+      page.run(cells)
+    }
+
+    updateRuns() {
+      const { canRun } = page
+      // Not `disabled`: a button that has the focus would lose it.
+      const turn = (node, isOn) => {
+        if (isOn) node.removeAttribute('aria-disabled')
+        else node.setAttribute('aria-disabled', 'true')
+      }
+      this.ways.forEach((cells, i) => {
+        for (const node of [this.runs[i], this.offers[i]]) turn(node, canRun && cells.length > 1)
+      })
+      turn(this.more, canRun)
+      this.more.popoverTargetElement = canRun ? this.menu : null
+    }
+
+    updateNews() {
+      const { news } = page
+      const isElsewhere = Boolean(news) && news.cell !== this.cell
+      this.news.hidden = !isElsewhere
+      if (!isElsewhere) return
+      const { cell, phase, inLine } = news
+      const words = { running: 'Running', waiting: 'Waiting for an answer in', error: 'Stopped at an error in' }
+      const text = `${words[phase]} “${nameOf(cell) || 'another cell'}”${inLine > 0 ? `, ${inLine} waiting` : ''}`
+      // Screen readers would read it out each time.
+      if (this.says.textContent !== text) this.says.textContent = text
+      this.news.dataset.phase = phase
+      this.halt.hidden = phase === 'error'
+      this.show.hidden = phase === 'running' || !canShow(cell)
+    }
+
     /** Go to a cell of the list, which has the focus on wide screens, and goes away on phones. */
     choose(cell) {
       this.sheet = ''
@@ -8490,6 +8833,12 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
       const { scrollTop } = this.list
       this.items = this.cells.map((each, i) => this.makeItem(each, nameOf(each) || `Cell ${i + 1}`))
       this.list.replaceChildren(...this.items.map((item) => item.button))
+      this.ways = WAYS.map(({ from }) => from(this.cells, at))
+      this.offers.forEach((offer, i) => {
+        const many = `${this.ways[i].length} ${this.ways[i].length === 1 ? 'cell' : 'cells'}`
+        offer.lastChild.textContent = many
+        offer.setAttribute('aria-label', `Run ${WAYS[i].name.toLowerCase()}, ${many}`)
+      })
 
       this.pageSize = page.textSize(cell)
       this.editor = null
@@ -8504,11 +8853,14 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
       })
       cell.prepend(this.bar, this.cellsPart, this.left, this.divider)
       cell.querySelector('.qpyodide-cell-status').after(this.since)
+      cell.querySelector('.qpyodide-button-run').after(this.more)
+      this.more.hidden = this.cells.length < 2
+      cell.querySelector('.qpyodide-activity').after(this.news)
       // The menu of an exercise doesn't list those that are `hidden`.
       this.own = [...cell.querySelectorAll('.qpyodide-button-envir, .qpyodide-button-expand')]
       for (const each of this.own) each.hidden = true
       output.before(this.outputHead, this.empty)
-      cell.append(this.shade)
+      cell.append(this.shade, this.menu)
       this.shared = this.listOf(cell)
       this.variables.replaceChildren(this.shared.root)
       this.folds.variables.setAttribute('aria-controls', this.shared.root.id)
@@ -8546,7 +8898,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
       if (!cell.getAttribute('style')) cell.removeAttribute('style')
       cell.classList.remove('qpyodide-expanded')
       for (const [mark, node] of this.moved) mark.replaceWith(node)
-      for (const node of [this.bar, this.cellsPart, this.left, this.divider, this.since, this.outputHead, this.empty, this.shade]) node.remove()
+      for (const node of [this.bar, this.cellsPart, this.left, this.divider, this.since, this.more, this.news, this.outputHead, this.empty, this.shade, this.menu]) node.remove()
       for (const node of this.aside) node.inert = false
       for (const each of this.own) each.hidden = false
       const editor = page.editorOf(cell)
@@ -8658,6 +9010,8 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
       }
 
       this.updateList()
+      this.updateRuns()
+      this.updateNews()
       const { phase } = cell.dataset
       const isNews = phase !== this.phase && ['running', 'error'].includes(phase)
       this.phase = phase
@@ -8668,7 +9022,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
       if (event.key !== 'Escape') return
       const { target } = event
       // The browser closes an open menu.
-      if ([...this.cell.querySelectorAll('.qpyodide-menu')].some((menu) => menu.offsetWidth)) return
+      if ([...this.cell.querySelectorAll('.qpyodide-menu, .qpyodide-view-menu')].some((menu) => menu.offsetWidth)) return
       if (target.closest('.monaco-editor')) {
         // The editor closes its suggestions first. Then the keyboard can leave it.
         if (this.cell.querySelector(':is(.suggest-widget, .find-widget, .parameter-hints-widget).visible')) return
