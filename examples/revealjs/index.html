@@ -1124,6 +1124,63 @@
     }
   }
 
+  /* One plot at a time, and small ones to choose from. Paper shows all of them. */
+  .qpyodide-plot-strip {
+    display: flex;
+    flex-basis: 100%;
+    gap: 0.5rem;
+    /* As wide as the plot, and not the other way around */
+    contain: inline-size;
+    margin: -3px;
+    padding: 3px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .qpyodide-plot-strip button {
+    flex: none;
+    width: 5.25rem;
+    padding: 3px;
+    background: none;
+    border: 1px solid var(--qpyodide-border);
+    border-radius: 0.25rem;
+    opacity: 0.65;
+    cursor: pointer;
+  }
+
+  .qpyodide-plot-strip button:is(:hover, [aria-pressed="true"]) {
+    opacity: 1;
+  }
+
+  .qpyodide-plot-strip button[aria-pressed="true"] {
+    border-color: var(--qpyodide-focus);
+    box-shadow: 0 0 0 1px var(--qpyodide-focus);
+  }
+
+  .qpyodide-plot-strip button:focus-visible {
+    outline: 2px solid var(--qpyodide-focus);
+    outline-offset: 1px;
+  }
+
+  .qpyodide-plot-strip button > * {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0;
+  }
+
+  @media not print {
+    .qpyodide-plot-other {
+      display: none;
+    }
+  }
+
+  @media print {
+    .qpyodide-plot-strip {
+      display: none;
+    }
+  }
+
   /* ----------------------------------------------------------------- dialog */
 
   .qpyodide-dialog {
@@ -3986,6 +4043,102 @@
 
   </script>
   <script type="module">
+  // Three or more plots in a row would fill several screens. So one of them shows, with
+  // small copies below it to choose from.
+  (function () {
+    const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
+
+    const FIGURE = '.qpyodide-figure'
+    const BLOCK = '.qpyodide-plots'
+    const OTHER = 'qpyodide-plot-other'
+
+    const plotsIn = (block) => [...block.querySelectorAll(FIGURE)]
+    const stripOf = (block) => block.lastElementChild
+
+    /** The image that shows in a figure, or in a block with several of them. */
+    qpyodide.shownPlot = (figure) => (figure.querySelector(`${FIGURE}:not(.${OTHER})`) ?? figure).querySelector('img')
+
+    /** A block that several plots share, which looks like a figure to everything around it. */
+    function createBlock() {
+      const block = document.createElement('div')
+      block.className = 'qpyodide-figure qpyodide-plots'
+      const strip = document.createElement('div')
+      strip.className = 'qpyodide-plot-strip'
+      strip.setAttribute('role', 'group')
+      strip.setAttribute('aria-label', 'Plots')
+      block.append(strip)
+      return block
+    }
+
+    function choose(block, chosen) {
+      plotsIn(block).forEach((plot, i) => {
+        plot.classList.toggle(OTHER, plot !== chosen)
+        stripOf(block).children[i].setAttribute('aria-pressed', plot === chosen)
+      })
+    }
+
+    function addPlot(block, plot, onChoose) {
+      stripOf(block).before(plot)
+      const button = document.createElement('button')
+      button.type = 'button'
+      const image = document.createElement('img')
+      image.src = plot.querySelector('img').src
+      image.alt = ''
+      button.append(image)
+      button.addEventListener('click', () => {
+        choose(block, plot)
+        onChoose()
+      })
+      stripOf(block).append(button)
+    }
+
+    /** Show all plots of a block again, one below the other. */
+    function dissolve(block) {
+      for (const plot of plotsIn(block)) {
+        plot.classList.remove(OTHER)
+        block.before(plot)
+      }
+      block.remove()
+    }
+
+    /**
+     * Show one plot at a time where at least so many follow each other. Plots can still
+     * be added after that, so this looks for new ones each time.
+     */
+    qpyodide.groupPlots = function groupPlots(output, { least = 3, onChoose = () => {} } = {}) {
+      const rows = [[]]
+      for (const child of output.children) {
+        if (child.matches(FIGURE)) rows.at(-1).push(child)
+        else if (rows.at(-1).length) rows.push([])
+      }
+
+      for (const row of rows) {
+        let block = row.find((figure) => figure.matches(BLOCK))
+        const added = row.filter((figure) => figure !== block)
+        const count = added.length + (block ? plotsIn(block).length : 0)
+        if (count < least) {
+          if (block) dissolve(block)
+          continue
+        }
+        if (!added.length) continue
+
+        const chosen = block ? plotsIn(block).find((plot) => !plot.classList.contains(OTHER)) : added[0]
+        if (!block) {
+          block = createBlock()
+          added[0].before(block)
+        }
+        for (const plot of added) addPlot(block, plot, onChoose)
+        choose(block, chosen);
+        [...stripOf(block).children].forEach((button, i) => {
+          button.title = `Show plot ${i + 1} of ${count}`
+          button.setAttribute('aria-label', button.title)
+        })
+      }
+    }
+  })()
+
+  </script>
+  <script type="module">
   // quarto-pyodide editor: creates the Monaco editor for an interactive cell.
   // Follows quarto-webr's qwebr-monaco-editor-element.js.
   (function () {
@@ -6601,12 +6754,25 @@
         return this.options.label
       }
 
+      /** Several plots in a row share one place. Without an editor, all output looks like the rest of the page. */
+      groupPlots() {
+        if (this.options.context !== 'interactive') return
+        // Until the end of a run, the second plot may not be the last.
+        qpyodide.groupPlots(this.output, { least: this.pending ? 2 : 3, onChoose: () => this.arrangeOutput() })
+      }
+
+      /** Give everything in the output its place, which slides have less of. */
+      arrangeOutput() {
+        if (qpyodide.fitCell && this.element?.closest('.reveal .slides section')) qpyodide.fitCell(this)
+        else this.groupPlots()
+      }
+
       /** Ask the engine to run `code`; null if this cell already has a run waiting or going. */
       execute(code, hooks, { front = false, onStart, check = false, part = false } = {}) {
         if (this.pending) return null
         const state = { done: false, handle: null }
         this.pending = state
-        this.renderer.onLate = () => qpyodide.fitCell?.(this)
+        this.renderer.onLate = () => this.arrangeOutput()
         hooks.onPending?.()
 
         // Output from the last run stays until this one starts.
@@ -6641,15 +6807,15 @@
           },
           onInput: (prompt, reply) => {
             hooks.onInput?.(prompt, reply)
-            qpyodide.fitCell?.(this)
+            this.arrangeOutput()
           },
           onStream: (name, text) => {
             this.renderer.stream(name, text)
-            qpyodide.fitCell?.(this)
+            this.arrangeOutput()
           },
           onDisplay: (data, metadata) => {
             this.renderer.display(data, metadata)
-            qpyodide.fitCell?.(this)
+            this.arrangeOutput()
           },
           onVerdict: (verdict) => hooks.onVerdict?.(verdict),
           onDone: (result) => {
@@ -6664,7 +6830,7 @@
             this.renderer.finish()
             if (entry) qpyodide.history.finish(entry, result)
             hooks.onDone?.(result)
-            qpyodide.fitCell?.(this)
+            this.arrangeOutput()
           },
         }
 
@@ -7487,11 +7653,9 @@
     const waiting = new Set()
 
     /**
-     * Fit a cell on its slide after a change, before the page is drawn again. Pages
-     * scroll, so there is nothing to do there.
+     * Fit a cell on its slide after a change, before the page is drawn again.
      */
     qpyodide.fitCell = function fitCell(cell) {
-      if (!cell.element.closest('.reveal .slides section')) return
       if (!changed.size) requestAnimationFrame(fitChanged)
       changed.add(cell)
     }
@@ -7508,6 +7672,7 @@
         if (isHidden) continue
         if (['auto', 'scroll'].includes(getComputedStyle(slide).overflowY)) {
           // Authors can let a slide scroll.
+          cell.groupPlots()
           qpyodide.fitHelp(cell.output)
           continue
         }
@@ -7534,9 +7699,10 @@
       // A run holds the height of the one before, so that pages don't jump.
       output.style.minHeight = ''
       putBack(cell)
+      cell.groupPlots()
       shape()
       const figures = [...output.querySelectorAll(':scope > .qpyodide-figure')]
-      const plots = figures.map((figure) => figure.querySelector('img'))
+      const plots = figures.map(qpyodide.shownPlot)
       setColumns(cell, figures, 1)
       resize(plots)
       qpyodide.fitHelp(output, () => -missing())
@@ -7662,7 +7828,7 @@ plt.show()</code></pre></div>
 <section id="quarto-pyodide-countdown" class="slide level2">
 <h2>quarto-{pyodide + countdown}</h2>
 <p>Pair code cells with a <a href="https://github.com/gadenbuie/countdown/tree/main/quarto">countdown timer</a> to allow for practice</p>
-<countdown-timer id="timer_17688bd13cb7f9b383cdb549045bec4729eae284" minutes="00" seconds="05" class="countdown" warn-when="0" update-every="1" play-sound="false" blink-colon="false" start-immediately="false" tabindex="0" style="top: 0;right: 0;">
+<countdown-timer id="timer_84995f39c2925ccb0649b1cb4cda65544a0ffe42" minutes="00" seconds="05" class="countdown" warn-when="0" update-every="1" play-sound="false" blink-colon="false" start-immediately="false" tabindex="0" style="top: 0;right: 0;">
  </countdown-timer>
 <p>Fill in the following function to say hi!</p>
 <div id="qpyodide-insertion-location-3"><pre class="qpyodide-static" style="font-size: 0.5em"><code>def say_hello(name):
