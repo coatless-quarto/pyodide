@@ -182,13 +182,13 @@ describe('exercises', () => {
     const check = () => cell.element.querySelector('.qpyodide-button-check')
     const verdict = () => cell.element.querySelector('.qpyodide-verdict')
 
-    const loadCheck = (solution, checks, mistakes) => {
+    const loadCheck = (solution, checks, mistakes, { message, more = '' } = {}) => {
       ctx = loadBrowserScripts(['qpyodide-exercises.js'])
       const element = ctx.document.createElement('div')
-      element.innerHTML = '<div><button id="run"></button><span id="number"></span></div><div class="qpyodide-editor"></div><div class="qpyodide-help"></div><div class="qpyodide-output"></div>'
+      element.innerHTML = `<div><button id="run"></button><span id="number"></span></div><div class="qpyodide-editor"></div><div class="qpyodide-help"></div><div class="qpyodide-output"></div>${more}`
       runs = []
       cell = {
-        id: 3, solution, checks, mistakes, element, code: 'total',
+        id: 3, solution, checks, mistakes, message, element, code: 'total',
         runButton: element.querySelector('#run'),
         editorArea: element.querySelector('.qpyodide-editor'),
         run: (...args) => runs.push(args),
@@ -236,6 +236,26 @@ describe('exercises', () => {
       cell.showVerdict({ correct: false, message: "Your answer doesn't match the solution.", mistake: 1 })
       expect([verdict().dataset.verdict, verdict().textContent]).toEqual(['wrong', 'Not yet. Use both a<b>.'])
       expect(verdict().querySelector('p > strong + strong').textContent).toBe('both')
+    })
+
+    const say = (result) => { cell.showVerdict(result); return verdict().textContent }
+
+    it('has the words of the author for a correct answer, unless the check has some', () => {
+      loadCheck('6', undefined, undefined, { message: 'All <strong>three</strong>.' })
+      expect(say({ correct: true, message: '' })).toBe('Correct! All three.')
+      expect(verdict().querySelector('p > strong + strong').textContent).toBe('three')
+      expect(say({ correct: true, message: 'Own.' })).toBe('Correct! Own.')
+      expect(say({ correct: false, message: 'Own.' })).toBe('Not yet. Own.')
+    })
+
+    it('sends readers to the solution if it cannot compare, and there is one to see', () => {
+      const unsure = { correct: null, message: "This answer can't be checked automatically." }
+      loadCheck('plot()')
+      expect(say(unsure)).toBe(unsure.message)
+      loadCheck('plot()', undefined, undefined, { more: '<button class="qpyodide-button-solution"></button>' })
+      expect(say(unsure)).toBe(`${unsure.message} Compare it with the solution.`)
+      loadCheck(undefined, 'oops', undefined, { more: '<button class="qpyodide-button-solution"></button>' })
+      expect(say({ ...unsure, message: 'The check stopped.' })).toBe('The check stopped.')
     })
 
     it('tells the author, not the reader, when the solution fails', () => {

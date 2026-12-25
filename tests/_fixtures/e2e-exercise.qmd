@@ -98,6 +98,7 @@ def double(x):
 
 ```{pyodide-python}
 #| label: ex04-check
+#| message: Twice as much.
 assert double(2) == 4, "Try `double(2)`."
 ```
 
@@ -150,4 +151,16 @@ prices
 ```{pyodide-python}
 #| label: plot-check
 "just a cell"
+```
+
+```{pyodide-python}
+#| label: ex08
+#| reveal-solution: false
+sum([1, 2])
+```
+
+```{pyodide-python}
+#| label: ex08-solution
+#| message: "All **three** make `6`."
+sum([1, 2, 3])
 ```

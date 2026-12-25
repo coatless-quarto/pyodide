@@ -245,17 +245,20 @@
       verdict.replaceChildren()
       if (!result) return
       const { correct, message, detail, mistake } = result
-      const known = cell.mistakes?.[mistake]
       const kind = { true: 'correct', false: 'wrong' }[correct] ?? 'unknown'
+      // What the author has written for this case, in HTML.
+      const words = kind === 'correct' && !message ? cell.message : cell.mistakes?.[mistake]?.message
       const { title, icon: iconClass } = VERDICTS[kind]
       verdict.dataset.verdict = kind
       const mark = element('i', iconClass)
       mark.setAttribute('aria-hidden', 'true')
       // A paragraph, as Quarto only styles code well inside one.
       const text = element('p')
-      if (title) text.append(element('strong', '', title), message ? ' ' : '')
-      if (known) text.insertAdjacentHTML('beforeend', known.message)
+      if (title) text.append(element('strong', '', title), message || words ? ' ' : '')
+      if (words) text.insertAdjacentHTML('beforeend', words)
       else text.append(...withCode(message))
+      const canCompare = !cell.checks && cell.element.querySelector('.qpyodide-button-solution')
+      if (kind === 'unknown' && canCompare) text.append(' Compare it with the solution.')
       verdict.append(mark, text)
       if (detail) console.warn(`quarto-pyodide: code that checks ${cell.label} stopped with an error.\n${detail}`)
     }

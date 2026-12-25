@@ -73,6 +73,7 @@ local packages = {}
 ---@field options QpyodideCellOptions
 ---@field solution string? What to check the reader's answer against, for exercises
 ---@field checks string? The author's own code for that, which goes first
+---@field message string? What to say about a correct answer
 ---@field mistakes { code: string, message: string }[]? Common wrong answers, and what to say about them
 ---@field setup { label: string, code: string }[]? What to run out of sight before the reader's code
 
@@ -456,13 +457,33 @@ local setups = {}
 ---@type table<string, { number: integer, code: string, message: string }[]>
 local mistakes = {}
 
---- Note a common mistake. Its message is Markdown.
+--- What to say to readers whose answer is correct, by the label of the exercise.
+---@type table<string, string>
+local praises = {}
+
+--- The exercises whose solution readers can't open, by their labels.
+---@type table<string, boolean>
+local concealed = {}
+
+--- The `message` of a cell, which is Markdown, as HTML.
+---@param options QpyodideCellOptions
+---@return string?
+local function messageOf(options)
+  local message = options["message"]
+  -- In other cells, this option shows or hides what the code says.
+  if not message or message == "true" or message == "false" then return nil end
+  local blocks = pandoc.read(message, "markdown").blocks
+  if #blocks == 0 then return nil end
+  return (pandoc.write(pandoc.Pandoc({ pandoc.Plain(pandoc.utils.blocks_to_inlines(blocks)) }), "html"))
+end
+
+--- Note a common mistake.
 ---@param help { exercise: string, number: string }
 ---@param code string
 ---@param options QpyodideCellOptions
 local function collectMistake(help, code, options)
-  local message = pandoc.read(options["message"] or "", "markdown").blocks
-  if #message == 0 then
+  local message = messageOf(options)
+  if not message then
     quarto.log.warning("The cell `" .. options["label"] .. "` needs a `message` for readers who make this mistake.")
     return
   end
@@ -471,7 +492,7 @@ local function collectMistake(help, code, options)
   known[#known + 1] = {
     number = tonumber(help.number) or 0,
     code = code,
-    message = pandoc.write(pandoc.Pandoc({ pandoc.Plain(pandoc.utils.blocks_to_inlines(message)) }), "html"),
+    message = message,
   }
 end
 
@@ -496,6 +517,7 @@ local function findExercises(doc)
       if not isPyodideCell(el) then return end
       local _, options = utils.extractCodeBlockOptions(el, qpyodideDefaultCellOptions)
       cells[#cells + 1] = options
+      if options["reveal-solution"] == "false" then concealed[options["label"]] = true end
     end,
     Div = function(el) ids[#ids + 1] = el.identifier end,
   })
@@ -526,6 +548,7 @@ local function enableHelpDiv(el)
       if block.classes:includes("python") then pieces[#pieces + 1] = block.text end
     end })
     if #pieces > 0 then solutions[help.exercise] = table.concat(pieces, "\n\n") end
+    if concealed[help.exercise] then return {} end
   end
   return helpBlocks(help, el)
 end
@@ -544,6 +567,7 @@ local function enablePyodideCodeCell(el)
     local text = table.concat(cellCode, "\n")
     if help.kind == "check" then
       checks[help.exercise] = text
+      praises[help.exercise] = messageOf(cellOptions) or praises[help.exercise]
       return {}
     end
     if help.kind == "setup" then
@@ -554,7 +578,11 @@ local function enablePyodideCodeCell(el)
       collectMistake(help, text, cellOptions)
       return {}
     end
-    if help.kind == "solution" then solutions[help.exercise] = text end
+    if help.kind == "solution" then
+      solutions[help.exercise] = text
+      praises[help.exercise] = praises[help.exercise] or messageOf(cellOptions)
+      if concealed[help.exercise] then return {} end
+    end
     return helpBlocks(help, pandoc.CodeBlock(text, { class = "python" }))
   end
 
@@ -610,6 +638,7 @@ local function stitchDocument(doc)
     end
     if options["exercise"] == "true" and options["check"] ~= "false" then
       cell.checks = checks[options["label"]]
+      cell.message = praises[options["label"]]
       if not cell.checks then cell.solution = solutions[options["label"]] end
       -- An answer is only a mistake once the solution says that it is wrong.
       if cell.solution then cell.mistakes = mistakesFor(options["label"]) end
