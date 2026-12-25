@@ -75,7 +75,7 @@
       this.nextId = 1
       // How many times readers have run a cell since Python started.
       this.runCount = 0
-      this.listeners = { status: [], ready: [], fatal: [], restarting: [], ran: [], variables: [], table: [] }
+      this.listeners = { status: [], ready: [], fatal: [], restarting: [], ran: [], variables: [], part: [] }
     }
 
     on(event, handler) {
@@ -165,9 +165,12 @@
       queueMicrotask(() => { this.asking = false })
     }
 
-    /** Ask for the part of a table that has the row `start`. It arrives as a `table` event for that `view`. */
-    requestTable({ view, envir, name, start, sort }) {
-      if (this.state === 'ready') this.worker.postMessage({ type: 'table', view, envir, name, start, sort })
+    /**
+     * Ask for what is in a variable, or inside it at the end of `path`, from the row
+     * or item `start` on. It arrives as a `part` event for that `view`.
+     */
+    requestPart({ view, envir, name, path, start, sort }) {
+      if (this.state === 'ready') this.worker.postMessage({ type: 'part', view, envir, name, path, start, sort })
     }
 
     // ---------------------------------------------------------------------
@@ -267,8 +270,8 @@
         case 'variables':
           this.emit('variables', message.variables)
           break
-        case 'table':
-          this.emit('table', message)
+        case 'part':
+          this.emit('part', message)
           break
         default:
           this.route(message)

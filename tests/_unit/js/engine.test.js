@@ -589,18 +589,18 @@ describe('PyodideEngine', () => {
     })
   })
 
-  it('asks for a table in the same way', () => {
+  it('asks what is in a variable in the same way', () => {
     const engine = makeEngine()
     const answers = []
-    engine.on('table', (answer) => answers.push(answer))
+    engine.on('part', (answer) => answers.push(answer))
     engine.start()
-    engine.requestTable({ envir: 'ex01', name: 'df', start: 100 })
+    engine.requestPart({ envir: 'ex01', name: 'df', path: [0], start: 100 })
     expect(workers[0].posted).toHaveLength(1)
     workers[0].emit(READY)
     const sort = { column: 1, name: 't', down: true }
-    engine.requestTable({ view: 2, envir: 'ex01', name: 'df', start: 100, sort })
-    expect(workers[0].posted[1]).toEqual({ type: 'table', view: 2, envir: 'ex01', name: 'df', start: 100, sort })
-    const answer = { type: 'table', view: 2, envir: 'ex01', name: 'df', table: null }
+    engine.requestPart({ view: 2, envir: 'ex01', name: 'df', path: [0], start: 100, sort })
+    expect(workers[0].posted[1]).toEqual({ type: 'part', view: 2, envir: 'ex01', name: 'df', path: [0], start: 100, sort })
+    const answer = { type: 'part', view: 2, envir: 'ex01', name: 'df', path: [0], part: null }
     workers[0].emit(answer)
     expect(answers).toEqual([answer])
   })

@@ -15,6 +15,7 @@ import base64
 import builtins
 import contextlib
 import functools
+import html
 import importlib.abc
 import importlib.util
 import inspect
@@ -804,10 +805,41 @@ def _describe(name, obj):
         return kind, size
     if kind == "LazyFrame":
         return kind, "not collected yet"
+    if _is_from(obj, "numpy", "generic") and not isinstance(obj, (str, bytes)):
+        # One number, which numpy would show as np.float64(1.5).
+        return kind, str(obj)
     text = re.sub(r" at 0x[0-9a-f]+", "", _summary.repr(obj))
     if isinstance(obj, (list, tuple, set, frozenset, dict)) and len(obj) > 6:
         text = f"{len(obj)} items: {text}"
     return kind, " ".join(text.split())
+
+
+_COLLECTIONS = (list, tuple, dict, set, frozenset)
+
+
+def _opens_as(obj):
+    """How the page can open a value: as a "table", as the "items" that are in it, or None."""
+    try:
+        if _table_of(obj):
+            return "table"
+        return "items" if isinstance(obj, _COLLECTIONS) and len(obj) else None
+    except Exception:  # noqa: BLE001 - a length may do anything
+        return None
+
+
+def _entry(name, obj, item=False):
+    """What a list says about a variable or an `item` of one, or None to leave out a variable."""
+    try:
+        # Items have no names that say they are private or were imported.
+        described = _describe("" if item else name, obj)
+    except Exception:  # noqa: BLE001 - a repr may do anything
+        described = type(obj).__name__, ""
+    if not described and item:
+        described = ("class" if isinstance(obj, type) else "function", _arguments(obj)) if callable(obj) else (type(obj).__name__, "")
+    if not described:
+        return None
+    opens = _opens_as(obj)
+    return {"name": name, "type": described[0], "value": described[1], **({"opens": opens} if opens else {})}
 
 
 def variables():
@@ -818,16 +850,66 @@ def variables():
     listed = []
     for envir, values in [(None, GLOBALS), *ENVIRONMENTS.items()]:
         for name in sorted(values, key=lambda key: (key.lower(), key)):
-            try:
-                described = _describe(name, values[name])
-            except Exception:  # noqa: BLE001 - a repr may do anything
-                described = type(values[name]).__name__, ""
-            if described:
-                entry = {"name": name, "type": described[0], "value": described[1]}
-                if _table_of(values[name]):
-                    entry["table"] = True
+            entry = _entry(name, values[name])
+            if entry:
                 listed.append(entry if envir is None else {**entry, "envir": envir})
     return json.dumps(listed)
+
+
+def _items(obj, start, most):
+    """Up to `most` items of a collection from `start` on, each with what gets it out of there."""
+    if isinstance(obj, dict):
+        return [(_summary.repr(key), value) for key, value in itertools.islice(obj.items(), start, start + most)]
+    if isinstance(obj, (set, frozenset)):
+        return [("", value) for value in itertools.islice(obj, start, start + most)]
+    return [(str(start + i), value) for i, value in enumerate(obj[start:start + most])]
+
+
+def _first_of(start, rows):
+    """Where the part starts that has the row `start`, which may be gone since the page last saw it."""
+    return max(0, min(start, rows - 1)) // TABLE_ROWS * TABLE_ROWS
+
+
+def _part_of_items(obj, start):
+    """Some items of a collection, described like the variables."""
+    rows = len(obj)
+    start = _first_of(start, rows)
+    entries = []
+    for key, value in _items(obj, start, TABLE_ROWS):
+        entry = _entry(key if isinstance(obj, dict) or not key else f"[{key}]", value, item=True)
+        if not key:
+            # Nothing in a set has a place to find it at again.
+            entry.pop("opens", None)
+        entries.append(entry)
+    size = f"{rows} item" + ("" if rows == 1 else "s")
+    return {"type": type(obj).__name__, "size": size, "rows": rows, "start": start, "count": len(entries), "items": entries}
+
+
+def look_into(name, path=(), start=0, envir=None, by=-1, down=False):
+    """What is in a variable, from the row or item `start` on, as a JSON string.
+
+    The numbers in `path` lead to something inside it: (1, 0) is the first item
+    of the second one. `code` says how to get that in Python. The rows of a
+    table are in the order of the column `by`, up or `down`, if there is one
+    with that number. The answer is null if it is gone or doesn't open any more.
+    """
+    values = GLOBALS if envir in (None, "", "global") else ENVIRONMENTS.get(envir, {})
+    # Not values[name], which would look in the shared ones as well.
+    obj, code = values.get(name), name
+    for place in path:
+        found = _items(obj, place, 1) if _opens_as(obj) == "items" else []
+        if not found or not found[0][0]:
+            return "null"
+        key, obj = found[0]
+        code += f"[{key}]"
+    opens = _opens_as(obj)
+    if not opens:
+        return "null"
+    try:
+        part = _part_of_table(obj, start, by, down) if opens == "table" else _part_of_items(obj, start)
+        return json.dumps({"code": code, **part})
+    except Exception as error:  # noqa: BLE001 - what is in it may do anything
+        return json.dumps({"error": f"{type(error).__name__}: {error}"})
 
 
 # --------------------------------------------------------------------------
@@ -854,6 +936,8 @@ def _table_of(obj):
     for library in ("pandas", "polars"):
         if _is_from(obj, library, "DataFrame", "Series"):
             return library, obj
+    if _is_from(obj, "numpy", "ndarray") and obj.ndim in (1, 2) and obj.size:
+        return "numpy", obj
     return ("pyarrow", obj) if _is_from(obj, "pyarrow", "Table") else None
 
 
@@ -913,9 +997,27 @@ def _pyarrow_part(obj, start, rows=TABLE_ROWS):
         return part, shown.schema.types, frame.to_html(border=0, index=False)
 
 
+def _numpy_part(obj, start, labels=None):
+    # numpy has no HTML of its own. Rows and columns get numbers, as in pandas.
+    part = obj[start:start + TABLE_ROWS].reshape(-1, 1 if obj.ndim == 1 else obj.shape[1])
+    shown = part[:, :TABLE_COLUMNS]
+
+    def text(value):
+        cell = f"{value:.6g}" if shown.dtype.kind == "f" else str(value)
+        return html.escape(cell if len(cell) <= TABLE_TEXT else cell[:TABLE_TEXT - 3] + "...", quote=False)
+
+    titles = "".join(f"<th>{title}</th>" for title in (["", ""] if obj.ndim == 1 else ["", *range(shown.shape[1])]))
+    rows = "".join(
+        f"<tr><th>{label}</th>" + "".join(f"<td>{text(value)}</td>" for value in values) + "</tr>"
+        for label, values in zip(itertools.count(start) if labels is None else labels, shown)
+    )
+    types = [shown.dtype] * shown.shape[1]
+    return part, types, f"<table><thead><tr>{titles}</tr></thead><tbody>{rows}</tbody></table>"
+
+
 #: For each library, how to get the rows from `start` on, the types of the
 #: columns to show, or None if they are in groups, and those columns as HTML.
-_PARTS = {"pandas": _pandas_part, "polars": _polars_part, "pyarrow": _pyarrow_part}
+_PARTS = {"pandas": _pandas_part, "polars": _polars_part, "pyarrow": _pyarrow_part, "numpy": _numpy_part}
 
 
 def _pandas_order(column, down):
@@ -939,17 +1041,29 @@ def _pyarrow_order(column, down):
     return compute.sort_indices(column, sort_keys=[("", order)], null_placement="at_end")
 
 
+def _numpy_order(column, down):
+    import numpy
+
+    rows = column.argsort(kind="stable")
+    if down:
+        # Equal ones stay as they were.
+        rows = len(column) - 1 - column[::-1].argsort(kind="stable")[::-1]
+    gaps = (column != column)[rows]
+    return numpy.concatenate([rows[~gaps], rows[gaps]])
+
+
 #: For each library, how to get a column by its number, the order of the rows
 #: that sorts it with gaps last, and the rows with some numbers.
 _SORTING = {
     "pandas": (lambda obj, i: obj.iloc[:, i], _pandas_order, lambda obj, rows: obj.iloc[rows]),
     "polars": (lambda obj, i: obj.to_series(i), _polars_order, lambda obj, rows: obj[rows]),
     "pyarrow": (lambda obj, i: obj.column(i), _pyarrow_order, lambda obj, rows: obj.take(rows)),
+    "numpy": (lambda obj, i: obj[:, i], _numpy_order, lambda obj, rows: obj[rows]),
 }
 
 
-def _sorted_rows(library, obj, by, down, start):
-    """The rows of a table from `start` on, once the column `by` has sorted all of them."""
+def _sorted_part(library, obj, by, down, start):
+    """The same as _PARTS, once the column `by` has sorted all rows."""
     column_of, order_of, take = _SORTING[library]
     column = obj if len(obj.shape) == 1 else column_of(obj, by)
     try:
@@ -957,44 +1071,32 @@ def _sorted_rows(library, obj, by, down, start):
     except Exception:  # noqa: BLE001 - values that don't compare, such as numbers and text
         texts = [str(value) for value in column]
         order = sorted(range(len(texts)), key=texts.__getitem__, reverse=down)
-    return take(obj, order[start:start + TABLE_ROWS])
+    rows = order[start:start + TABLE_ROWS]
+    # The rows of the others know their labels, or have none.
+    labels = {"labels": rows} if library == "numpy" else {}
+    return _PARTS[library](take(obj, rows), 0, **labels)
 
 
-def table(name, envir=None, start=0, by=-1, down=False):
-    """The part of a table that has the row `start`, as a JSON string.
-
-    All rows are in the order of the column `by`, up or `down`, if there is one
-    with that number. The answer is null if the variable is gone or isn't a
-    table any more.
-    """
-    values = GLOBALS if envir in (None, "", "global") else ENVIRONMENTS.get(envir, {})
-    # Not values[name], which would look in the shared ones as well.
-    obj = values.get(name)
-    found = _table_of(obj)
-    if not found:
-        return "null"
-    library, native = found
+def _part_of_table(obj, start, by, down):
+    """Some rows of a table, in the order of the column `by` if there is one with that number."""
+    library, native = _table_of(obj)
     rows = len(obj)
-    # The table may have become shorter since the page last saw it.
-    start = max(0, min(start, rows - 1)) // TABLE_ROWS * TABLE_ROWS
-    try:
-        if 0 <= by < (native.shape[1] if len(native.shape) > 1 else 1):
-            part, types, html = _PARTS[library](_sorted_rows(library, native, by, down, start), 0)
-        else:
-            part, types, html = _PARTS[library](native, start)
-        return json.dumps({
-            "type": type(obj).__name__,
-            "size": _size(obj),
-            "rows": rows,
-            "start": start,
-            "count": len(part),
-            "columns": part.shape[1],
-            "width": min(part.shape[1], TABLE_COLUMNS),
-            "types": None if types is None else [str(each) for each in types],
-            "html": html,
-        })
-    except Exception as error:  # noqa: BLE001 - what is in it may do anything
-        return json.dumps({"error": f"{type(error).__name__}: {error}"})
+    start = _first_of(start, rows)
+    if 0 <= by < (native.shape[1] if len(native.shape) > 1 else 1):
+        part, types, markup = _sorted_part(library, native, by, down, start)
+    else:
+        part, types, markup = _PARTS[library](native, start)
+    return {
+        "type": type(obj).__name__,
+        "size": _size(obj),
+        "rows": rows,
+        "start": start,
+        "count": len(part),
+        "columns": part.shape[1],
+        "width": min(part.shape[1], TABLE_COLUMNS),
+        "types": None if types is None else [str(each) for each in types],
+        "html": markup,
+    }
 
 
 # --------------------------------------------------------------------------

@@ -818,6 +818,105 @@ broken, lines, plain = Broken(), Lines(), Plain()
         self.assertNotIn("0x", listed["plain"][1])
 
 
+class ListTests(unittest.TestCase):
+    """What the page shows of a list or something like it that the reader opens."""
+
+    def setUp(self):
+        before = dict(rt.GLOBALS)
+        rt.GLOBALS.clear()
+        rt.GLOBALS["__name__"] = "__main__"
+        self.addCleanup(lambda: (rt.GLOBALS.clear(), rt.GLOBALS.update(before), rt.ENVIRONMENTS.clear()))
+
+    def define(self, code, envir=None):
+        exec(code, rt.namespace(envir))
+
+    def look(self, name, *path, **options):
+        return json.loads(rt.look_into(name, path, **options))
+
+    def items(self, *args, **options):
+        return [(each["name"], each["type"], each["value"], each.get("opens")) for each in self.look(*args, **options)["items"]]
+
+    def test_the_list_says_what_opens(self):
+        self.define("a, b, c, d, e, n, t = [1], (1,), {1}, {'k': 1}, [], 1, 'text'")
+        listed = {each["name"]: each.get("opens") for each in json.loads(rt.variables())}
+        self.assertEqual(listed, {"a": "items", "b": "items", "c": "items", "d": "items", "e": None, "n": None, "t": None})
+
+    def test_items_look_like_variables(self):
+        self.define("import math\ndef f(x): pass\nx = [1, 'two', [3, 4], None, f, math, len]")
+        shown = self.look("x")
+        self.assertEqual({key: shown[key] for key in shown if key != "items"},
+                         {"code": "x", "type": "list", "size": "7 items", "rows": 7, "start": 0, "count": 7})
+        self.assertEqual(self.items("x"), [
+            ("[0]", "int", "1", None), ("[1]", "str", "'two'", None), ("[2]", "list", "[3, 4]", "items"), ("[3]", "NoneType", "None", None),
+            ("[4]", "function", "(x)", None), ("[5]", "module", "", None), ("[6]", "function", "(obj, /)", None),
+        ])
+        self.define("one = [1]")
+        self.assertEqual(self.look("one")["size"], "1 item")
+
+    def test_they_open_too_and_say_how_to_get_them(self):
+        self.define("config = {'sizes': (1, [2, {'deep': 5}]), 3: 'x'}")
+        self.assertEqual(self.items("config"), [("'sizes'", "tuple", "(1, [2, {'deep': 5}])", "items"), ("3", "str", "'x'", None)])
+        deep = self.look("config", 0, 1, 1)
+        self.assertEqual(deep["code"], "config['sizes'][1][1]")
+        self.assertEqual(self.items("config", 0, 1, 1), [("'deep'", "int", "5", None)])
+
+    def test_sets_have_no_order_to_open_them_by(self):
+        self.define("s = {(1, 2)}")
+        self.assertEqual(self.items("s"), [("", "tuple", "(1, 2)", None)])
+        self.assertIsNone(self.look("s", 0))
+
+    def test_a_long_one_comes_in_parts(self):
+        self.define("x = list(range(250))\nd = dict.fromkeys(range(250))")
+        for name in "xd":
+            shown = self.look(name, start=120)
+            self.assertEqual((shown["rows"], shown["start"], shown["count"]), (250, 100, 100))
+            self.assertIn("100", shown["items"][0]["name"])
+            self.assertEqual(self.look(name, start=900)["start"], 200)
+
+    def test_what_is_gone_or_does_not_open(self):
+        self.define("x, n = [[1], 2], 1")
+        for args in (("nope",), ("n",), ("x", 1), ("x", 5), ("x", 0, 0), ("n", 0)):
+            self.assertIsNone(self.look(*args))
+        self.define("x = [[1]]", "ex01")
+        self.assertEqual(self.look("x", 0, envir="ex01")["code"], "x[0]")
+        self.assertIsNone(self.look("n", envir="ex01"), "that is one of the shared ones")
+
+    def test_odd_items_do_no_harm(self):
+        self.define("""
+class Broken:
+    def __repr__(self): raise RuntimeError("no")
+class Rude(list):
+    def __len__(self): raise RuntimeError("no")
+x = [Broken(), Rude([1])]
+x.append(x)
+""")
+        items = self.items("x")
+        self.assertEqual([each[1] for each in items], ["Broken", "Rude", "list"])
+        self.assertEqual(self.look("x", 2, 2)["code"], "x[2][2]")
+
+    @unittest.skipUnless(HAS_MPL, "numpy is not installed")
+    def test_arrays_open_as_tables(self):
+        self.define("""
+import numpy as np
+v, m = np.array([0.1 + 0.2, np.nan, -1, 3]), np.arange(6).reshape(2, 3)
+t, cube, none, x = np.array(["<b>", "a"]), np.ones((2, 2, 2)), np.array([]), np.float64(1.5)
+nested = {"v": v}
+""")
+        listed = {each["name"]: (each["value"], each.get("opens")) for each in json.loads(rt.variables())}
+        self.assertEqual([listed[name][1] for name in ("v", "m", "t", "cube", "none", "x")], ["table"] * 3 + [None, None, None])
+        self.assertEqual(listed["x"][0], "1.5")
+        cells = lambda *args, **options: re.findall(r"<td>(.*?)</td>", self.look(*args, **options)["html"])
+        self.assertEqual(cells("v"), ["0.3", "nan", "-1", "3"])
+        self.assertEqual(cells("v", by=0), ["-1", "0.3", "3", "nan"])
+        self.assertEqual(cells("v", by=0, down=True), ["3", "0.3", "-1", "nan"])
+        self.assertEqual(cells("t", by=0), ["a", "&lt;b&gt;"][::-1])
+        shown = self.look("m", by=2, down=True)
+        self.assertEqual((shown["type"], shown["size"], shown["columns"], shown["types"]), ("ndarray", "2 × 3", 3, ["int64"] * 3))
+        self.assertEqual(re.findall(r"<th>(.*?)</th>", shown["html"]), ["", "0", "1", "2", "1", "0"])
+        self.assertEqual(cells("m", by=2, down=True), ["3", "4", "5", "0", "1", "2"])
+        self.assertEqual(self.look("nested", 0)["code"], "nested['v']")
+
+
 @unittest.skipUnless(HAS_PANDAS, "pandas is not installed")
 class TableTests(unittest.TestCase):
     """What the page shows of a table that the reader opens."""
@@ -833,15 +932,16 @@ class TableTests(unittest.TestCase):
         exec(code, rt.namespace(envir))
 
     def table(self, name, envir="", start=0, **sort):
-        return json.loads(rt.table(name, envir, start, **sort))
+        return json.loads(rt.look_into(name, (), start, envir, **sort))
 
     def rows(self, table):
         return [re.sub(r"<.*?>|\s+", " ", row).split() for row in re.findall(r"(?s)<tr.*?</tr>", table["html"])]
 
     def test_the_list_says_what_can_be_opened(self):
         self.define("df = pd.DataFrame({'a': [1]})\none = df['a']\nn = 1\nk = pd.DataFrame\nd = {'df': df}")
-        listed = {each["name"]: each.get("table", False) for each in json.loads(rt.variables())}
-        self.assertEqual(listed, {"df": True, "one": True, "n": False, "d": False})
+        listed = {each["name"]: each.get("opens") for each in json.loads(rt.variables())}
+        self.assertEqual(listed, {"df": "table", "one": "table", "n": None, "d": "items"})
+        self.assertEqual(json.loads(rt.look_into("d", (0,)))["code"], "d['df']")
 
     def test_a_small_table_comes_whole(self):
         self.define("df = pd.DataFrame({'name': ['<b>', 'x'], 'n': [1.5, None]})")
@@ -933,7 +1033,7 @@ del name, frame, bare, data
         self.assertEqual(len(listed), 10)
         for name, variable in listed.items():
             with self.subTest(name):
-                self.assertTrue(variable.get("table"))
+                self.assertEqual(variable.get("opens"), "table")
                 table = self.table(name, start=100)
                 series = "_n_" in name
                 self.assertEqual((table["start"], table["count"], table["rows"]), (100, 50, 150))
@@ -1002,7 +1102,7 @@ import pandas
 del sys.modules["pyarrow"]
 import pyarrow, qpyodide_runtime as rt
 rt.GLOBALS["t"] = pyarrow.table([[1, None], ["x", "y"]], names=["a", "a"])
-print(rt.table("t"))
+print(rt.look_into("t"))
 """
         result = subprocess.run(
             [sys.executable, "-B", "-c", code, os.path.dirname(rt.__file__)], capture_output=True, text=True, check=True
