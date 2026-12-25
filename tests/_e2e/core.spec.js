@@ -14,6 +14,23 @@ test.describe('core cells', () => {
     await expect(cellStatus(page, 1)).toHaveText(/^Done in (\d+ ms|\d+\.\d s)$/)
   })
 
+  test('the history puts earlier code back into its cell', async ({ page }) => {
+    await page.goto(fixture.url)
+    await waitReady(page)
+    await runCell(page, 1)
+    const code = page.locator('.qpyodide-interactive-area').first().locator('.view-lines')
+    await expect(code).toHaveText(/1.\+.1/)
+    await code.click()
+    await page.keyboard.press('ControlOrMeta+A')
+    await page.keyboard.type('2 * 3')
+    await page.getByRole('button', { name: 'View history' }).click()
+    await page.getByRole('button', { name: 'Reuse the code of run 1' }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(code).toHaveText(/1.\+.1/)
+    await page.keyboard.press('ControlOrMeta+Z')
+    await expect(code).toHaveText(/2.\*.3/)
+  })
+
   test('a run requested before ready waits, then runs', async ({ page }) => {
     await page.goto(fixture.url)
     await page.locator('#qpyodide-button-run-1').click()

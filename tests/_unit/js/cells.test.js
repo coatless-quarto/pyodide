@@ -65,12 +65,12 @@ const editorOf = (code) => {
       getLineCount: () => editor.value.split('\n').length,
       getLineContent: (line) => editor.value.split('\n')[line - 1],
       getLineMaxColumn: (line) => editor.value.split('\n')[line - 1].length + 1,
-      getFullModelRange() { return { endLineNumber: this.getLineCount(), endColumn: this.getLineMaxColumn(this.getLineCount()) } },
+      getFullModelRange() { return { startLineNumber: 1, startColumn: 1, endLineNumber: this.getLineCount(), endColumn: this.getLineMaxColumn(this.getLineCount()) } },
     }),
     pushUndoStop: () => editor.steps.push('undo'),
     executeEdits: (_, [{ range, text }]) => {
-      expect(range.startColumn, 'at the end').toBe(range.endColumn)
-      editor.value += text
+      // All of it, or a place at the end
+      editor.value = range.startLineNumber === 1 && range.startColumn === 1 ? text : editor.value + text
       editor.steps.push('edit')
     },
     setPosition: (position) => { editor.position = position },
@@ -720,6 +720,25 @@ describe('cells', () => {
     await cell.addCode('df')
     expect(editor.value, 'without an empty line').toBe('x = 1\ndf["n"]\ndf')
     expect(interactive({ envir: 'exercise-1', 'read-only': 'true' }).variables.adder).toBe(undefined)
+  })
+
+  it('takes other code in place of its own, wherever it is', async () => {
+    const cell = interactive({}, 'x = 1\nx')
+    let editor
+    q.createEditor = async (_, { code }) => (editor = editorOf(code))
+    const calls = []
+    cell.editorArea.scrollIntoView = (options) => calls.push(options)
+    await cell.replaceCode('y = 2\ny + 1')
+    expect([editor.value, editor.steps, editor.focused]).toEqual(['y = 2\ny + 1', ['undo', 'edit', 'undo'], true])
+    expect(calls).toEqual([{ block: 'center' }])
+    // Slides don't scroll.
+    ctx.document.body.innerHTML = '<div class="reveal"><div class="slides"><section></section></div></div>'
+    const slide = ctx.document.querySelector('section')
+    slide.append(cell.element)
+    ctx.Reveal = { getIndices: (each) => ({ h: each === slide ? 3 : 0, v: 1 }), slide: (...at) => calls.push(at) }
+    await cell.replaceCode('z')
+    expect(calls.slice(1)).toEqual([[3, 1]])
+    expect(interactive({ 'read-only': 'true' }).takesCode).toBe(false)
   })
 
   it('finds the cell for code from the window', () => {

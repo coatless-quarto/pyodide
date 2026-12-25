@@ -96,6 +96,25 @@
     return button
   }
 
+  /**
+   * A button that puts the code of a run back into its cell. Runs of only a part of
+   * the code have none, as the rest would be gone.
+   */
+  function reuseButton({ target, code, hidden, part, number }) {
+    const cell = target && !hidden && !part && qpyodide.page?.cells.find((each) => each.element?.id === target)
+    if (!cell || !cell.takesCode) return []
+    const button = element('button', 'qpyodide-button qpyodide-button-reuse')
+    button.type = 'button'
+    button.title = `Put this code back into “${qpyodide.cellName(cell.label)}”`
+    button.setAttribute('aria-label', `Reuse the code of run ${number}`)
+    button.append(qpyodide.icon('reply'), element('span', '', 'Reuse'))
+    button.addEventListener('click', () => {
+      dialog.close()
+      cell.replaceCode(code)
+    })
+    return [button]
+  }
+
   function showResult(run, { result }) {
     const status = run.querySelector('.qpyodide-cell-status')
     if (!result) {
@@ -133,7 +152,7 @@
       const pre = element('pre', '', entry.code)
       colourCode(pre, entry.code)
       qpyodide.markHiddenSides(pre)
-      header.append(copyButton(entry))
+      header.append(...reuseButton(entry), copyButton(entry))
       run.append(header, pre)
     }
     showResult(run, entry)
@@ -173,9 +192,13 @@
       return history.entries.filter((entry) => !entry.restart)
     },
 
-    /** Add a run that has just started. `target` is the id of its cell on the page. The code of a `hidden` one isn't kept. */
-    log(label, code, { date = new Date(), number = null, context = 'interactive', target = null, hidden = false } = {}) {
-      return add({ label, code: hidden ? '' : code, hidden, date, number, context, target, result: null })
+    /**
+     * Add a run that has just started. `target` is the id of its cell on the page, and
+     * `part` says that it was only some of the cell's code. The code of a `hidden` one
+     * isn't kept.
+     */
+    log(label, code, { date = new Date(), number = null, context = 'interactive', target = null, hidden = false, part = false } = {}) {
+      return add({ label, code: hidden ? '' : code, hidden, part, date, number, context, target, result: null })
     },
 
     /** Say how a run went once it is over. */

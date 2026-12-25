@@ -262,6 +262,7 @@
             context: this.options.context,
             target: this.element?.id,
             hidden: this.options.history === 'false',
+            part,
           })
           onStart?.()
         },
@@ -480,15 +481,42 @@
       return this.editor ? this.editor.getValue() : this.initialCode
     }
 
-    /** Add a line at the end of the code, which Undo takes back. */
+    /**
+     * Whether code can go here: the reader may type, and the cell isn't in a tab, a
+     * callout or a panelize block that shows something else.
+     */
+    get takesCode() {
+      return this.options['read-only'] !== 'true' && !this.element.closest('[hidden]:not(section), .tab-pane:not(.active), .collapse:not(.show)')
+    }
+
+    /** Add a line at the end of the code. */
     async addCode(code) {
+      await this.editCode((model) => {
+        const { endLineNumber, endColumn } = model.getFullModelRange()
+        const range = { startLineNumber: endLineNumber, startColumn: endColumn, endLineNumber, endColumn }
+        return { range, text: (model.getLineContent(endLineNumber).trim() ? '\n' : '') + code }
+      })
+    }
+
+    /** Put other code in the place of what is there, and go there. */
+    async replaceCode(code) {
+      const slide = this.element.closest('.reveal .slides section')
+      if (slide) {
+        const { h, v } = Reveal.getIndices(slide)
+        Reveal.slide(h, v)
+      } else {
+        this.editorArea.scrollIntoView({ block: 'center' })
+      }
+      await this.editCode((model) => ({ range: model.getFullModelRange(), text: code }))
+    }
+
+    /** Change the code, which Undo takes back, and go on typing at its end. */
+    async editCode(editFor) {
       const editor = await this.ensureEditor()
       if (!editor) return
       const model = editor.getModel()
-      const { endLineNumber, endColumn } = model.getFullModelRange()
-      const range = { startLineNumber: endLineNumber, startColumn: endColumn, endLineNumber, endColumn }
       editor.pushUndoStop()
-      editor.executeEdits('variables', [{ range, text: (model.getLineContent(endLineNumber).trim() ? '\n' : '') + code }])
+      editor.executeEdits('quarto-pyodide', [editFor(model)])
       editor.pushUndoStop()
       const last = model.getLineCount()
       editor.setPosition({ lineNumber: last, column: model.getLineMaxColumn(last) })
@@ -759,10 +787,8 @@
    * used last, or the closest one to the middle of the screen.
    */
   qpyodide.cellFor = function cellFor(envir = 'global') {
-    const cells = qpyodide.page.cells.filter(({ options, element }) => {
-      if (options.context !== 'interactive' || options['read-only'] === 'true') return false
-      // Not in a tab, a callout or a panelize block that shows something else.
-      if (element.closest('[hidden]:not(section), .tab-pane:not(.active), .collapse:not(.show)')) return false
+    const cells = qpyodide.page.cells.filter(({ options, takesCode }) => {
+      if (!takesCode) return false
       const own = options.envir || 'global'
       return own === envir || (envir === 'global' && options.inherit !== 'false')
     })
