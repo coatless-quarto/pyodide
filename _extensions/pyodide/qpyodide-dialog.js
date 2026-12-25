@@ -1,7 +1,20 @@
 // quarto-pyodide dialogs: windows in the middle of the page, such as the
-// history, with a title above what they show and buttons below it.
+// history, with a title above what they show, a button to close them next to it,
+// and other buttons below.
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
+
+  /** A button with a cross that closes something. */
+  function closeButton(label, onClick) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'qpyodide-button qpyodide-close'
+    button.title = label
+    button.setAttribute('aria-label', label)
+    button.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>'
+    button.addEventListener('click', onClick)
+    return button
+  }
 
   class Dialog {
     constructor(id, title) {
@@ -20,18 +33,13 @@
       this.heading.textContent = title
       this.element.setAttribute('aria-labelledby', this.heading.id)
       this.header = document.createElement('header')
-      this.header.append(this.heading)
 
-      this.closer = document.createElement('button')
-      this.closer.type = 'button'
-      this.closer.className = 'btn btn-secondary'
-      this.closer.textContent = 'Close'
+      this.closer = closeButton('Close', () => this.close())
       // Otherwise the content, which comes first, opens with a focus ring.
       this.closer.autofocus = true
-      this.closer.addEventListener('click', () => this.close())
+      this.header.append(this.heading, this.closer)
       this.actions = document.createElement('div')
       this.actions.className = 'qpyodide-dialog-actions'
-      this.actions.append(this.closer)
       this.element.append(this.header, this.actions)
 
       this.element.addEventListener('keydown', (event) => {
@@ -69,4 +77,5 @@
   }
 
   qpyodide.Dialog = Dialog
+  qpyodide.closeButton = closeButton
 })()

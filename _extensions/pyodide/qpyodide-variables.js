@@ -397,9 +397,11 @@
     }
 
     title(opened, nodes) {
-      const { heading, header } = this.dialog
+      const { heading } = this.dialog
       heading.replaceChildren(...(opened ? nodes : [TITLE]))
-      header.replaceChildren(...(opened ? [this.back] : []), heading)
+      // Not the cross, which would lose the focus.
+      this.back.remove()
+      if (opened) heading.before(this.back)
     }
 
     viewLabel(variable) {
@@ -450,7 +452,9 @@
       this.root.hidden = true
       this.root.setAttribute('role', 'group')
       this.root.setAttribute('aria-label', `Variables in ${envir}`)
-      this.root.append(this.list, this.pages)
+      this.closer = qpyodide.closeButton('Close the variables', () => this.toggle())
+      this.closer.classList.add('qpyodide-variables-close')
+      this.root.append(this.list, this.pages, this.closer)
       this.root.addEventListener('keydown', (event) => {
         // The arrow keys scroll in here, and must not turn a slide as well.
         event.stopPropagation()
