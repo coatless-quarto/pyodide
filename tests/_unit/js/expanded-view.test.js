@@ -81,7 +81,7 @@ describe('the expanded view', () => {
     }
     const page = ctx.qpyodide.startup({ indexURL: 'https://cdn.test/', cells }, { doc: ctx.document, createEngine: () => engine })
     page.panel.delay = 0
-    await Promise.all(page.cells.map((each) => each.ensureEditor()))
+    await Promise.all(page.cells.map((each) => each.ensureEditor?.()))
     engine.emit('ready', { pythonVersion: '3.14.2', failedPackages: [] }, { restarted: false })
     await new Promise((resolve) => setTimeout(resolve))
   }
@@ -454,6 +454,14 @@ describe('the expanded view', () => {
       press('Next cell: Plot it')
       expect([off(runs()), off(offers())]).toEqual([[false, false, true], [false, false, true]])
       expect(ran()).toEqual([])
+    })
+
+    it('waits in line with hidden cells that prepare Python', async () => {
+      const setup = cell(3, { context: 'setup' })
+      await load({ cells: [setup, cell(1), cell(2), cell(4)] })
+      expect(ctx.qpyodide.page.cells.map((each) => Boolean(each.pending))).toEqual([true, false, false, false])
+      expand(2)
+      expect(off(runs())).toEqual([false, false, false])
     })
 
     it('waits for what is running', async () => {

@@ -36,7 +36,10 @@
     get isReady() { return qpyodide.page.panel.state().phase !== 'idle' },
     get isBusy() { return Boolean(qpyodide.page.panel.state().busy) },
     /** Whether several cells can run now */
-    get canRun() { return qpyodide.page.panel.state().phase !== 'failed' && !qpyodide.page.cells.some((cell) => cell.pending) },
+    get canRun() {
+      const { panel } = qpyodide.page
+      return panel.state().phase !== 'failed' && !panel.cells.some((cell) => cell.pending)
+    },
     run: (elements) => qpyodide.page.panel.runAll(elements.map(cellOf)),
     /** The cell that runs, waits for an answer or ended the others, and how many are in line */
     get news() {
