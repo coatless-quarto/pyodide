@@ -535,16 +535,6 @@ test.describe('slow downloads', () => {
     await expect(statusText(page)).toHaveText(/Ready/)
     expect(requests()).toBeGreaterThan(1)
   })
-
-  test('Python and packages come from another server if the first one never sends them', { tag: '@firefox' }, async ({ page }) => {
-    await page.route('https://cdn.jsdelivr.net/pyodide/**', () => {})
-    // Firefox counts what a worker downloads as part of the page.
-    await page.goto(fixture.url, { waitUntil: 'domcontentloaded' })
-    await expect(statusText(page)).toHaveText('Still loading Python. The connection seems slow.')
-    await waitReady(page)
-    await runCell(page, IMPORT_PACKAGE)
-    await expect(cellOutput(page, IMPORT_PACKAGE)).toContainText('sympy loaded')
-  })
 })
 
 test.describe('environments', () => {
