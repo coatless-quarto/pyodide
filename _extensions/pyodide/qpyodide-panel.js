@@ -421,11 +421,11 @@
     }
 
     /** Run the interactive cells in order, ending at the first that fails or is stopped. */
-    runAll() {
+    runAll(cells = this.cells) {
       this.stoppedAt = null
       const queued = []
       let ended = false
-      for (const cell of this.cells) {
+      for (const cell of cells) {
         // Heard before the next cell can start.
         const onDone = ({ error, stopped }) => {
           // Taking one cell out of the queue doesn't end the rest.
