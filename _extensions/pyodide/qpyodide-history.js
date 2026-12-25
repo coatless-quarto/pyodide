@@ -206,6 +206,17 @@
       return add({ label, code: hidden ? '' : code, hidden, part, date, number, context, target, result: null })
     },
 
+    /** Let a run take the place of the one before, as while a slider moves. */
+    again(entry, code) {
+      Object.assign(entry, { code: entry.hidden ? '' : code, date: new Date(), result: null })
+      const node = shown.get(entry)
+      if (node) {
+        shown.set(entry, entryElement(entry))
+        node.replaceWith(shown.get(entry))
+      }
+      return entry
+    },
+
     /** Say how a run went once it is over. */
     finish(entry, result) {
       entry.result = result

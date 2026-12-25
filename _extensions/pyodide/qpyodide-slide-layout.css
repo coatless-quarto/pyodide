@@ -29,12 +29,12 @@
   padding-left: 0;
 }
 
-/* The code and its text on the left, and the plots on the right. The buttons and the
-   list of variables above are as wide as both. */
+/* The code and its text on the left, and the plots on the right. The buttons, the
+   list of variables and the sliders above are as wide as both. */
 .reveal div.qpyodide-interactive-area.qpyodide-beside {
   display: grid;
   grid-template-columns: var(--qpyodide-code-width) minmax(0, 1fr);
-  grid-template-rows: auto auto [code] auto auto auto auto auto 1fr [rest];
+  grid-template-rows: auto auto auto [code] auto auto auto auto auto 1fr [rest];
 }
 
 .qpyodide-beside > * {
@@ -45,29 +45,33 @@
   grid-row: 2;
 }
 
+.qpyodide-beside > .qpyodide-sliders {
+  grid-row: 3;
+}
+
 .qpyodide-beside > :is(.qpyodide-editor, .qpyodide-verdict, .qpyodide-help, .qpyodide-activity, .qpyodide-output) {
   grid-column: 1;
   min-width: 0;
 }
 
 .qpyodide-beside > .qpyodide-editor {
-  grid-row: 3;
-}
-
-.qpyodide-beside > .qpyodide-verdict {
   grid-row: 4;
 }
 
-.qpyodide-beside > .qpyodide-help {
+.qpyodide-beside > .qpyodide-verdict {
   grid-row: 5;
 }
 
-.qpyodide-beside > .qpyodide-activity {
+.qpyodide-beside > .qpyodide-help {
   grid-row: 6;
 }
 
-.qpyodide-beside > .qpyodide-output {
+.qpyodide-beside > .qpyodide-activity {
   grid-row: 7;
+}
+
+.qpyodide-beside > .qpyodide-output {
+  grid-row: 8;
 }
 
 .qpyodide-output-plots {

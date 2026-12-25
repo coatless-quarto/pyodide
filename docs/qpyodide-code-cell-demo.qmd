@@ -248,6 +248,24 @@ for waves in [1, 2, 4, 8]:
     plt.title(f"{waves} waves")
 ```
 
+## Trying other numbers
+
+Add a [slider](qpyodide-cell-options.qmd#sliders) for a number in your code. Drag it to run the cell with other values:
+
+```{pyodide-python}
+#| sliders:
+#|   sides: [2, 12]
+#|   dice: [1, 4]
+from itertools import product
+import matplotlib.pyplot as plt
+
+sides = 6
+dice = 2
+totals = [sum(roll) for roll in product(range(1, sides + 1), repeat=dice)]
+plt.hist(totals, bins=range(min(totals), max(totals) + 2), edgecolor="white")
+plt.show()
+```
+
 ## Rich output
 
 The last expression of a cell shows its richest form, which is why the pandas data frames above appear as tables. So do those of polars, pyarrow and narwhals, and tables made with [Great Tables](https://posit-dev.github.io/great-tables/). `display()` shows a value in the middle of a cell, in order with anything printed around it:
