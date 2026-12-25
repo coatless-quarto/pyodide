@@ -176,6 +176,8 @@ For anything beyond colors, these classes name the parts of a cell:
 | `.qpyodide-output-stdout` | printed text |
 | `.qpyodide-output-error` | an error |
 | `.qpyodide-figure` | a figure and its download button |
+| `.qpyodide-plots` | three or more figures that share one place |
+| `.qpyodide-plot-strip` | the small ones below, which choose the one that shows |
 | `.qpyodide-help` | the hints and the solution of an exercise |
 
 : {tbl-colwidths="[40,60]"}

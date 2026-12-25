@@ -92,7 +92,7 @@ describe('cells', () => {
     observers = []
     editors = []
     clipboard = []
-    ctx = loadBrowserScripts(['qpyodide-output.js', 'qpyodide-dialog.js', 'qpyodide-history.js', 'qpyodide-variables.js', 'qpyodide-exercises.js', 'qpyodide-cells.js'], {
+    ctx = loadBrowserScripts(['qpyodide-output.js', 'qpyodide-plots.js', 'qpyodide-dialog.js', 'qpyodide-history.js', 'qpyodide-variables.js', 'qpyodide-exercises.js', 'qpyodide-cells.js'], {
       globals: {
         // Resolve the host's timers at call time so vi.useFakeTimers() applies.
         setInterval: (...args) => setInterval(...args),
@@ -501,6 +501,25 @@ describe('cells', () => {
       'qpyodide-output-stdout', 'qpyodide-output-text', 'qpyodide-output-error',
     ])
     expect($(cell, '#qpyodide-cell-status-3').textContent).toBe('Error')
+  })
+
+  it('puts several plots into one place, in cells with an editor', async () => {
+    const plots = async (cell, count) => {
+      if (cell.run) cell.run()
+      else cell.runStartup()
+      const { handlers } = engine.calls.at(-1)
+      handlers.onStart()
+      const blocks = []
+      for (let i = 0; i < count; i++) {
+        await handlers.onDisplay({ 'image/png': 'AAAA' }, {})
+        blocks.push(cell.output.children.length)
+      }
+      finish(engine.calls.at(-1))
+      return [...blocks, cell.output.children.length]
+    }
+    expect(await plots(interactive(), 2), 'the second one waits for a third').toEqual([1, 1, 2])
+    expect(await plots(interactive(), 3)).toEqual([1, 1, 1, 1])
+    expect(await plots(q.createCell({ id: 9, code: 'x', options: { ...OPTIONS, context: 'output' } }, engine), 3)).toEqual([1, 2, 3, 3])
   })
 
   it('clears the previous output when a new run starts', () => {

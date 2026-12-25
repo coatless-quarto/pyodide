@@ -53,3 +53,13 @@ _ = plt.plot([1, 2, 3])
 import matplotlib.pyplot as plt
 _ = plt.plot([1, 2, 3])
 ```
+
+## Many plots
+
+```{pyodide-python}
+#| label: many
+import matplotlib.pyplot as plt
+for n in range(1, 5):
+    plt.plot(range(n))
+    plt.show()
+```

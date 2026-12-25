@@ -93,6 +93,7 @@ const BODY = (ids) => `
 
 const FILES = [
   'qpyodide-output.js',
+  'qpyodide-plots.js',
   'qpyodide-theme.js',
   'qpyodide-editor.js',
   'qpyodide-status.js',
