@@ -2,7 +2,7 @@
 // controls that act on every cell. It sits in the right margin, or behind a
 // button in the corner if the author prefers or the screen has no margin, and
 // marks each section's cells in the table of contents. Slides have all of this
-// in their menu.
+// in their menu, or a button for the controls if they have no menu.
 (function () {
   const qpyodide = (globalThis.qpyodide = globalThis.qpyodide || {})
 
@@ -105,7 +105,7 @@
       this.busy = false
       this.panel = list.parentElement
       this.button = document.querySelector('.slide-menu-button')
-      this.button?.append(element('span', 'qpyodide-mark'))
+      this.button.append(element('span', 'qpyodide-mark'))
 
       this.status = element('li', 'qpyodide-menu-status')
       this.heading = element('span', '', 'Python')
@@ -146,7 +146,7 @@
 
     render({ phase, headline, cell, detail = '', busy }) {
       this.heading.dataset.phase = phase
-      if (this.button) this.button.dataset.phase = phase
+      this.button.dataset.phase = phase
       this.message.replaceChildren(headline, cell || !detail ? '' : ' ', detail)
       this.busy = busy
       disable(this.restart, phase === 'idle')
@@ -226,7 +226,7 @@
       this.engine = engine
       this.placement = placement
       this.delay = delay
-      // Hears how to open the tools in the menu, on slides that have one.
+      // Hears how to open the tools on slides, and where they are.
       this.onTools = onTools
       this.busyTimer = null
       this.showBusy = false
@@ -246,9 +246,13 @@
       this.stoppedAt = null
     }
 
-    /** Whether the page itself shows the panel. On slides it is in the menu. */
+    get onSlides() {
+      return document.querySelector('.reveal .slides') !== null
+    }
+
+    /** Whether the page itself shows the panel. On slides, the reader has to open it. */
     get visible() {
-      return this.summary !== null
+      return this.summary !== null && !this.onSlides
     }
 
     get actions() {
@@ -270,7 +274,11 @@
 
     mountSlideMenu() {
       const tools = document.querySelector('div[data-panel="Custom0"] > ul.slide-menu-items')
-      if (!tools) return
+      // With `menu: false`, Quarto has a menu that only opens at a key.
+      if (!tools || !document.querySelector('.slide-menu-button')) {
+        this.mountSlideButton()
+        return
+      }
       this.slides = document.querySelector('div[data-panel="Slides"]')
       const menu = new SlideMenu(tools, this.actions)
       this.views.push(menu)
@@ -280,7 +288,7 @@
 
     mount() {
       if (this.placement === 'none') return
-      if (document.querySelector('.reveal .slides')) {
+      if (this.onSlides) {
         const Reveal = globalThis.Reveal
         if (Reveal && typeof Reveal.isReady === 'function' && !Reveal.isReady()) Reveal.on('ready', () => this.mountSlideMenu())
         else this.mountSlideMenu()
@@ -299,34 +307,76 @@
       this.update()
     }
 
-    mountFloat() {
-      const float = element('details', 'qpyodide-float')
-      float.id = 'qpyodide-float'
-      if (this.placement === 'corner') float.classList.add('qpyodide-float-always')
+    /** Something that opens `links`, and closes after a choice, on Escape and on a click elsewhere. */
+    popup(className, links, ...face) {
+      const root = element('details', className)
       this.summary = element('summary')
-      const mark = element('span', 'qpyodide-mark')
-      mark.setAttribute('aria-hidden', 'true')
-      this.summaryText = element('span', 'qpyodide-float-text')
-      this.summaryRest = element('span', 'qpyodide-visually-hidden')
-      this.summary.append(mark, this.summaryText, this.summaryRest)
-      const links = this.links('-float')
-      float.append(this.summary, links)
+      this.summary.append(...face)
+      root.append(this.summary, links)
 
-      const close = () => {
-        float.open = false
-        this.summary.focus({ preventScroll: true })
+      // On slides, the keys are for the slides again after a click.
+      const close = (clicked) => {
+        root.open = false
+        if (clicked && this.onSlides) document.activeElement?.blur()
+        else this.summary.focus({ preventScroll: true })
       }
-      // Close after a choice, so the page behind it is visible again.
+      // Close after a choice, so what is behind it is visible again.
       links.addEventListener('click', (event) => {
-        if (event.target.closest('a[href]')) close()
+        if (event.target.closest('a[href]')) close(event.detail > 0)
       })
-      float.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && float.open) close()
+      root.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !root.open) return
+        event.stopPropagation()
+        close(false)
       })
       document.addEventListener('click', (event) => {
-        if (!float.contains(event.target)) float.open = false
+        if (!root.contains(event.target)) root.open = false
       })
+      return root
+    }
+
+    /** What the button is called, which says what Python is doing. */
+    summaryName() {
+      this.summaryText = element('span', 'qpyodide-float-text')
+      this.summaryRest = element('span', 'qpyodide-visually-hidden')
+      return [this.summaryText, this.summaryRest]
+    }
+
+    mark() {
+      const mark = element('span', 'qpyodide-mark')
+      mark.setAttribute('aria-hidden', 'true')
+      return mark
+    }
+
+    mountFloat() {
+      const float = this.popup('qpyodide-float', this.links('-float'), this.mark(), ...this.summaryName())
+      float.id = 'qpyodide-float'
+      if (this.placement === 'corner') float.classList.add('qpyodide-float-always')
       document.body.appendChild(float)
+    }
+
+    /** Slides without a menu have a button where the button of the menu would be. */
+    mountSlideButton() {
+      const deck = document.querySelector('.reveal')
+      // The corner is shared with quarto-webr, which adds its own button.
+      let corner = deck.querySelector(':scope > .quarto-slide-buttons')
+      if (!corner) {
+        corner = element('div', 'quarto-slide-buttons')
+        deck.append(corner)
+      }
+      const name = element('span', 'qpyodide-visually-hidden')
+      name.append(...this.summaryName())
+      const button = this.popup('qpyodide-slide-button', this.links(), qpyodide.icon('python'), name, this.mark())
+      this.summary.addEventListener('click', (event) => {
+        if (button.open && event.detail) this.summary.blur()
+      })
+      // Slides move on at the space bar.
+      button.addEventListener('keydown', (event) => {
+        if (event.key === ' ' || event.key === 'Enter') event.stopPropagation()
+      })
+      corner.append(button)
+      this.onTools(() => { button.open = true }, 'at the ', 'bottom left')
+      this.update()
     }
 
     /** Follow these cells. Setup and output cells run by themselves, so only interactive ones count. */

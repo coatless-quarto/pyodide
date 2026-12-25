@@ -69,11 +69,14 @@
     addHint() {
       this.hint = document.createElement('p')
       this.hint.className = 'qpyodide-toast-hint'
-      const link = button('menu under Tools', () => {
+      const { open, before, place } = openTools
+      const link = button(place, (event) => {
+        // Tools that close on a click elsewhere would close again.
+        event.stopPropagation()
         this.hide()
-        openTools()
+        open()
       })
-      this.hint.append('Find variables, history and restart in the ', link, '.')
+      this.hint.append('Find variables, history and restart ', before, link, '.')
       this.body.append(this.hint)
     }
 
@@ -204,9 +207,9 @@
       if (settings.showStartupMessage) build()
     },
 
-    /** Slides say that there are tools in their menu, which `open` opens. */
-    offerTools(open) {
-      openTools = open
+    /** Slides say where their tools are, which `open` opens. */
+    offerTools(open, before = 'in the ', place = 'menu under Tools') {
+      openTools = { open, before, place }
       toast?.addHint()
     },
 

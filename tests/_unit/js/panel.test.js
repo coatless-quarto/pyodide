@@ -395,7 +395,7 @@ describe('the Python panel', () => {
   it('in revealjs, adds its links to the tools menu once Reveal is ready', () => {
     const ready = []
     load(
-      '<div class="reveal"><div class="slides"></div></div>' +
+      '<div class="reveal"><div class="slides"></div><div class="slide-menu-button"></div></div>' +
         '<div data-panel="Custom0"><ul class="slide-menu-items"><li class="slide-tool-item" data-item="0"><a>Tool</a></li></ul></div>',
       { Reveal: { isReady: () => false, on: (event, handler) => ready.push([event, handler]) } },
     )
@@ -478,13 +478,92 @@ describe('the Python panel', () => {
     expect(menu.openPanel).toHaveBeenCalledWith(null, 'Custom0')
   })
 
-  it('in revealjs without a tools menu, skips silently', () => {
-    const onTools = vi.fn()
-    const panel = load('<div class="reveal"><div class="slides"></div></div>', { Reveal: { isReady: () => true, on: () => {} } }, { onTools })
-    expect(panel.visible).toBe(false)
-    expect(onTools).not.toHaveBeenCalled()
-    expect($('#qpyodide-view-history')).toBe(null)
-    const [a] = cells(panel, makeCell(1, { into: '.slides' }))
-    expect(() => a.run()).not.toThrow()
+  describe('in revealjs without a menu', () => {
+    const DECK = '<div class="reveal"><div class="slides"><section id="first"></section></div></div>'
+    const Reveal = { isReady: () => true, on: () => {} }
+    const button = () => $('.reveal > .quarto-slide-buttons > details.qpyodide-slide-button')
+    const press = (target, key) => {
+      const heard = vi.fn()
+      ctx.document.addEventListener('keydown', heard, { once: true })
+      target.dispatchEvent(new ctx.KeyboardEvent('keydown', { key, bubbles: true }))
+      ctx.document.removeEventListener('keydown', heard)
+      return heard.mock.calls.length > 0
+    }
+
+    it('opens the links from a button in the corner', () => {
+      const panel = load(DECK, { Reveal })
+      const [a] = cells(panel, makeCell(1, { into: '#first' }))
+      panel.ready('3.14.2')
+      expect(panel.visible, 'the title slide keeps its status line').toBe(false)
+      expect($('#qpyodide-float')).toBe(null)
+      expect(button().open).toBe(false)
+      expect(button().querySelector('summary i').dataset.icon).toBe('python')
+      expect(actions('.qpyodide-slide-button')).toEqual(['Run all cells', 'View variables', 'View history', 'Restart'])
+      button().open = true
+      $('#qpyodide-run-all').click()
+      expect(a.runs).toBe(1)
+      expect(button().open, 'closes after a choice').toBe(false)
+    })
+
+    it('is there when a menu has no button of its own', () => {
+      load(`${DECK}<div data-panel="Custom0"><ul class="slide-menu-items"></ul></div>`, { Reveal })
+      expect(button()).not.toBe(null)
+      expect($('[data-panel="Custom0"] li')).toBe(null)
+    })
+
+    it('says on the button what Python is doing', () => {
+      const panel = load(DECK, { Reveal })
+      const [a] = cells(panel, makeCell(1, { into: '#first' }))
+      const state = () => [text('.qpyodide-slide-button summary'), $('.qpyodide-slide-button summary').dataset.phase]
+      expect(state()).toEqual(['Loading Python…', 'starting'])
+      panel.ready('3.14.2')
+      expect(state()).toEqual(['Python is ready', 'ready'])
+      a.run()
+      a.set('running')
+      expect(state()).toEqual(['Running cell 1', 'running'])
+    })
+
+    it('closes on Escape and on a click elsewhere, and keeps its keys from the slides', () => {
+      load(DECK, { Reveal })
+      const summary = button().querySelector('summary')
+      button().open = true
+      expect(press(summary, 'Escape')).toBe(false)
+      expect(button().open).toBe(false)
+      expect(ctx.document.activeElement).toBe(summary)
+      expect(press(summary, 'Escape'), 'shows all slides').toBe(true)
+      expect([' ', 'Enter', 'ArrowRight'].map((key) => press(summary, key))).toEqual([false, false, true])
+      button().open = true
+      $('.slides').click()
+      expect(button().open).toBe(false)
+    })
+
+    it('lets go of the keys after a click, so that the space bar moves on', () => {
+      load(DECK, { Reveal })
+      const summary = button().querySelector('summary')
+      const click = (target) => target.dispatchEvent(new ctx.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+      summary.focus()
+      button().open = true
+      click(summary)
+      expect(ctx.document.activeElement).toBe(ctx.document.body)
+      button().open = true
+      $('#qpyodide-view-variables').focus()
+      click($('#qpyodide-view-variables'))
+      expect(ctx.document.activeElement).not.toBe(summary)
+    })
+
+    it('shares the corner with quarto-webr', () => {
+      load(DECK.replace(/<\/div>$/, '<div class="quarto-slide-buttons"><details class="qwebr-slide-button"></details></div></div>'), { Reveal })
+      expect($('.quarto-slide-buttons').children).toHaveLength(2)
+      expect(ctx.document.querySelectorAll('.quarto-slide-buttons')).toHaveLength(1)
+    })
+
+    it('can be opened by the startup message', () => {
+      const onTools = vi.fn()
+      load(DECK, { Reveal }, { onTools })
+      const [open, ...words] = onTools.mock.calls[0]
+      expect(words).toEqual(['at the ', 'bottom left'])
+      open()
+      expect(button().open).toBe(true)
+    })
   })
 })
