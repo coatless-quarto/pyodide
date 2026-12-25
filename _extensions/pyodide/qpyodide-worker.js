@@ -563,11 +563,11 @@ function listVariables() {
   return uninterrupted(() => post({ type: 'variables', variables: JSON.parse(runtime.variables()) }))
 }
 
-/** Read some rows of a table, sorted by a column if the page says so. */
-function readTable({ view, envir, name, start, sort }) {
+/** Read some rows of a table, sorted by a column if the page says so, or some items of a list. */
+function lookInto({ view, envir, name, path, start, sort }) {
   return uninterrupted(() => {
-    const table = JSON.parse(runtime.table(name, envir ?? '', start, sort?.column ?? -1, sort?.down ?? false))
-    post({ type: 'table', view, envir, name, table })
+    const part = JSON.parse(runtime.look_into(name, path, start, envir ?? '', sort?.column ?? -1, sort?.down ?? false))
+    post({ type: 'part', view, envir, name, path, part })
   })
 }
 
@@ -586,8 +586,8 @@ self.onmessage = (event) => {
   } else if (message.type === 'variables') {
     // Between runs: code that is still running may be changing them.
     queue = queue.then(listVariables).catch(() => {})
-  } else if (message.type === 'table') {
-    queue = queue.then(() => readTable(message)).catch(() => {})
+  } else if (message.type === 'part') {
+    queue = queue.then(() => lookInto(message)).catch(() => {})
   } else if (message.type === 'run') {
     // Runs wait for startup and then go one at a time, in the order sent.
     const startup = ready ?? Promise.reject(new Error('Python has not been started.'))

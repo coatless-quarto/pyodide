@@ -52,6 +52,7 @@ pd.DataFrame({
 
 ```{pyodide-python}
 birds = pd.DataFrame({"number": range(250)})
+nest = {"birds": birds, "eggs": [1, 2, 3]}
 ```
 
 ```{pyodide-python}

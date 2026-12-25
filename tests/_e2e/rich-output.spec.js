@@ -84,6 +84,18 @@ test.describe('rich output', () => {
     await expect(table).toContainText('Rows 101 to 200 of 250')
     await expect(table.getByRole('row').nth(1)).toHaveText(/^\s*100\s*100\s*$/)
 
+    // A dictionary has more to open.
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'View nest' }).click()
+    await page.getByRole('dialog', { name: 'nest dict, 2 items' }).getByRole('button', { name: "View 'birds'" }).click()
+    await expect(page.getByRole('dialog', { name: "nest['birds'] DataFrame, 250 rows × 1 column" }).getByRole('row')).toHaveCount(101)
+    await page.getByRole('button', { name: 'Back to nest' }).click()
+    await page.getByRole('button', { name: "View 'eggs'" }).click()
+    await expect(page.getByRole('dialog', { name: "nest['eggs'] list, 3 items" }).getByRole('row')).toHaveText([/Name/, /\[0\]\s*int\s*1/, /\[1\]/, /\[2\]/])
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'View birds' }).click()
+
     // As "Run all cells" may still be doing.
     await page.evaluate(() => { globalThis.qpyodide.page.cells.find((cell) => cell.id === 8).run() })
     const shorter = page.getByRole('dialog', { name: 'birds DataFrame, 2 rows × 1 column' })
