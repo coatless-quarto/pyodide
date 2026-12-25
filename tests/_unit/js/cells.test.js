@@ -56,6 +56,30 @@ const OPTIONS = {
   'read-only': 'false',
 }
 
+/** An editor with as much of Monaco as adding a line takes */
+const editorOf = (code) => {
+  const editor = {
+    value: code, steps: [], focused: false,
+    getValue: () => editor.value,
+    getModel: () => ({
+      getLineCount: () => editor.value.split('\n').length,
+      getLineContent: (line) => editor.value.split('\n')[line - 1],
+      getLineMaxColumn: (line) => editor.value.split('\n')[line - 1].length + 1,
+      getFullModelRange() { return { endLineNumber: this.getLineCount(), endColumn: this.getLineMaxColumn(this.getLineCount()) } },
+    }),
+    pushUndoStop: () => editor.steps.push('undo'),
+    executeEdits: (_, [{ range, text }]) => {
+      expect(range.startColumn, 'at the end').toBe(range.endColumn)
+      editor.value += text
+      editor.steps.push('edit')
+    },
+    setPosition: (position) => { editor.position = position },
+    revealLine() {},
+    focus: () => { editor.focused = true },
+  }
+  return editor
+}
+
 describe('cells', () => {
   let ctx
   let q
@@ -676,6 +700,47 @@ describe('cells', () => {
     expect(cell.element.querySelectorAll('.qpyodide-cell-variables')).toHaveLength(1)
     expect(list.hidden).toBe(false)
     for (const envir of ['', 'global']) expect($(interactive({ envir }), '.qpyodide-button-envir')).toBe(null)
+  })
+
+  it('takes the code for a variable at its end', async () => {
+    const cell = interactive({ envir: 'exercise-1' }, 'x = 1')
+    let editor
+    q.createEditor = async (_, { code }) => (editor = editorOf(code))
+    await cell.variables.adder().add('df["n"]')
+    expect(editor.value).toBe('x = 1\ndf["n"]')
+    expect(editor.steps, 'one step to undo').toEqual(['undo', 'edit', 'undo'])
+    expect([editor.position, editor.focused]).toEqual([{ lineNumber: 2, column: 8 }, true])
+    editor.value += '\n'
+    await cell.addCode('df')
+    expect(editor.value, 'without an empty line').toBe('x = 1\ndf["n"]\ndf')
+    expect(interactive({ envir: 'exercise-1', 'read-only': 'true' }).variables.adder).toBe(undefined)
+  })
+
+  it('finds the cell for code from the window', () => {
+    const make = (label, options = {}) => q.createCell({ id: label, code: '', options: { ...OPTIONS, label, ...options } }, engine)
+    const cells = [make('a', { 'read-only': 'true' }), make('b'), make('c'), make('ex01', { envir: 'ex01' }), make('clean', { envir: 'clean', inherit: 'false' }), make('hidden', { context: 'setup' })]
+    q.page = { cells }
+    ctx.innerHeight = 600
+    cells.forEach(({ element }, i) => {
+      Object.defineProperty(element, 'offsetWidth', { value: 500, configurable: true })
+      element.getBoundingClientRect = () => ({ top: 200 * i, bottom: 200 * i + 100 })
+      ctx.document.body.append(element)
+    })
+    const found = (envir) => q.cellFor(envir)?.label
+    expect(found(), 'the closest one to the middle').toBe('b')
+    expect([found('ex01'), found('clean'), found('gone')]).toEqual(['ex01', 'clean', undefined])
+    cells[3].element.dispatchEvent(new ctx.Event('pointerdown', { bubbles: true }))
+    expect(found(), 'one that sees the shared variables').toBe('ex01')
+    expect(found('clean')).toBe('clean')
+    ctx.document.body.insertAdjacentHTML('beforeend', '<div id="tab" class="tab-pane"></div>')
+    ctx.document.getElementById('tab').append(cells[3].element)
+    expect(found(), 'not one in a closed tab').toBe('b')
+    ctx.document.getElementById('tab').classList.add('active')
+    expect(found()).toBe('ex01')
+    // As far slides are
+    Object.defineProperty(cells[1].element, 'offsetWidth', { value: 0 })
+    cells[3].element.hidden = true
+    expect(found()).toBe('c')
   })
 
   it('copy writes the code to the clipboard and shows a check for 2 s', async () => {

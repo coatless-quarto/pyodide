@@ -36,11 +36,12 @@
   }
 
   const count = (number) => number.toLocaleString('en')
+  const amount = (number, thing) => (number ? `${count(number)} ${thing}${number === 1 ? '' : 's'}` : '')
   const inEnvir = ({ envir }) => (envir ? ` in ${envir}` : '')
   const keyOf = ({ envir = '', name }) => JSON.stringify([envir, name])
 
   /** The table in the HTML from pandas or polars, without the styles they add, and the titles and names of its columns. */
-  function readTable({ html, types }) {
+  function readTable({ html, types, how }) {
     const template = document.createElement('template')
     template.innerHTML = html
     const table = template.content.querySelector('table')
@@ -49,9 +50,42 @@
     // A series may have no name.
     const names = titles.map((title) => title.textContent.trim() || 'value')
     titles.forEach((title, i) => title.append(element('small', '', types[i])))
+    const lines = [...(table.tBodies[0]?.rows ?? [])]
+    if (!table.querySelector('tbody th')) {
+      // Rows without labels get their numbers.
+      for (const line of table.tHead?.rows ?? []) line.prepend(element('th'))
+      lines.forEach((line, i) => line.prepend(element('th', '', String(how?.places[i] ?? i))))
+    }
     // With several labels to a row, they can't all stay in view.
     if (table.tBodies[0]?.rows[0]?.querySelectorAll('th').length === 1) table.classList.add('qpyodide-table-labeled')
     return { table, titles, names }
+  }
+
+  /** The code for rows and columns of a table, by their numbers on show. None of one kind stands for all of them. */
+  function codeOfSelection({ code, how }, rows, columns) {
+    // A series has no columns.
+    const named = how.columns.length ? columns.map((column) => how.columns[column]) : []
+    const kindOf = ({ length }) => ['none', 'one'][length] ?? 'some'
+    const isRange = rows.length > 1 && rows.every((row, i) => how.places[row] === how.places[rows[0]] + i)
+    const parts = {
+      table: rows.length ? code : how.order || code,
+      rows: isRange ? `${how.rows[rows[0]]}:${how.ends[rows.at(-1)]}` : rows.map((row) => how.rows[row]).join(', '),
+      columns: named.join(', '),
+    }
+    const form = how.forms[`${isRange ? 'range' : kindOf(rows)} ${kindOf(named)}`] ?? ''
+    return form.replace(/\{(table|rows|columns)\}/g, (_, part) => parts[part])
+  }
+
+  /** Put text that is still on its way on the clipboard, and say on the button that it is there. */
+  async function copyFrom(button, text) {
+    const icon = button.querySelector('i')
+    // Safari only lets a page copy right after a click, so it gets the promise.
+    if (globalThis.ClipboardItem && navigator.clipboard.write) {
+      const blob = Promise.resolve(text).then((words) => new Blob([words], { type: 'text/plain' }))
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })])
+    } else await navigator.clipboard.writeText(await text)
+    icon.className = 'fa-solid fa-check'
+    setTimeout(() => { icon.className = 'fa-regular fa-copy'; }, 2000)
   }
 
   let lastId = 0
@@ -85,6 +119,10 @@
       this.list = element('div', 'qpyodide-variables-list')
       // Lets keyboard users scroll it.
       this.list.tabIndex = 0
+      this.list.addEventListener('blur', () => this.list.classList.remove('qpyodide-by-mouse'))
+      // The Python code for what is open, in the order it is in, or for what is selected in it.
+      this.code = element('div', 'qpyodide-variables-code')
+      this.code.hidden = true
       // Which rows or items these are, and buttons for the others.
       this.pages = element('div', 'qpyodide-table-pages')
     }
@@ -107,11 +145,19 @@
     }
 
     /** Name what is open, or go back to the title of the list. */
-    showTitle(name, detail) {
+    showTitle(name, kind, size) {
       this.back.title = this.outer.length ? `Back to ${this.outer.at(-1).code}` : this.backLabel
       this.back.setAttribute('aria-label', this.back.title)
-      this.title(name, name ? [name, ...(detail ? [' ', element('small', '', detail)] : [])] : [])
+      const parts = [name]
+      if (kind) {
+        // Phones only have room for the size.
+        const detail = element('small')
+        detail.append(element('span', 'qpyodide-variables-type', `${kind}, `), size)
+        parts.push(' ', detail)
+      }
+      this.title(name, name ? parts : [])
       this.pages.replaceChildren()
+      this.showCode('')
     }
 
     /** Do `work`, which may replace the button that has the focus. */
@@ -165,25 +211,166 @@
       this.engine.requestPart({ view: this.id, envir, name, path, start, sort })
     }
 
-    /** Let the titles of a table sort it by their column: up, down, then as it was. */
-    addSorting(titles, names) {
+    /** Give the titles of a table a button that selects their column, and one that sorts by it: up, down, then as it was. */
+    addTitles(titles, names, { isVector, rows }) {
       titles.forEach((title, column) => {
         const name = names[column]
+        const { sort } = this.opened
+        const isSorted = sort?.column === column
+        const label = element('button', 'qpyodide-table-name')
+        label.type = 'button'
+        label.title = `Select ${name}`
+        label.setAttribute('aria-label', label.title)
+        label.append(...title.childNodes)
         const button = element('button', 'qpyodide-table-sort')
         button.type = 'button'
         button.title = `Sort by ${name}`
         button.setAttribute('aria-label', button.title)
-        button.append(...title.childNodes)
+        button.innerHTML = '<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M5 2.5L8.5 6.5h-7z"/><path d="M5 13.5L1.5 9.5h7z"/></svg>'
         button.addEventListener('click', () => {
-          const { sort } = this.opened
-          if (sort?.column !== column) this.opened.sort = { column, name, down: false }
-          else this.opened.sort = sort.down ? undefined : { ...sort, down: true }
+          // Not `sort`: a second click may come before the answer to the first one.
+          const now = this.opened.sort
+          this.opened.sort = now?.column !== column ? { column, name, down: false } : now.down ? undefined : { ...now, down: true }
           this.requestPart(0)
         })
-        title.replaceChildren(button)
-        const { sort } = this.opened
-        if (sort?.column === column) title.setAttribute('aria-sort', sort.down ? 'descending' : 'ascending')
+        // All of a vector is what is open already.
+        const parts = element('div', 'qpyodide-table-title')
+        parts.append(...(isVector ? label.childNodes : [label]), ...(rows > 1 ? [button] : []))
+        title.replaceChildren(parts)
+        if (isSorted) title.setAttribute('aria-sort', sort.down ? 'descending' : 'ascending')
       })
+    }
+
+    /** A button that copies the text that `getText` returns, or will return. */
+    copyButton(label, getText) {
+      const button = iconButton('fa-copy', label, () => copyFrom(button, getText()))
+      button.firstChild.className = 'fa-regular fa-copy'
+      button.append(element('span', '', label))
+      return button
+    }
+
+    /** Offer the code for what is on show, to copy or to add to a cell, and say in a few words what it is for. */
+    showCode(code, about = '') {
+      this.code.hidden = !code && !about
+      this.code.replaceChildren(element('span', 'qpyodide-variables-about', about))
+      if (!code) return
+      // The function that adds code, and the name of the cell if that isn't plain to see
+      const { add, name } = this.adder?.() ?? {}
+      const copy = this.copyButton('Copy code', () => code)
+      if (add) {
+        const button = iconButton('fa-plus', name ? `Add this code to “${name}”` : 'Add this code to the cell', () => add(code))
+        button.append(element('span', '', 'Code'))
+        this.code.append(button)
+      }
+      this.code.append(copy)
+      // The code itself could take a lot of room.
+      for (const button of this.code.querySelectorAll('button')) button.title += `\n${code}`
+    }
+
+    /**
+     * Let the reader select in a table as in a spreadsheet: a value, or whole
+     * rows and columns with a click on their names, each of which adds one or
+     * takes it back. The Shift key and dragging select all in between.
+     */
+    addSelecting(holder, part, names) {
+      const { how, code } = part
+      const [table, button] = [holder.querySelector('table'), this.copyTable]
+      const body = table.tBodies[0]
+      const titles = [...table.tHead.querySelectorAll('.qpyodide-table-name')]
+      const otherwise = how.order || (this.opened.path.length ? code : '')
+      const { selection } = this.opened
+      // The code may have changed the table since.
+      let rows = new Set((selection?.rows ?? []).map((row) => how.rows.indexOf(row)).filter((row) => row >= 0))
+      let columns = new Set((selection?.columns ?? []).filter(({ name, column }) => names[column] === name).map(({ column }) => column))
+      // Whether these are values, not whole rows or columns
+      let values = selection?.values && rows.size > 0 && columns.size > 0
+      if (selection?.values && !values) rows = columns = new Set()
+      // Where Shift and dragging start
+      let from = null
+
+      // Rows may have several labels.
+      const valuesOf = (line) => [...line.querySelectorAll('td')]
+      const sorted = (set) => [...set].sort((one, other) => one - other)
+      const show = () => {
+        const some = rows.size + columns.size > 0
+        for (const [row, line] of [...body.rows].entries()) {
+          const inRow = some && (!rows.size || rows.has(row))
+          line.querySelector('th:last-of-type').classList.toggle('qpyodide-selected', !values && rows.has(row))
+          valuesOf(line).forEach((cell, column) => cell.classList.toggle('qpyodide-selected', inRow && (!columns.size || columns.has(column))))
+        }
+        titles.forEach((title, column) => {
+          const isOn = !values && columns.has(column)
+          title.setAttribute('aria-pressed', String(isOn))
+          title.closest('th').classList.toggle('qpyodide-selected', isOn)
+        })
+        table.classList.toggle('qpyodide-one-value', values && rows.size === 1 && columns.size === 1)
+        const chosen = { rows: sorted(rows), columns: sorted(columns) }
+        this.opened.selection = some ? { values, rows: chosen.rows.map((row) => how.rows[row]), columns: chosen.columns.map((column) => ({ name: names[column], column })) } : undefined
+        // What the button above copies, by number in the table as it is
+        this.opened.copied = { rows: chosen.rows.map((row) => how.places[row]), columns: chosen.columns }
+        button.title = some ? 'Copy the selected values, to paste into a spreadsheet' : 'Copy all values, to paste into a spreadsheet'
+        const { sort } = this.opened
+        const about = values ? amount(rows.size * columns.size, 'value') : [amount(rows.size, 'row'), amount(columns.size, 'column')].filter(Boolean).join(', ')
+        this.showCode(codeOfSelection(part, chosen.rows, chosen.columns) || otherwise, about || (sort ? `Sorted by ${sort.name}` : 'Select something to get its code'))
+      }
+      const between = (one, other) => Array.from({ length: Math.abs(one - other) + 1 }, (_, i) => Math.min(one, other) + i)
+
+      const selectValues = (row, column, isMore) => {
+        const isSame = values && rows.size === 1 && columns.size === 1 && rows.has(row) && columns.has(column)
+        if (!isMore || from?.row === undefined || from.column === undefined) from = { row, column }
+        values = isMore || !isSame
+        rows = new Set(values ? between(from.row, row) : [])
+        columns = new Set(values ? between(from.column, column) : [])
+        show()
+      }
+      const selectWhole = (kind, number, isMore) => {
+        if (values) rows = columns = new Set()
+        const now = new Set(kind === 'row' ? rows : columns)
+        if (isMore && from?.[kind] !== undefined) between(from[kind], number).forEach((each) => now.add(each))
+        else if (!now.delete(number)) now.add(number)
+        from = { [kind]: number }
+        values = false
+        if (kind === 'row') rows = now
+        else columns = now
+        show()
+      }
+
+      const placeOf = ({ target }) => {
+        const cell = target.closest?.('tbody > tr > *')
+        return cell && { row: cell.parentElement.sectionRowIndex, column: valuesOf(cell.parentElement).indexOf(cell) }
+      }
+      // The value where the mouse went down, and whether it has left that since
+      let pressed = null
+      let isDragged = false
+      // The list gets the focus, but with the Shift key browsers would show a ring for that.
+      body.addEventListener('mousedown', (event) => {
+        event.preventDefault()
+        this.list.classList.add('qpyodide-by-mouse')
+        this.list.focus({ preventScroll: true })
+      })
+      body.addEventListener('pointerdown', (event) => {
+        const place = placeOf(event)
+        // A finger that moves scrolls.
+        pressed = event.pointerType === 'mouse' && place?.column >= 0 && !event.shiftKey ? place : null
+        isDragged = false
+      })
+      body.addEventListener('pointerover', (event) => {
+        const place = placeOf(event)
+        if (!pressed || event.buttons !== 1 || !(place?.column >= 0)) return
+        isDragged ||= place.row !== pressed.row || place.column !== pressed.column
+        if (!isDragged) return
+        from = pressed
+        selectValues(place.row, place.column, true)
+      })
+      body.addEventListener('click', (event) => {
+        const place = placeOf(event)
+        if (!place || isDragged) return
+        // The only column of a vector has no name to click.
+        if (place.column < 0 && titles.length) selectWhole('row', place.row, event.shiftKey)
+        else selectValues(place.row, Math.max(place.column, 0), event.shiftKey)
+      })
+      titles.forEach((title, column) => title.addEventListener('click', (event) => selectWhole('column', column, event.shiftKey)))
+      show()
     }
 
     /** Open a variable. */
@@ -260,9 +447,16 @@
           const turned = start !== this.opened.start
           this.place = String(path)
           Object.assign(this.opened, { code, start, scrolled: undefined, left: undefined })
-          this.showTitle(code, `${this.kindOf(part)}, ${size}`)
+          this.showTitle(code, this.kindOf(part), size)
           const { scrollTop, scrollLeft } = this.list
-          this.list.replaceChildren(items ? this.itemsOf(part) : this.rowsOf(table, rows))
+          this.list.replaceChildren(items ? this.itemsOf(part) : this.rowsOf(table, part))
+          if (items) this.showCode(path.length ? code : '')
+          else {
+            this.copyTable = this.copyButton('Copy values', () => this.engine.copyTable(this.opened))
+            this.copyTable.classList.add('qpyodide-variables-copy')
+            this.back.parentElement.children[1].after(this.copyTable)
+            this.addSelecting(this.list, part, table.names)
+          }
           this.list.scrollTop = scrolled ?? (again && !turned ? scrollTop : 0)
           this.list.scrollLeft = again ? scrollLeft : 0
 
@@ -286,16 +480,29 @@
     }
 
     /** The rows of a table. */
-    rowsOf({ table, titles, names }, rows) {
+    rowsOf({ table, titles, names }, { how, rows }) {
       const holder = element('div', 'qpyodide-table')
       holder.append(table)
-      if (rows > 1) this.addSorting(titles, names)
+      this.addTitles(titles, names, { isVector: !how.columns.length, rows })
       return holder
     }
 
     /** The items of a list, which look like the variables. */
-    itemsOf({ items, start }) {
-      return this.tableOf(items.map((item, i) => this.row(item, false, () => this.openItem(item, start + i))))
+    itemsOf({ items, start, code }) {
+      const rows = items.map((item, i) => {
+        const row = this.row(item, false, () => this.openItem(item, start + i))
+        // One that doesn't open shows its code instead, until the next click.
+        if (!item.opens) {
+          row.addEventListener('click', () => {
+            if (String(getSelection())) return
+            const isPicked = row.classList.toggle('qpyodide-picked')
+            for (const other of rows) if (other !== row) other.classList.remove('qpyodide-picked')
+            this.showCode(isPicked ? item.code : this.opened.path.length ? code : '', isPicked ? item.name : '')
+          })
+        }
+        return row
+      })
+      return this.tableOf(rows)
     }
 
     /** What the title of an open variable says it is. */
@@ -376,10 +583,22 @@
         this.goBack()
         return true
       }
-      this.dialog.header.after(this.list)
+      this.dialog.header.after(this.list, this.code)
       this.dialog.actions.prepend(this.pages)
       this.root = this.dialog.element
       this.home = this.dialog.closer
+      this.adder = () => {
+        const cell = qpyodide.cellFor(this.opened.envir)
+        return cell && { name: qpyodide.cellName(cell.label), add: (code) => {
+          this.close()
+          const slide = cell.element.closest('.reveal .slides section')
+          if (slide) {
+            const { h, v } = Reveal.getIndices(slide)
+            Reveal.slide(h, v)
+          } else cell.element.scrollIntoView({ block: 'center' })
+          cell.addCode(code)
+        } }
+      }
     }
 
     get isOpen() {
@@ -400,7 +619,7 @@
       const { heading } = this.dialog
       heading.replaceChildren(...(opened ? nodes : [TITLE]))
       // Not the cross, which would lose the focus.
-      this.back.remove()
+      for (const button of [this.back, this.copyTable]) button?.remove()
       if (opened) heading.before(this.back)
     }
 
@@ -454,7 +673,7 @@
       this.root.setAttribute('aria-label', `Variables in ${envir}`)
       this.closer = qpyodide.closeButton('Close the variables', () => this.toggle())
       this.closer.classList.add('qpyodide-variables-close')
-      this.root.append(this.list, this.pages, this.closer)
+      this.root.append(this.list, this.code, this.pages, this.closer)
       this.root.addEventListener('keydown', (event) => {
         // The arrow keys scroll in here, and must not turn a slide as well.
         event.stopPropagation()

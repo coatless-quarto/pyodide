@@ -73,6 +73,8 @@
       this.active = null
       this.asking = false
       this.nextId = 1
+      // Who waits for the text of a table, by the number they asked with.
+      this.copies = new Map()
       // How many times readers have run a cell since Python started.
       this.runCount = 0
       this.listeners = { status: [], ready: [], fatal: [], restarting: [], ran: [], variables: [], part: [] }
@@ -173,6 +175,16 @@
       if (this.state === 'ready') this.worker.postMessage({ type: 'part', view, envir, name, path, start, sort })
     }
 
+    /** An open table with all its rows, or what is selected in it, as text for a spreadsheet. */
+    copyTable({ envir, name, path, sort, copied }) {
+      return new Promise((resolve, reject) => {
+        const id = this.nextId
+        this.nextId += 1
+        this.copies.set(id, { resolve, reject })
+        this.worker.postMessage({ type: 'copy', id, envir, name, path, sort, ...copied })
+      })
+    }
+
     // ---------------------------------------------------------------------
 
     /** Tell queued runs how many are ahead of them, whenever that changes. */
@@ -236,6 +248,8 @@
 
     terminateWorker() {
       // Anything the old worker still sends carries an older generation.
+      for (const { reject } of this.copies.values()) reject(new Error('Python was restarted.'))
+      this.copies.clear()
       this.generation += 1
       if (this.worker) this.worker.terminate()
       this.worker = null
@@ -273,6 +287,13 @@
         case 'part':
           this.emit('part', message)
           break
+        case 'copy': {
+          const { resolve, reject } = this.copies.get(message.id)
+          this.copies.delete(message.id)
+          if (message.text === null) reject(new Error("Python couldn't copy this table."))
+          else resolve(message.text)
+          break
+        }
         default:
           this.route(message)
       }
