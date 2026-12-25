@@ -219,14 +219,20 @@ end
 ---@param defaults QpyodideCellOptions
 ---@return string[] code The code lines without `#|` option lines
 ---@return QpyodideCellOptions options
+---@return { name: string, range: string }[] sliders What is indented below `sliders`
 function M.extractCodeBlockOptions(block, defaults)
-  local cellOptions = {}
+  local cellOptions, sliders = {}, {}
   local codeLines = {}
+  -- How far `sliders` is indented, while what follows belongs to it
+  local slidersAt = nil
 
   for line in block.text:gmatch("([^\r\n]*)[\r\n]?") do
-    local key, value = line:match("^#|%s*(.-):%s*(.-)%s*$")
-    if key and value then
-      cellOptions[key] = value
+    local indent, key, value = line:match("^#|(%s*)(.-):%s*(.-)%s*$")
+    if key and slidersAt and #indent > slidersAt then
+      sliders[#sliders + 1] = { name = key, range = value }
+    elseif key then
+      slidersAt = key == "sliders" and #indent or nil
+      if not slidersAt then cellOptions[key] = value end
     else
       table.insert(codeLines, line)
     end
@@ -238,7 +244,33 @@ function M.extractCodeBlockOptions(block, defaults)
     table.remove(codeLines)
   end
 
-  return M.removeEmptyLinesUntilContent(codeLines), M.mergeCellOptions(defaults, cellOptions)
+  return M.removeEmptyLinesUntilContent(codeLines), M.mergeCellOptions(defaults, cellOptions), sliders
+end
+
+--- Read what the author says about a slider: `[lowest, highest]`, or with a step.
+---@param name string What the code calls the number
+---@param range string
+---@return { name: string, min: number, max: number, step: number? }? slider Nil if it makes no sense
+function M.parseSlider(name, range)
+  local inside = range:match("^%[([^%]]*)%]%s*$") or range:match("^%[([^%]]*)%]%s+#")
+  if not inside or not name:match("^[%w_]+$") then return nil end
+  local numbers = {}
+  for part in (inside .. ","):gmatch("([^,]*),") do
+    local number = tonumber(part)
+    if not number then return nil end
+    numbers[#numbers + 1] = number
+  end
+  local min, max, step = table.unpack(numbers)
+  if #numbers < 2 or #numbers > 3 or min >= max or (step and step <= 0) then return nil end
+  return { name = name, min = min, max = max, step = step }
+end
+
+--- Whether the code gives a number to a name, roughly. The page looks closer.
+---@param code string
+---@param name string
+---@return boolean
+function M.setsNumber(code, name)
+  return code:find("%f[%w_.]" .. name .. "%s*=%s*%-?%.?%d") ~= nil
 end
 
 --- Fill in the defaults that depend on the cell: its label, whether it runs on

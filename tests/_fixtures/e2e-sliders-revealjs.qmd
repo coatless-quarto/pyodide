@@ -1,0 +1,21 @@
+---
+title: E2E sliders on slides
+format: revealjs
+engine: markdown
+filters:
+  - pyodide
+pyodide:
+  cross-origin-isolation: false
+---
+
+## One
+
+```{pyodide-python}
+#| label: dots
+#| sliders:
+#|   n: [1, 20]
+n = 3
+print("." * n)
+```
+
+## Two

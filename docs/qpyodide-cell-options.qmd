@@ -28,6 +28,7 @@ quarto-pyodide supports the options in the tables below. Other Quarto cell optio
 | `context` | `interactive` | `interactive` shows an editor with a Run button. `setup` runs when Python starts and shows nothing unless it fails. `output` runs when Python starts and shows only its output. |
 | `autorun` | `false` | Run an `interactive` cell when Python starts. Setup and output cells always run at startup. |
 | `read-only` | `false` | Stop readers from changing the code. They can still run and copy it. |
+| `sliders` | none | [Sliders](#sliders) for numbers in the code, each with its lowest and highest value. |
 | `save-edits` | `true` | Save a reader's edits in their browser and bring them back after a refresh. |
 | `history` | `true` | Show the cell's code under "View history". With `false`, only the run shows there. |
 | `envir` | `global` | The environment the cell keeps its variables in. Cells with the same name share one, and can read the variables of `global`. |
@@ -143,6 +144,44 @@ print("Run me, but you can't edit me.")
 #| read-only: true
 print("Run me, but you can't edit me.")
 ```
+
+## `sliders`
+
+Let readers drag a number instead of typing it. Below `sliders`, name the number as your code does and give its lowest and highest value:
+
+````md
+```{pyodide-python}
+#| label: waves
+#| sliders:
+#|   waves: [1, 8]
+import numpy as np
+import matplotlib.pyplot as plt
+
+waves = 3
+t = np.linspace(0, 2 * np.pi, 400)
+plt.plot(t, np.sin(waves * t))
+plt.show()
+```
+````
+
+```{pyodide-python}
+#| label: waves
+#| sliders:
+#|   waves: [1, 8]
+import numpy as np
+import matplotlib.pyplot as plt
+
+waves = 3
+t = np.linspace(0, 2 * np.pi, 400)
+plt.plot(t, np.sin(waves * t))
+plt.show()
+```
+
+Moving a slider changes the code and runs the cell. Everything stays editable: type another number and the slider follows, or change the rest of the code and keep sliding.
+
+Add a third number to set the step, such as `size: [0, 1, 0.1]`. Without it, sliders between whole numbers go up by 1.
+
+A slider changes the first `name = number` in the cell, which can also be an argument such as `bins=20`. To let readers change nothing but the numbers, add `read-only: true`.
 
 ## `save-edits`
 

@@ -59,6 +59,9 @@ local showLanguageLogo = "auto"
 ---@type string
 local loadOnDemand = "auto"
 
+-- Whether a cell on the page has sliders
+local hasSliders = false
+
 -- Whether readers can let a cell fill the window
 local hasExpandedView = true
 
@@ -74,6 +77,7 @@ local packages = {}
 ---@field id integer Position of the cell in the document, starting at 1
 ---@field code string Cell code without the `#|` option lines
 ---@field options QpyodideCellOptions
+---@field sliders { name: string, min: number, max: number, step: number? }[]? Numbers in the code that readers can drag
 ---@field solution string? What to check the reader's answer against, for exercises
 ---@field checks string? The author's own code for that, which goes first
 ---@field message string? What to say about a correct answer
@@ -406,6 +410,11 @@ local function ensurePyodideSetup()
     quarto.doc.include_text("in-header", wrap(readTemplateFile(file), "module"))
   end
 
+  if hasSliders then
+    quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-sliders.css"), "css"))
+    quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-sliders.js"), "module"))
+  end
+
   if hasExpandedView and hasInteractiveCells() then
     quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-expanded-view.css"), "css"))
     quarto.doc.include_text("in-header", wrap(readTemplateFile("qpyodide-expanded-view.js"), "module"))
@@ -577,6 +586,30 @@ local function enableHelpDiv(el)
   return helpBlocks(help, el)
 end
 
+--- The sliders of a cell. Tells the author about those that can't work.
+---@param sliders { name: string, range: string }[]
+---@param code string
+---@param options QpyodideCellOptions
+---@return { name: string, min: number, max: number, step: number? }[]?
+local function slidersFor(sliders, code, options)
+  if options["context"] ~= "interactive" then return nil end
+  local found = {}
+  for _, slider in ipairs(sliders) do
+    local name, cell = slider.name, " of the cell `" .. options["label"] .. "`"
+    local parsed = utils.parseSlider(name, slider.range)
+    if not parsed then
+      quarto.log.warning("The slider `" .. name .. "`" .. cell .. " needs its lowest and highest number, such as `" .. name .. ": [5, 50]`.")
+    else
+      if not utils.setsNumber(code, name) then
+        quarto.log.warning("The slider `" .. name .. "`" .. cell .. " needs `" .. name .. " = ` and a number in the code.")
+      end
+      found[#found + 1] = parsed
+    end
+  end
+  hasSliders = hasSliders or #found > 0
+  return #found > 0 and found or nil
+end
+
 --- Replace a `{pyodide-python}` code cell with an insertion point.
 ---@param el pandoc.CodeBlock
 ---@return pandoc.Block | pandoc.Block[]
@@ -585,7 +618,7 @@ local function enablePyodideCodeCell(el)
     return el
   end
 
-  local cellCode, cellOptions = utils.extractCodeBlockOptions(el, qpyodideDefaultCellOptions)
+  local cellCode, cellOptions, sliders = utils.extractCodeBlockOptions(el, qpyodideDefaultCellOptions)
   local help = utils.helpFor(cellOptions["label"], exercises)
   if help then
     local text = table.concat(cellCode, "\n")
@@ -624,6 +657,7 @@ local function enablePyodideCodeCell(el)
     id = qpyodideCounter,
     code = code,
     options = cellOptions,
+    sliders = slidersFor(sliders, code, cellOptions),
   })
 
   -- Plain is what pandoc would wrap a bare RawInline in; a RawBlock changes

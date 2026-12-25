@@ -228,6 +228,23 @@ describe('exercises', () => {
     expect([python($), python(plain)]).toEqual([source('qpyodide_exercises.py'), ''])
   })
 
+  it('sliders: they go with their cell, and the author hears about those that can\'t work', () => {
+    const { html, log } = renderFixtureWithLog('e2e-sliders')
+    const [dots, slow, , odd] = config(html).cells
+    expect(dots.sliders).toEqual([{ name: 'n', min: 1, max: 20 }, { name: 'gap', min: 0, max: 1, step: 0.25 }])
+    expect(dots.options).not.toHaveProperty('n')
+    expect(dots.code).toBe('n = 3\ngap = 0.5\nprint("." * n, gap)')
+    expect(slow.sliders).toHaveLength(1)
+    expect(odd.sliders).toEqual([{ name: 'size', min: 1, max: 9 }])
+    expect(log).toContain('The slider `bins` of the cell `odd` needs its lowest and highest number, such as `bins: [5, 50]`.')
+    expect(log).toContain('The slider `size` of the cell `odd` needs `size = ` and a number in the code.')
+    expect(log).not.toContain('`dots`')
+    for (const file of ['qpyodide-sliders.js', 'qpyodide-sliders.css']) {
+      const start = source(file).trim().slice(0, 60)
+      expect([file, html.includes(start), renderFixture('basic-cell').includes(start)]).toEqual([file, true, false])
+    }
+  })
+
   it('icons: every page has their shapes', () => {
     expect(renderFixture('basic-cell')).toContain('.qpyodide-icon[data-icon="play"]')
   })

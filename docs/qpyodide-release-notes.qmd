@@ -13,6 +13,22 @@ format:
 [quarto]: https://quarto.org/
 
 
+# 0.1.1-dev.1: ??? (??-??-????)
+
+## Sliders
+
+Let readers [drag a number](qpyodide-cell-options.qmd#sliders) in your code and watch the result follow:
+
+````md
+```{pyodide-python}
+#| sliders:
+#|   bins: [5, 50]
+plt.hist(waiting, bins=20)
+```
+````
+
+The code stays editable, and the slider follows what readers type. ([#144](https://github.com/coatless-quarto/pyodide/pull/144))
+
 # 0.1.0: Off the Main Thread (12-25-2026)
 
 Python now runs in the background, so pages keep scrolling while it loads or while a cell is busy. Cells also open across the whole window, show the data behind your results and check a reader's answer on the spot.

@@ -103,6 +103,26 @@ tap.eq(opts.results, "markup", "extract: defaults fill the rest")
 tap.eq(utils.mergeCellOptions({}, { message = [["Use \"a\"."]], other = [['It''s']], plain = [[a\"b]] }),
        { message = [[Use "a".]], other = [[It's]], plain = [[a\"b]] }, "merge: quotes inside quotes, as in YAML")
 
+-- sliders
+do
+  local text = "#| label: wait\n#| sliders:\n#|   bins: [5, 50]\n#|   size: [0.5, 4, 0.1]\n#| autorun: true\nhist(bins=20, size=1)"
+  local lines, options, sliders = utils.extractCodeBlockOptions({ text = text }, utils.buildDefaultCellOptions(false))
+  tap.eq(lines, { "hist(bins=20, size=1)" }, "sliders: their lines aren't code")
+  tap.eq(sliders, { { name = "bins", range = "[5, 50]" }, { name = "size", range = "[0.5, 4, 0.1]" } }, "sliders: in the author's order")
+  tap.eq({ options.label, options.autorun, options.bins, options.sliders }, { "wait", "true", nil, nil }, "sliders: apart from the options around them")
+  local _, _, none = utils.extractCodeBlockOptions({ text = "#| label: x\nx = 1" }, {})
+  tap.eq(none, {}, "sliders: none")
+end
+tap.eq(utils.parseSlider("bins", "[5, 50]"), { name = "bins", min = 5, max = 50 }, "slider: lowest and highest")
+tap.eq(utils.parseSlider("size", "[ -0.5,4 , 0.1 ]  # points"), { name = "size", min = -0.5, max = 4, step = 0.1 }, "slider: with a step")
+for _, range in ipairs({ "", "50", "[5]", "[50, 5]", "[5, 5]", "[5, 50, 0]", "[5, 50, -1]", "[a, b]", "[1, 2, 3, 4]" }) do
+  tap.eq(utils.parseSlider("bins", range), nil, "slider: not " .. range)
+end
+tap.eq(utils.parseSlider("a b", "[1, 2]"), nil, "slider: not a name")
+tap.eq(utils.setsNumber("hist(x, bins = 20)", "bins"), true, "slider: the code has its number")
+tap.eq(utils.setsNumber("size = -.5", "size"), true, "slider: any number")
+tap.eq(utils.setsNumber("hist(x, nbins=20, bins=n, bins == 3)", "bins"), false, "slider: the code has no number for it")
+
 -- resolveCellDefaults
 tap.eq(utils.resolveCellDefaults({ context = "interactive", label = "", autorun = "" }, 3),
        { context = "interactive", label = "unnamed-chunk-3", autorun = "false" }, "defaults: interactive")

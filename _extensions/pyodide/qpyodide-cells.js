@@ -241,8 +241,11 @@
       else this.groupPlots()
     }
 
-    /** Ask the engine to run `code`; null if this cell already has a run waiting or going. */
-    execute(code, hooks, { front = false, onStart, check = false, part = false } = {}) {
+    /**
+     * Ask the engine to run `code`; null if this cell already has a run waiting or going.
+     * After a `slider` moved, what the cell shows stays until there is something new.
+     */
+    execute(code, hooks, { front = false, onStart, check = false, part = false, slider = false } = {}) {
       if (this.pending) return null
       const state = { done: false, handle: null }
       this.pending = state
@@ -268,26 +271,33 @@
         onLoaded: () => hooks.onLoaded?.(),
         onStopping: () => hooks.onStopping?.(),
         onStart: () => {
-          clear()
-          hooks.onStart?.()
-          entry = qpyodide.history?.log(this.label, code, {
+          if (!slider) clear()
+          // Moves in a row count as one run.
+          const again = slider && this.engine.slidBy === this
+          this.engine.slidBy = slider ? this : null
+          hooks.onStart?.({ again })
+          entry = again ? qpyodide.history?.again(this.lastEntry, code) : qpyodide.history?.log(this.label, code, {
             number: this.number,
             context: this.options.context,
             target: this.element?.id,
             hidden: this.options.history === 'false',
             part,
           })
+          this.lastEntry = entry
           onStart?.()
         },
         onInput: (prompt, reply) => {
+          clear()
           hooks.onInput?.(prompt, reply)
           this.arrangeOutput()
         },
         onStream: (name, text) => {
+          clear()
           this.renderer.stream(name, text)
           this.arrangeOutput()
         },
         onDisplay: (data, metadata) => {
+          clear()
           this.renderer.display(data, metadata)
           this.arrangeOutput()
         },
@@ -295,7 +305,7 @@
         onDone: (result) => {
           state.done = true
           if (this.pending === state) this.pending = null
-          if (result.error || result.restarted) clear()
+          if (slider ? !result.stopped || result.restarted : result.error || result.restarted) clear()
           this.output.style.minHeight = ''
           this.renderer.flush()
           this.renderer.endInput()
@@ -327,6 +337,8 @@
     constructor(cellData, engine) {
       super(cellData, engine)
       this.showLanguageLogo = cellData.showLanguageLogo
+      // Numbers in the code that readers can drag. See qpyodide-sliders.js.
+      this.sliders = cellData.sliders?.length ? qpyodide.addSliders(this, cellData.sliders) : null
       this.editor = null
       this.editorPromise = null
       // What the cell is doing: idle, queued, installing, running, waiting,
@@ -351,6 +363,7 @@
       this.build()
       if (restored !== null) this.setStatus(RESTORED_STATUS)
       this.showReset(this.initialCode)
+      this.sliders?.show(this.initialCode)
       whenNearViewport(this.editorArea, () => buildWhenIdle(() => this.ensureEditor()))
     }
 
@@ -407,7 +420,10 @@
 
       this.runNumber = element('span', { className: 'qpyodide-run-number' })
       // A restart clears the variables those runs left behind.
-      this.engine.on('restarting', () => this.showNumber(null))
+      this.engine.on('restarting', () => {
+        this.engine.slidBy = null
+        this.showNumber(null)
+      })
 
       left.append(...languageLogo(this.showLanguageLogo), this.runButton, this.runNumber, this.status)
       // Authors can leave the expanded view out of the page.
@@ -429,7 +445,7 @@
       })
       this.renderer = new qpyodide.OutputRenderer(this.output, this.options)
 
-      root.append(toolbar, ...(this.variables ? [this.variables.root] : []), this.editorArea, this.activity, this.output)
+      root.append(toolbar, ...(this.variables ? [this.variables.root] : []), ...(this.sliders ? [this.sliders.root] : []), this.editorArea, this.activity, this.output)
       this.element = root
       // Exercises that can be checked have these. See qpyodide-exercises.js.
       this.checkButton = null
@@ -485,16 +501,14 @@
         .then(() => qpyodide.createEditor(this.editorArea, {
           code: this.initialCode,
           options: this.options,
-          onChange: (code) => {
-            qpyodide.expandedView?.update()
-            this.savedEdit.save(code)
-            this.showReset(code)
-          },
+          onChange: (code) => this.followCode(code),
           onRunAll: (code) => this.run(code),
           onRunSelection: (code) => this.run(code, { part: true }),
         }))
         .then((editor) => {
           this.editor = editor
+          // A slider may have moved in the meantime.
+          if (editor.getValue() !== this.initialCode) editor.setValue(this.initialCode)
           this.editorPlaceholder.remove()
           qpyodide.expandedView?.update()
           return editor
@@ -505,6 +519,14 @@
           return null
         })
       return this.editorPromise
+    }
+
+    /** Note a change to the code, wherever it comes from. */
+    followCode(code) {
+      qpyodide.expandedView?.update()
+      this.savedEdit.save(code)
+      this.showReset(code)
+      this.sliders?.show(code)
     }
 
     get code() {
@@ -538,6 +560,28 @@
         this.editorArea.scrollIntoView({ block: 'center' })
       }
       await this.editCode((model) => ({ range: model.getFullModelRange(), text: code }))
+    }
+
+    /**
+     * Put `text` in the place of a part of the code, without going there. This also
+     * works for code that readers can't edit.
+     */
+    replacePart({ start, end }, text) {
+      if (!this.editor) {
+        this.initialCode = this.initialCode.slice(0, start) + text + this.initialCode.slice(end)
+        this.editorPlaceholder.textContent = this.initialCode
+        this.followCode(this.initialCode)
+        return
+      }
+      const model = this.editor.getModel()
+      const [from, to] = [model.getPositionAt(start), model.getPositionAt(end)]
+      const range = { startLineNumber: from.lineNumber, startColumn: from.column, endLineNumber: to.lineNumber, endColumn: to.column }
+      model.pushEditOperations([], [{ range, text }], () => null)
+    }
+
+    /** Let Undo stop here. */
+    markStep() {
+      this.editor?.getModel().pushStackElement()
     }
 
     /** Change the code, which Undo takes back, and go on typing at its end. */
@@ -646,26 +690,33 @@
     }
 
     /** Run the reader's code. If it is only a `part` of what the cell has, an exercise doesn't start over. */
-    run(code = this.code, { front = false, onStart, onDone, startup = false, check = false, part = false } = {}) {
+    run(code = this.code, { front = false, onStart, onDone, startup = false, check = false, part = false, slider = false } = {}) {
       let showActivity = null
+      const showBusy = () => {
+        this.setRunnable(false)
+        this.setStatus('')
+      }
       if (!startup) qpyodide.status?.runStarted()
       return this.execute(code, {
         onPending: () => {
           this.ranCode = this.code
-          this.setRunnable(false)
-          this.setStatus('')
+          // Quick runs would make the buttons blink while a slider moves.
+          if (!slider) showBusy()
           this.setPhase('queued')
-          showActivity = setTimeout(() => { this.activity.hidden = false }, ACTIVITY_DELAY_MS)
+          showActivity = setTimeout(() => {
+            showBusy()
+            this.activity.hidden = false
+          }, ACTIVITY_DELAY_MS)
         },
         onQueued: (ahead) => {
           this.ahead = ahead
           this.showQueued()
           this.setPhase('queued')
         },
-        onStart: () => {
+        onStart: ({ again }) => {
           this.stopping = false
           this.setVerdict(null, { hold: check })
-          this.showNumber(++this.engine.runCount)
+          this.showNumber(again ? this.number : ++this.engine.runCount)
           this.ranMs = 0
           this.showRunning()
           this.stopTicker()
@@ -718,8 +769,16 @@
           if (!this.verdict) this.setVerdict(null)
           this.showResult(result)
           onDone?.(result)
+          if (this.slidOn && !result.stopped) Promise.resolve().then(() => this.slide())
+          this.slidOn = false
         },
-      }, { front, onStart, check, part })
+      }, { front, onStart, check, part, slider })
+    }
+
+    /** Run after a slider moved. While a run goes on, only the last move waits for its turn. */
+    slide() {
+      if (this.pending) this.slidOn = true
+      else this.run(this.code, { slider: true })
     }
 
     setVerdict(verdict, ...rest) {
@@ -744,8 +803,7 @@
       this.initialCode = this.originalCode
       this.editorPlaceholder.textContent = this.originalCode
       this.editor?.setValue(this.originalCode)
-      this.savedEdit.save(this.originalCode)
-      this.showReset(this.originalCode)
+      this.followCode(this.originalCode)
       if (this.status.textContent === RESTORED_STATUS) this.setStatus('')
     }
 
