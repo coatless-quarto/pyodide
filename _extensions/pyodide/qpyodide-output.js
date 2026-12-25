@@ -144,15 +144,19 @@
     if (!globalThis.ResizeObserver) return
     const observer = new ResizeObserver(([entry]) => handler(entry.contentRect.width))
     observer.observe(element)
-    signal.addEventListener('abort', () => observer.disconnect(), { once: true })
+    signal?.addEventListener('abort', () => observer.disconnect(), { once: true })
   }
 
-  // Say which sides hide part of the content, so that they can look like it.
-  function markHiddenSides(element, signal) {
+  /** Say which sides hide part of the content, until `signal` ends that, so that they can look like it. */
+  qpyodide.markHiddenSides = function markHiddenSides(element, signal) {
     const mark = () => {
       const { scrollLeft, scrollWidth, clientWidth } = element
+      const hidden = scrollWidth - clientWidth
       element.classList.toggle('qpyodide-more-left', scrollLeft > 1)
-      element.classList.toggle('qpyodide-more-right', scrollWidth - clientWidth - scrollLeft > 1)
+      element.classList.toggle('qpyodide-more-right', hidden - scrollLeft > 1)
+      // Lets keyboard users scroll it.
+      if (hidden > 1) element.tabIndex = 0
+      else element.removeAttribute('tabindex')
     }
     element.addEventListener('scroll', mark, { passive: true })
     onWidth(element, signal, mark)
@@ -387,7 +391,7 @@
           // Scripts from successive outputs run in the order they arrived.
           const { signal } = this.scriptsAbort
           if (element.querySelector('script')) resizeWhenShown(element, signal)
-          if (element.querySelector('table')) markHiddenSides(element, signal)
+          if (element.querySelector('table')) qpyodide.markHiddenSides(element, signal)
           this.scripts = this.scripts.then(() => qpyodide.runScripts(element, signal))
           return this.scripts
         }

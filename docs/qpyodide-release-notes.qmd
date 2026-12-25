@@ -74,6 +74,7 @@ format:
 - Cells in tabs and callouts have the same room on all sides.
 - The list of suggestions shows in full. Before, the edges of the code cut it off.
 - The buttons of a cell stay inside it on phones and in narrow columns. Reset is only its icon there, and the time of a run shows if there is room for it.
+- Long code in the history fades out on the side where it goes on, and the editor's keyboard button on phones and tablets no longer hides the code.
 - A data frame that pandas shows no longer changes the headers of other tables on the page.
 
 ## Changes

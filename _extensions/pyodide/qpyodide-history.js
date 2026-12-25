@@ -136,6 +136,7 @@
     } else {
       const pre = element('pre', '', entry.code)
       colourCode(pre, entry.code)
+      qpyodide.markHiddenSides(pre)
       header.append(copyButton(entry))
       run.append(header, pre)
     }
