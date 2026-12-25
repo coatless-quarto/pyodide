@@ -235,8 +235,12 @@
     const verdict = element('div', 'qpyodide-verdict')
     verdict.setAttribute('role', 'status')
     verdict.hidden = true
-    cell.output.after(verdict)
-    cell.showVerdict = (result) => {
+    cell.editorArea.after(verdict)
+    // With `hold`, its place stays until the next one.
+    cell.showVerdict = (result, { hold = false } = {}) => {
+      const held = !result && hold && !verdict.hidden
+      verdict.toggleAttribute('data-held', held)
+      if (held) return
       verdict.hidden = !result
       verdict.replaceChildren()
       if (!result) return

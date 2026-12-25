@@ -603,7 +603,7 @@
         },
         onStart: () => {
           this.stopping = false
-          this.setVerdict(null)
+          this.setVerdict(null, { hold: check })
           this.showNumber(++this.engine.runCount)
           this.ranMs = 0
           this.showRunning()
@@ -654,15 +654,16 @@
           this.activity.hidden = true
           this.setRunnable(true)
           if (stopHadFocus) this.runButton.focus({ preventScroll: true })
+          if (!this.verdict) this.setVerdict(null)
           this.showResult(result)
           onDone?.(result)
         },
       }, { front, onStart, check, part })
     }
 
-    setVerdict(verdict) {
+    setVerdict(verdict, ...rest) {
       this.verdict = verdict
-      this.showVerdict?.(verdict)
+      this.showVerdict?.(verdict, ...rest)
     }
 
     showResult(result) {

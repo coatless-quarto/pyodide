@@ -185,12 +185,12 @@ describe('exercises', () => {
     const loadCheck = (solution, checks, mistakes) => {
       ctx = loadBrowserScripts(['qpyodide-exercises.js'])
       const element = ctx.document.createElement('div')
-      element.innerHTML = '<div><button id="run"></button><span id="number"></span></div><div class="qpyodide-output"></div>'
+      element.innerHTML = '<div><button id="run"></button><span id="number"></span></div><div class="qpyodide-editor"></div><div class="qpyodide-help"></div><div class="qpyodide-output"></div>'
       runs = []
       cell = {
         id: 3, solution, checks, mistakes, element, code: 'total',
         runButton: element.querySelector('#run'),
-        output: element.querySelector('.qpyodide-output'),
+        editorArea: element.querySelector('.qpyodide-editor'),
         run: (...args) => runs.push(args),
       }
       ctx.qpyodide.addCheck(cell)
@@ -205,9 +205,10 @@ describe('exercises', () => {
       expect(runs).toEqual([['total', { check: true }]])
     })
 
-    it('says how it went under the output', () => {
+    it('says how it went right under the code, above the help', () => {
       loadCheck('6')
-      expect(cell.output.nextElementSibling).toBe(verdict())
+      expect(cell.editorArea.nextElementSibling).toBe(verdict())
+      expect(verdict().nextElementSibling.className).toBe('qpyodide-help')
       expect(verdict().hidden).toBe(true)
       const say = (result) => { cell.showVerdict(result); return [verdict().hidden, verdict().dataset.verdict, verdict().textContent] }
       expect(say({ correct: true, message: '' })).toEqual([false, 'correct', 'Correct!'])
@@ -215,6 +216,19 @@ describe('exercises', () => {
       expect(verdict().querySelector('code').textContent, 'code looks like code').toBe('a<b>')
       expect(say({ correct: null, message: 'No idea.' })).toEqual([false, 'unknown', 'No idea.'])
       expect(say(null)[0]).toBe(true)
+    })
+
+    it('keeps its place while another check runs, so that nothing jumps', () => {
+      loadCheck('6')
+      const hold = () => { cell.showVerdict(null, { hold: true }); return [verdict().hidden, verdict().hasAttribute('data-held')] }
+      expect(hold(), 'without anything to hold').toEqual([true, false])
+      cell.showVerdict({ correct: false, message: '' })
+      expect(hold()).toEqual([false, true])
+      cell.showVerdict({ correct: true, message: '' })
+      expect([verdict().hidden, verdict().hasAttribute('data-held'), verdict().textContent]).toEqual([false, false, 'Correct!'])
+      hold()
+      cell.showVerdict(null)
+      expect(verdict().hidden, 'as when the code fails').toBe(true)
     })
 
     it('has the words of the author for a common mistake', () => {

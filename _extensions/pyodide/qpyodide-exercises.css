@@ -210,6 +210,11 @@
   display: none;
 }
 
+/* While another check runs, so that nothing below it jumps */
+.qpyodide-verdict[data-held] {
+  visibility: hidden;
+}
+
 .qpyodide-verdict[data-verdict="correct"] {
   --qpyodide-verdict: var(--qpyodide-ready);
 }
