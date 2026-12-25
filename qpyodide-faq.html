@@ -409,7 +409,7 @@ body:is(.quarto-dark, .qpyodide-dark),
 .qpyodide-run-number {
   margin-left: 0.35rem;
   color: var(--qpyodide-muted);
-  font-family: var(--bs-font-monospace, monospace);
+  font-family: var(--bs-font-monospace, var(--r-code-font, monospace));
   font-size: 0.8rem;
 }
 
@@ -850,7 +850,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   /* The same side padding as `pre`, so questions line up with the output. */
   padding: 0 0.75rem;
   color: var(--qpyodide-stdout);
-  font-family: var(--bs-font-monospace, monospace);
+  font-family: var(--bs-font-monospace, var(--r-code-font, monospace));
   font-size: 0.875em;
   white-space: pre-wrap;
   text-align: left;
@@ -9445,6 +9445,12 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
   <div class="sidebar-item-container"> 
   <a href="./qpyodide-slides.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Slides</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-expanded-view.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Expanded View</span></a>
   </div>
 </li>
       </ul>

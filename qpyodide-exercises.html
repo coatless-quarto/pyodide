@@ -411,7 +411,7 @@ body:is(.quarto-dark, .qpyodide-dark),
 .qpyodide-run-number {
   margin-left: 0.35rem;
   color: var(--qpyodide-muted);
-  font-family: var(--bs-font-monospace, monospace);
+  font-family: var(--bs-font-monospace, var(--r-code-font, monospace));
   font-size: 0.8rem;
 }
 
@@ -852,7 +852,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   /* The same side padding as `pre`, so questions line up with the output. */
   padding: 0 0.75rem;
   color: var(--qpyodide-stdout);
-  font-family: var(--bs-font-monospace, monospace);
+  font-family: var(--bs-font-monospace, var(--r-code-font, monospace));
   font-size: 0.875em;
   white-space: pre-wrap;
   text-align: left;
@@ -10009,6 +10009,12 @@ window.Quarto = {
  <span class="menu-text">Slides</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-expanded-view.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Expanded View</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -10324,6 +10330,7 @@ window.Quarto = {
 
 </div>
 <p>For an exercise without a hint, a solution, a mistake or a check, set <code>exercise: true</code> on the cell. If a cell shouldn’t be an exercise although another one is named like its help, such as <code>plot</code> and <code>plot-check</code>, set <code>exercise: false</code> on it.</p>
+<p>Readers who want more room can fill the window with an exercise, question included. See <a href="./qpyodide-expanded-view.html">Expanded View</a>.</p>
 <section id="an-example" class="level1">
 <h1>An example</h1>
 <p>Store the sum of <code>prices</code> in <code>total</code>, and show it.</p>

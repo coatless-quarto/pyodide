@@ -409,7 +409,7 @@ body:is(.quarto-dark, .qpyodide-dark),
 .qpyodide-run-number {
   margin-left: 0.35rem;
   color: var(--qpyodide-muted);
-  font-family: var(--bs-font-monospace, monospace);
+  font-family: var(--bs-font-monospace, var(--r-code-font, monospace));
   font-size: 0.8rem;
 }
 
@@ -850,7 +850,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   /* The same side padding as `pre`, so questions line up with the output. */
   padding: 0 0.75rem;
   color: var(--qpyodide-stdout);
-  font-family: var(--bs-font-monospace, monospace);
+  font-family: var(--bs-font-monospace, var(--r-code-font, monospace));
   font-size: 0.875em;
   white-space: pre-wrap;
   text-align: left;
@@ -9447,6 +9447,12 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
  <span class="menu-text">Slides</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./qpyodide-expanded-view.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Expanded View</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -10052,58 +10058,62 @@ pd.DataFrame({
 <td>the whole cell</td>
 </tr>
 <tr class="even">
+<td><code>.qpyodide-expanded</code></td>
+<td>the same cell while it <a href="./qpyodide-expanded-view.html">fills the window</a></td>
+</tr>
+<tr class="odd">
 <td><code>.qpyodide-editor-toolbar</code></td>
 <td>the bar with the buttons</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>.qpyodide-language</code></td>
 <td>the Python logo, if the cell <a href="./qpyodide-document-options.html#show-language-logo">shows it</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>.qpyodide-button-run</code></td>
 <td>the Run button. Check, Stop, Reset and Copy have <code>.qpyodide-button-check</code> and so on.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>.qpyodide-run-number</code></td>
 <td>the number of the last run, such as <code>[3]</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>.qpyodide-cell-status</code></td>
 <td>how the last run went and how long it took</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>.qpyodide-editor</code></td>
 <td>the code</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>.qpyodide-activity</code></td>
 <td>the line below the code while a cell is busy</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>.qpyodide-output</code></td>
 <td>everything the code gave</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>.qpyodide-output-stdout</code></td>
 <td>printed text</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>.qpyodide-output-error</code></td>
 <td>an error</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>.qpyodide-figure</code></td>
 <td>a figure and its download button</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>.qpyodide-plots</code></td>
 <td>three or more figures that share one place</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>.qpyodide-plot-strip</code></td>
 <td>the small ones below, which choose the one that shows</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>.qpyodide-help</code></td>
 <td>the hints and the solution of an exercise</td>
 </tr>
