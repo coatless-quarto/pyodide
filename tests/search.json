@@ -1,5 +1,126 @@
 [
   {
+    "objectID": "qpyodide-test-packages.html",
+    "href": "qpyodide-test-packages.html",
+    "title": "Test: Packages",
+    "section": "",
+    "text": "This page tests installing packages.\nLook for: the Python panel shows “Installing packages: cowsay, a-package-that-does-not-exist-anywhere” while Python starts, then a green dot and “Couldn’t install: a-package-that-does-not-exist-anywhere”. The package that exists is still installed.",
+    "crumbs": [
+      "Tests",
+      "Test: Packages"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-packages.html#a-document-package",
+    "href": "qpyodide-test-packages.html#a-document-package",
+    "title": "Test: Packages",
+    "section": "A document package",
+    "text": "A document package\nimport cowsay\nprint(cowsay.get_output_string(\"cow\", \"Installed from the document header\"))\nTo run the code on this page, open it in a browser with JavaScript.",
+    "crumbs": [
+      "Tests",
+      "Test: Packages"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-packages.html#a-package-pyodide-ships-loaded-on-import",
+    "href": "qpyodide-test-packages.html#a-package-pyodide-ships-loaded-on-import",
+    "title": "Test: Packages",
+    "section": "A package Pyodide ships, loaded on import",
+    "text": "A package Pyodide ships, loaded on import\nLook for: the line under the code says “Installing numpy” the first time this runs.\nimport numpy as np\nnp.arange(5) ** 2",
+    "crumbs": [
+      "Tests",
+      "Test: Packages"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-packages.html#a-package-from-pypi-installed-in-a-cell",
+    "href": "qpyodide-test-packages.html#a-package-from-pypi-installed-in-a-cell",
+    "title": "Test: Packages",
+    "section": "A package from PyPI, installed in a cell",
+    "text": "A package from PyPI, installed in a cell\nimport micropip\nawait micropip.install(\"pyjokes\")\nimport pyjokes\nprint(pyjokes.get_joke())",
+    "crumbs": [
+      "Tests",
+      "Test: Packages"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-packages.html#input-asks-in-the-output",
+    "href": "qpyodide-test-packages.html#input-asks-in-the-output",
+    "title": "Test: Packages",
+    "section": "input() asks in the output",
+    "text": "input() asks in the output\nLook for: a text box labelled “Your name?” under the cell and the status “Waiting for input”. Enter keeps the answer next to the question.\nname = input(\"Your name? \")",
+    "crumbs": [
+      "Tests",
+      "Test: Packages"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-theme-switch.html",
+    "href": "qpyodide-test-theme-switch.html",
+    "title": "Test: Dark Mode",
+    "section": "",
+    "text": "This page tests the light and dark themes.\nLook for: switching the page to dark mode with the toggle in the top bar turns the editors dark too, and output, errors and the toolbar stay readable. Switching back turns them light again.\nprint(\"Standard output\")\nimport warnings\nwarnings.warn(\"A warning goes to standard error\")\nTo run the code on this page, open it in a browser with JavaScript.\n1 / 0\nimport matplotlib.pyplot as plt\n\nplt.plot([1, 3, 2])",
+    "crumbs": [
+      "Tests",
+      "Test: Dark Mode"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-internal-cell.html",
+    "href": "qpyodide-test-internal-cell.html",
+    "title": "Test: Cell Context Options",
+    "section": "",
+    "text": "Test page for cell context options set explicitly with context.\nLook for: the setup cell shows nothing once Python is ready; the output cell shows the values set by the setup cell and a figure, with no editor; the autorun cell has already run when the page reaches Ready.",
+    "crumbs": [
+      "Tests",
+      "Test: Cell Context Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-internal-cell.html#interactive",
+    "href": "qpyodide-test-internal-cell.html#interactive",
+    "title": "Test: Cell Context Options",
+    "section": "Interactive",
+    "text": "Interactive\n\nEditable\n1 + 1\nTo run the code on this page, open it in a browser with JavaScript.\n\n\nRead-only\nLook for: typing in this editor does nothing.\n1 + 1\n\n\nAutorun\nprint(\"This ran by itself at startup.\")",
+    "crumbs": [
+      "Tests",
+      "Test: Cell Context Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-internal-cell.html#setup",
+    "href": "qpyodide-test-internal-cell.html#setup",
+    "title": "Test: Cell Context Options",
+    "section": "Setup",
+    "text": "Setup\nHidden cell that sets x and y vector values.",
+    "crumbs": [
+      "Tests",
+      "Test: Cell Context Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-internal-cell.html#output",
+    "href": "qpyodide-test-internal-cell.html#output",
+    "title": "Test: Cell Context Options",
+    "section": "Output",
+    "text": "Output\nHidden cell that retrieves previously set x and y vector values and displays the data.",
+    "crumbs": [
+      "Tests",
+      "Test: Cell Context Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-internal-cell.html#a-setup-cell-that-fails",
+    "href": "qpyodide-test-internal-cell.html#a-setup-cell-that-fails",
+    "title": "Test: Cell Context Options",
+    "section": "A setup cell that fails",
+    "text": "A setup cell that fails\nLook for: a red error box with the traceback where this setup cell is.",
+    "crumbs": [
+      "Tests",
+      "Test: Cell Context Options"
+    ]
+  },
+  {
     "objectID": "qpyodide-test-rich-output.html",
     "href": "qpyodide-test-rich-output.html",
     "title": "Test: Rich Output",
@@ -99,69 +220,47 @@
     ]
   },
   {
-    "objectID": "qpyodide-test-packages.html",
-    "href": "qpyodide-test-packages.html",
-    "title": "Test: Packages",
-    "section": "",
-    "text": "This page tests installing packages.\nLook for: the Python panel shows “Installing packages: cowsay, a-package-that-does-not-exist-anywhere” while Python starts, then a green dot and “Couldn’t install: a-package-that-does-not-exist-anywhere”. The package that exists is still installed.",
+    "objectID": "qpyodide-test-revealjs.html#what-to-look-for",
+    "href": "qpyodide-test-revealjs.html#what-to-look-for",
+    "title": "Test: Slides",
+    "section": "What to look for",
+    "text": "What to look for\nThe cells on the next slides have editors sized to their code, with text at half the slide’s font size. Output scrolls inside the slide instead of running off it. The “Run all cells”, “View Python history” and “Restart Python” items are in the slide menu (press m, then Tools).",
     "crumbs": [
       "Tests",
-      "Test: Packages"
+      "Test: Slides"
     ]
   },
   {
-    "objectID": "qpyodide-test-packages.html#a-document-package",
-    "href": "qpyodide-test-packages.html#a-document-package",
-    "title": "Test: Packages",
-    "section": "A document package",
-    "text": "A document package\nimport cowsay\nprint(cowsay.get_output_string(\"cow\", \"Installed from the document header\"))\nTo run the code on this page, open it in a browser with JavaScript.",
+    "objectID": "qpyodide-test-revealjs.html#a-cell-on-slide-2",
+    "href": "qpyodide-test-revealjs.html#a-cell-on-slide-2",
+    "title": "Test: Slides",
+    "section": "A cell on slide 2",
+    "text": "A cell on slide 2\nvalues = [1, 2, 3]\nsum(values)\nTo run the code on this page, open it in a browser with JavaScript.",
     "crumbs": [
       "Tests",
-      "Test: Packages"
+      "Test: Slides"
     ]
   },
   {
-    "objectID": "qpyodide-test-packages.html#a-package-pyodide-ships-loaded-on-import",
-    "href": "qpyodide-test-packages.html#a-package-pyodide-ships-loaded-on-import",
-    "title": "Test: Packages",
-    "section": "A package Pyodide ships, loaded on import",
-    "text": "A package Pyodide ships, loaded on import\nLook for: the line under the code says “Installing numpy” the first time this runs.\nimport numpy as np\nnp.arange(5) ** 2",
+    "objectID": "qpyodide-test-revealjs.html#a-figure-on-slide-3",
+    "href": "qpyodide-test-revealjs.html#a-figure-on-slide-3",
+    "title": "Test: Slides",
+    "section": "A figure on slide 3",
+    "text": "A figure on slide 3\nimport matplotlib.pyplot as plt\n\nplt.plot([1, 4, 2, 3])",
     "crumbs": [
       "Tests",
-      "Test: Packages"
+      "Test: Slides"
     ]
   },
   {
-    "objectID": "qpyodide-test-packages.html#a-package-from-pypi-installed-in-a-cell",
-    "href": "qpyodide-test-packages.html#a-package-from-pypi-installed-in-a-cell",
-    "title": "Test: Packages",
-    "section": "A package from PyPI, installed in a cell",
-    "text": "A package from PyPI, installed in a cell\nimport micropip\nawait micropip.install(\"pyjokes\")\nimport pyjokes\nprint(pyjokes.get_joke())",
+    "objectID": "qpyodide-test-revealjs.html#long-output-on-slide-4",
+    "href": "qpyodide-test-revealjs.html#long-output-on-slide-4",
+    "title": "Test: Slides",
+    "section": "Long output on slide 4",
+    "text": "Long output on slide 4\nfor i in range(100):\n    print(f\"line {i}\")",
     "crumbs": [
       "Tests",
-      "Test: Packages"
-    ]
-  },
-  {
-    "objectID": "qpyodide-test-packages.html#input-asks-in-the-output",
-    "href": "qpyodide-test-packages.html#input-asks-in-the-output",
-    "title": "Test: Packages",
-    "section": "input() asks in the output",
-    "text": "input() asks in the output\nLook for: a text box labelled “Your name?” under the cell and the status “Waiting for input”. Enter keeps the answer next to the question.\nname = input(\"Your name? \")",
-    "crumbs": [
-      "Tests",
-      "Test: Packages"
-    ]
-  },
-  {
-    "objectID": "qpyodide-test-theme-switch.html",
-    "href": "qpyodide-test-theme-switch.html",
-    "title": "Test: Dark Mode",
-    "section": "",
-    "text": "This page tests the light and dark themes.\nLook for: switching the page to dark mode with the toggle in the top bar turns the editors dark too, and output, errors and the toolbar stay readable. Switching back turns them light again.\nprint(\"Standard output\")\nimport warnings\nwarnings.warn(\"A warning goes to standard error\")\nTo run the code on this page, open it in a browser with JavaScript.\n1 / 0\nimport matplotlib.pyplot as plt\n\nplt.plot([1, 3, 2])",
-    "crumbs": [
-      "Tests",
-      "Test: Dark Mode"
+      "Test: Slides"
     ]
   },
   {
@@ -231,72 +330,6 @@
     ]
   },
   {
-    "objectID": "qpyodide-test-url.html",
-    "href": "qpyodide-test-url.html",
-    "title": "Test: Accessing Data via URL",
-    "section": "",
-    "text": "This test checks that HTTP requests from Python work in the browser: pyodide-http patches requests and urllib when Python starts.\nLook for: the first rows of the penguins data as an HTML table.\nimport pandas as pd\n\ndf = pd.read_csv(\"https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv\")\ndf.head()\nTo run the code on this page, open it in a browser with JavaScript.",
-    "crumbs": [
-      "Tests",
-      "Test: Accessing Data via URL"
-    ]
-  },
-  {
-    "objectID": "qpyodide-test-internal-cell.html",
-    "href": "qpyodide-test-internal-cell.html",
-    "title": "Test: Cell Context Options",
-    "section": "",
-    "text": "Test page for cell context options set explicitly with context.\nLook for: the setup cell shows nothing once Python is ready; the output cell shows the values set by the setup cell and a figure, with no editor; the autorun cell has already run when the page reaches Ready.",
-    "crumbs": [
-      "Tests",
-      "Test: Cell Context Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-test-internal-cell.html#interactive",
-    "href": "qpyodide-test-internal-cell.html#interactive",
-    "title": "Test: Cell Context Options",
-    "section": "Interactive",
-    "text": "Interactive\n\nEditable\n1 + 1\nTo run the code on this page, open it in a browser with JavaScript.\n\n\nRead-only\nLook for: typing in this editor does nothing.\n1 + 1\n\n\nAutorun\nprint(\"This ran by itself at startup.\")",
-    "crumbs": [
-      "Tests",
-      "Test: Cell Context Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-test-internal-cell.html#setup",
-    "href": "qpyodide-test-internal-cell.html#setup",
-    "title": "Test: Cell Context Options",
-    "section": "Setup",
-    "text": "Setup\nHidden cell that sets x and y vector values.",
-    "crumbs": [
-      "Tests",
-      "Test: Cell Context Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-test-internal-cell.html#output",
-    "href": "qpyodide-test-internal-cell.html#output",
-    "title": "Test: Cell Context Options",
-    "section": "Output",
-    "text": "Output\nHidden cell that retrieves previously set x and y vector values and displays the data.",
-    "crumbs": [
-      "Tests",
-      "Test: Cell Context Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-test-internal-cell.html#a-setup-cell-that-fails",
-    "href": "qpyodide-test-internal-cell.html#a-setup-cell-that-fails",
-    "title": "Test: Cell Context Options",
-    "section": "A setup cell that fails",
-    "text": "A setup cell that fails\nLook for: a red error box with the traceback where this setup cell is.",
-    "crumbs": [
-      "Tests",
-      "Test: Cell Context Options"
-    ]
-  },
-  {
     "objectID": "qpyodide-test-stop-and-restart.html",
     "href": "qpyodide-test-stop-and-restart.html",
     "title": "Test: Stop and Restart",
@@ -360,60 +393,6 @@
     "crumbs": [
       "Tests",
       "Test: Stop and Restart"
-    ]
-  },
-  {
-    "objectID": "qpyodide-test-revealjs.html#what-to-look-for",
-    "href": "qpyodide-test-revealjs.html#what-to-look-for",
-    "title": "Test: Slides",
-    "section": "What to look for",
-    "text": "What to look for\nThe cells on the next slides have editors sized to their code, with text at half the slide’s font size. Output scrolls inside the slide instead of running off it. The “Run all cells”, “View Python history” and “Restart Python” items are in the slide menu (press m, then Tools).",
-    "crumbs": [
-      "Tests",
-      "Test: Slides"
-    ]
-  },
-  {
-    "objectID": "qpyodide-test-revealjs.html#a-cell-on-slide-2",
-    "href": "qpyodide-test-revealjs.html#a-cell-on-slide-2",
-    "title": "Test: Slides",
-    "section": "A cell on slide 2",
-    "text": "A cell on slide 2\nvalues = [1, 2, 3]\nsum(values)\nTo run the code on this page, open it in a browser with JavaScript.",
-    "crumbs": [
-      "Tests",
-      "Test: Slides"
-    ]
-  },
-  {
-    "objectID": "qpyodide-test-revealjs.html#a-figure-on-slide-3",
-    "href": "qpyodide-test-revealjs.html#a-figure-on-slide-3",
-    "title": "Test: Slides",
-    "section": "A figure on slide 3",
-    "text": "A figure on slide 3\nimport matplotlib.pyplot as plt\n\nplt.plot([1, 4, 2, 3])",
-    "crumbs": [
-      "Tests",
-      "Test: Slides"
-    ]
-  },
-  {
-    "objectID": "qpyodide-test-revealjs.html#long-output-on-slide-4",
-    "href": "qpyodide-test-revealjs.html#long-output-on-slide-4",
-    "title": "Test: Slides",
-    "section": "Long output on slide 4",
-    "text": "Long output on slide 4\nfor i in range(100):\n    print(f\"line {i}\")",
-    "crumbs": [
-      "Tests",
-      "Test: Slides"
-    ]
-  },
-  {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "quarto-pyodide Test Website",
-    "section": "",
-    "text": "Welcome\nWelcome to the test suite website for quarto-pyodide. These pages check by hand how the extension behaves in different browsers. Each page covers one feature and says what to look for.\nThe automated tests live next to these pages, in tests/_unit, tests/_render and tests/_e2e; run them with npm test and npm run test:e2e.\nLook for: the dot in the Python panel turns green, and running the cell prints the welcome line. While Python loads, the page scrolls and responds normally.\nprint(\"Welcome to behind the scenes of quarto-pyodide!\")\nTo run the code on this page, open it in a browser with JavaScript.",
-    "crumbs": [
-      "Home"
     ]
   },
   {
@@ -487,7 +466,7 @@
     "href": "qpyodide-test-editor-options.html#quick-suggestions",
     "title": "Test: Editor Options",
     "section": "Quick suggestions",
-    "text": "Quick suggestions\nLook for: typing pri shows a suggestion list.\nx = [3, 1, 2]",
+    "text": "Quick suggestions\nLook for: typing val shows a suggestion list in the first cell, and none in the second.\nvalues = [3, 1, 2]\nvalues = [3, 1, 2]",
     "crumbs": [
       "Tests",
       "Test: Editor Options"
@@ -502,6 +481,27 @@
     "crumbs": [
       "Tests",
       "Test: Editor Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-test-url.html",
+    "href": "qpyodide-test-url.html",
+    "title": "Test: Accessing Data via URL",
+    "section": "",
+    "text": "This test checks that HTTP requests from Python work in the browser: pyodide-http patches requests and urllib when Python starts.\nLook for: the first rows of the penguins data as an HTML table.\nimport pandas as pd\n\ndf = pd.read_csv(\"https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv\")\ndf.head()\nTo run the code on this page, open it in a browser with JavaScript.",
+    "crumbs": [
+      "Tests",
+      "Test: Accessing Data via URL"
+    ]
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "quarto-pyodide Test Website",
+    "section": "",
+    "text": "Welcome\nWelcome to the test suite website for quarto-pyodide. These pages check by hand how the extension behaves in different browsers. Each page covers one feature and says what to look for.\nThe automated tests live next to these pages, in tests/_unit, tests/_render and tests/_e2e; run them with npm test and npm run test:e2e.\nLook for: the dot in the Python panel turns green, and running the cell prints the welcome line. While Python loads, the page scrolls and responds normally.\nprint(\"Welcome to behind the scenes of quarto-pyodide!\")\nTo run the code on this page, open it in a browser with JavaScript.",
+    "crumbs": [
+      "Home"
     ]
   }
 ]
