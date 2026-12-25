@@ -145,6 +145,8 @@
       status.waiting()
       panel.waitForUse()
       tellCells('')
+      // The cell that a reader runs says what it waits for.
+      for (const cell of startupCells) cell.placeholder.hidden = true
       doc.addEventListener('focusin', onFocus)
       engine.startOnUse(start)
     } else {
