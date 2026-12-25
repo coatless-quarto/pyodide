@@ -6,6 +6,7 @@ evaluation, the virtual filesystem) is exercised by the browser tests.
 
 import ast
 import asyncio
+import base64
 import builtins
 import contextlib
 import io
@@ -715,6 +716,47 @@ class FigureTests(unittest.TestCase):
         self.assertEqual(event["metadata"], {"width": 200, "height": 100})
         self.assertTrue(event["data"]["image/png"])
         self.assertEqual(plt.get_fignums(), [])
+
+    def shown(self, fig, ratio=1):
+        """The size that a figure has on the page, and its picture."""
+        data, size = rt._figure_bundle(fig, pixel_ratio=ratio)
+        return size, plt.imread(io.BytesIO(base64.b64decode(data["image/png"])))
+
+    def test_a_figure_that_fits_keeps_its_size(self):
+        fig, ax = plt.subplots(figsize=(4, 3), dpi=50)
+        ax.plot([1, 2, 3])
+        ax.set_title("It fits")
+        size, picture = self.shown(fig, ratio=2)
+        self.assertEqual(size, {"width": 200, "height": 150})
+        self.assertEqual(picture.shape[:2], (300, 400))
+
+    def test_a_figure_grows_for_long_labels(self):
+        fig, ax = plt.subplots(figsize=(4, 3), dpi=50)
+        ax.bar(["Adelie penguins", "Gentoo penguins"], [1, 2])
+        ax.tick_params(axis="x", rotation=90)
+        size, picture = self.shown(fig, ratio=2)
+        self.assertEqual(fig.dpi, 50)
+        self.assertEqual(size["width"], 200)
+        self.assertGreater(size["height"], 170)
+        self.assertAlmostEqual(picture.shape[0], size["height"] * 2, delta=2)
+        # White space below the last label
+        rows = [y for y, row in enumerate(picture) if (row[:, :3] < 0.98).any()]
+        self.assertGreaterEqual(len(picture) - 1 - rows[-1], 6)
+
+    def test_a_figure_grows_for_a_legend_beside_it(self):
+        fig, ax = plt.subplots(figsize=(4, 3), dpi=50)
+        ax.plot([1, 2, 3], label="A line with a long name")
+        ax.legend(loc="center left", bbox_to_anchor=(1.02, 0.5))
+        size, _ = self.shown(fig)
+        self.assertGreater(size["width"], 250)
+        self.assertEqual(size["height"], 150)
+
+    def test_a_figure_does_not_grow_for_something_far_away(self):
+        fig, ax = plt.subplots(figsize=(4, 3), dpi=50)
+        ax.set_xlim(0, 10)
+        ax.text(9000, 0.5, "Lost")
+        size, _ = self.shown(fig)
+        self.assertEqual(size, {"width": 200, "height": 150})
 
     def test_figure_as_a_value_becomes_png_and_closes(self):
         fig = plt.figure()

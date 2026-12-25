@@ -169,13 +169,44 @@ def _is_matplotlib_figure(obj):
     return figure_module is not None and isinstance(obj, figure_module.Figure)
 
 
+def _room_for(fig, dpi, margin=0.1):
+    """The area of a figure in inches, which grows where something, such as long labels, sticks out.
+
+    `None` stands for the figure's own size, which it also keeps when something is far away from it.
+    """
+    own_dpi = fig.dpi
+    try:
+        from matplotlib.transforms import Bbox
+
+        # Text does not grow evenly with the resolution, so it has to be the one of the picture.
+        fig.dpi = dpi
+        fig.draw_without_rendering()
+        inner = fig.get_tightbbox()
+        width, height = fig.get_size_inches()
+        left, bottom, right, top = inner.extents
+        area = [
+            left - margin if left < 0 else 0,
+            bottom - margin if bottom < 0 else 0,
+            right + margin if right > width else width,
+            top + margin if top > height else height,
+        ]
+        grown = Bbox.from_extents(*area)
+        is_near = grown.width <= 3 * width and grown.height <= 3 * height
+        return grown if is_near and area != [0, 0, width, height] else None
+    except Exception:
+        return None
+    finally:
+        fig.dpi = own_dpi
+
+
 def _figure_bundle(fig, pixel_ratio=1.0, dpi=None):
     """PNG of a figure, with its logical size in CSS pixels."""
     base_dpi = dpi or fig.dpi
-    width_in, height_in = fig.get_size_inches()
     scale = min(max(float(pixel_ratio or 1.0), 1.0), 2.0)
+    area = _room_for(fig, base_dpi * scale)
+    width_in, height_in = area.size if area else fig.get_size_inches()
     buffer = io.BytesIO()
-    fig.savefig(buffer, format="png", dpi=base_dpi * scale)
+    fig.savefig(buffer, format="png", dpi=base_dpi * scale, bbox_inches=area)
     data = {
         "image/png": base64.b64encode(buffer.getvalue()).decode("ascii"),
         "text/plain": _plain_repr(fig),

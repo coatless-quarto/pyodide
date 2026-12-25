@@ -60,6 +60,7 @@ format:
 - Let a cell [fill the window](qpyodide-expanded-view.qmd) with the new button at its top right. The output gets most of the room, next to the code and its variables. A list and arrows lead to the other cells, and the list shows which ones ran and which were edited since. Buttons above the list and a menu next to **Run** run the cells above, all cells, or those below. Exercises show their question above the code, and the hint and the solution below the verdict. The new [`expanded-view`](qpyodide-document-options.qmd#expanded-view) document option leaves the button out.
 - Editors follow Quarto's light and dark mode toggle.
 - Figures have a download button.
+- A figure grows to fit long labels or a legend beside it. Before, they were cut off at its edge.
 - Three or more plots in a row share one place. One of them shows, and small ones below it choose which. Before, they went on for several screens.
 - Plots fit on slides. They go below the code, or next to it if that makes them larger, and two plots share a row. Output that is still too long scrolls inside its cell. Slides with the class `.scrollable` keep plots at their full size.
 - Help such as `help(np.mean)` shows with its sections instead of as plain text. Pages fold all but the first ones, and slides have a tab for each. Next to other results, help is one line that opens it: in place on pages, in a window on slides.
