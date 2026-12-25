@@ -445,7 +445,7 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <li>The code of interactive cells is part of the page, so it shows in blog feeds, in the site search and in browsers without JavaScript.</li>
 <li>Pages show up sooner. The text no longer waits for the code editor and icons to arrive from other servers, and editors are built one at a time when the browser is idle.</li>
 <li>Python can wait to load until a reader runs a cell or clicks into its code. Pages do so by default if every cell is hidden at first. The new <a href="./qpyodide-document-options.html#load-on-demand"><code>load-on-demand</code></a> document option makes any page wait, or none.</li>
-<li>When Python or a package takes long to download, the page says so and tries again over a new connection. A file that breaks off on the way is fetched again. If jsDelivr keeps readers waiting, the files come from another one of its servers.</li>
+<li>When Python or a package takes long to download, the page says so and tries again over a new connection. A file that breaks off on the way is fetched again.</li>
 <li>The last expression of a cell shows its richest representation: HTML, Markdown, LaTeX, SVG, PNG, JPEG or plain text. Data frames from pandas, polars, pyarrow and narwhals show as tables with a header band and striped rows, and <a href="./qpyodide-theming.html">CSS variables</a> set their colors. The new <code>row-numbers</code> and <code>column-types</code> cell options say what else they show. Long column names wrap so more columns fit, and a table that is still too wide fades at the edge and scrolls.</li>
 <li><code>display()</code> and <code>IPython.display</code> work. Their output keeps its place among printed lines.</li>
 <li>Charts from altair, plotly and bokeh render as interactive charts. An altair chart fills the width of the output unless you give it a width.</li>
@@ -465,10 +465,12 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <li>New editor cell options: <code>editor-font-scale</code>, <code>editor-max-height</code>, <code>editor-quick-suggestions</code>, <code>editor-word-wrap</code> and <code>editor-code-line-numbers</code>.</li>
 <li>Suggestions show while a reader types. Set <code>editor-quick-suggestions</code> to <code>false</code> to turn them off.</li>
 <li>Cells without a <code>label</code> are named <code>unnamed-chunk-1</code>, <code>unnamed-chunk-2</code> and so on, as in quarto-webr.</li>
-<li>“View variables” opens a window that lists what the cells have defined, with types and short values. Click a data frame in it to look through its rows, whether it comes from pandas, polars, pyarrow or narwhals.</li>
+<li>“View variables” opens a window that lists what the cells have defined, with types and short values. Click a data frame in it to look through its rows and sort them, whether it comes from pandas, polars, pyarrow or narwhals. Select rows, columns or values to copy them, or to get the Python code for them and add it to a cell. NumPy arrays, lists and dictionaries open too.</li>
 <li>“View history” lists every run with its number, cell, result, time and highlighted code, and shows where Python restarted. It downloads the lot as a <code>.py</code> file that editors such as VS Code and Spyder split into cells. Set the new <code>history</code> cell option to <code>false</code> to leave out a cell’s code.</li>
 <li>Editors follow Quarto’s light and dark mode toggle.</li>
 <li>Figures have a download button.</li>
+<li>Plots fit on slides. They go below the code, or next to it if that makes them larger, and several plots share a row. Output that is still too long scrolls inside its cell. Slides with the class <code>.scrollable</code> keep plots at their full size.</li>
+<li>Help such as <code>help(np.mean)</code> shows with its sections instead of as plain text. Pages fold all but the first ones, and slides have a tab for each. Next to other results, help is one line that opens it: in place on pages, in a window on slides.</li>
 <li>Updated the version of Pyodide from 0.26.2 to 0.27.2 (<a href="https://github.com/coatless-quarto/pyodide/pull/26">#26</a>)</li>
 <li>New code cell option that set the interactive cell to be read-only. (<a href="https://github.com/coatless-quarto/pyodide/issues/4">#4</a>)</li>
 </ul>
@@ -483,6 +485,8 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <li><code>build-variant</code> and <code>base-url</code> give a working URL with or without trailing slashes. Before, <code>build-variant: debug</code> produced a broken one. A copy of Pyodide that you host yourself works without <code>pyodide-http</code>.</li>
 <li>Cells in tabs and callouts have the same room on all sides.</li>
 <li>The list of suggestions shows in full. Before, the edges of the code cut it off.</li>
+<li>The buttons of a cell stay inside it on phones and in narrow columns. Reset is only its icon there, and the time of a run shows if there is room for it.</li>
+<li>Long code in the history fades out on the side where it goes on, and the editor’s keyboard button on phones and tablets no longer hides the code.</li>
 <li>A data frame that pandas shows no longer changes the headers of other tables on the page.</li>
 </ul>
 </section>
@@ -495,6 +499,7 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <li><code>micropip</code> package allows for installation of pure Python or Pyodide-compiled Python packages. (<a href="https://github.com/coatless-quarto/pyodide/issues/3">#3</a>)</li>
 <li><code>pyodide_http</code> provides the necessary shims to ensure uses of <code>requests</code> and <code>urllib3</code> are able to be processed instead of returning a URL error. (<a href="https://github.com/coatless-quarto/pyodide/issues/9">#9</a>)</li>
 </ul></li>
+<li>Pages, dashboards and slides also work with the pre-release of <a href="https://github.com/quarto-dev/q2">Quarto 2</a>. Its slides have no menu yet, so the links to the variables, the history and the restart are missing there.</li>
 </ul>
 </section>
 </section>
