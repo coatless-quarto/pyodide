@@ -112,6 +112,30 @@ describe('python history', () => {
     expect(dialog.querySelector('h2 small').textContent).toBe('2 runs')
   })
 
+  it('puts the code of a run back into its cell', () => {
+    const ctx = load()
+    const { history: h } = ctx.qpyodide
+    const replaced = []
+    const cell = (id, takesCode) => {
+      const element = Object.assign(ctx.document.createElement('div'), { id })
+      ctx.document.body.append(element)
+      return { label: id, element, takesCode, replaceCode: (code) => replaced.push([id, code]) }
+    }
+    ctx.qpyodide.page = { cells: [cell('one', true), cell('read-only', false)] }
+    h.log('one', 'x = 1', { number: 1, target: 'one' })
+    // One line of a cell isn't all of it.
+    h.log('one', 'x', { number: 2, target: 'one', part: true })
+    h.log('one', 'secret', { number: 3, target: 'one', hidden: true })
+    h.log('read-only', '1', { number: 1, target: 'read-only' })
+    h.log('data', 'z = 0', { context: 'setup' })
+    const dialog = h.openDialog()
+    const buttons = [...dialog.querySelectorAll('.qpyodide-button-reuse')]
+    expect(buttons.map((button) => [button.textContent, button.title, button.closest('section').querySelector('pre').textContent]))
+      .toEqual([['Reuse', 'Put this code back into “one”', 'x = 1']])
+    buttons[0].click()
+    expect([dialog.hasAttribute('open'), replaced]).toEqual([false, [['one', 'x = 1']]])
+  })
+
   it('the dialog says how each run went, also for one that ends or starts while it is open', () => {
     const h = load().qpyodide.history
     const add = (result) => {
