@@ -18,732 +18,6 @@
     "text": "Welcome to the documentation site for the quarto-pyodide extension – your key to unlocking the endless possibilities of Pyodide within various Quarto formats, including HTML, RevealJS, Websites, Blogs, and Books.\nReady for an exciting journey into the world of Pyodide’s interactive code cells? Click the “Run” button below to experience it firsthand:\n# Welcome to Python!\n\nprint(\"Hello, Quarto-Pyodide!\")\nprint(\"You've just entered the world of Python programming.\")\n\n# Let's make a graph\nimport matplotlib.pyplot as plt\nplt.plot([1, 2, 3, 4], [1, 4, 9, 16])\nplt.ylabel('Magic Numbers')\nplt.show()\n\n# Feel free to add your own code below and have fun with Python!\nTo run the code on this page, open it in a browser with JavaScript.\nCells can also be exercises with hints, a solution and a button that checks the reader’s answer.\nAt its core, the quarto-pyodide extension is designed to empower you to run Python code directly in your web browser using familiar reporting tools, all without the need for an external Python server. Moreover, the extension abstracts away the need to know HTML or JavaScript to use Pyodide. Just write Python code like you usually would! Though, it’s worth noting that you can also choose to unlock the full potential of Pyodide and create more complex applications independently by directly using Pyodide’s JavaScript API, granting you unparalleled freedom to harness the power of Python in innovative ways.\n\n\n\n\n\n\n\n\n\nImportant\n\n\n\nThis Quarto extension is open source software and is not affiliated with Posit, Quarto, or Pyodide. The extension is at best a community effort to simplify the integration of Pyodide inside of Quarto generated documents."
   },
   {
-    "objectID": "qpyodide-slides.html",
-    "href": "qpyodide-slides.html",
-    "title": "Slides",
-    "section": "",
-    "text": "Put cells on revealjs slides the way you put them on a page. Set the format and add the filter:\n---\ntitle: Count your steps\nformat: revealjs\nengine: markdown\nfilters:\n  - pyodide\n---\n\n## How far did we walk?\n\n```{pyodide-python}\nsteps = [4, 7, 5, 9]\nsum(steps)\n```\nTry the example presentation, or start from its template.\n\nPresenting\n\n\n  \n  \n  \n  Count your steps\n  \n  \n  \n  \n  \n  Run\n  \n  \n  1\n  sum([4, 7, 5, 9])\n  \n  \n  \n  Loading Python…\n  \n  Find variables, history and\n  restart in the menu under Tools.\n  \n  \n  \n  Run cells as on a page. Their codeis half as big as the other text.\n  Watch Python start from any slide,or close the message.\n  Open the menu here, or press M.The mark turns while Python is busy.\n  \n  \n  Slides\n  \n  Tools\n  \n  Close\n  \n  A walk in the park\n  Count your steps\n  Draw a plot\n  Try it yourself\n  \n  \n  \n  \n  \n  \n  \n  Done\n  Error\n  Not run yet\n  \n  \n  Slides\n  \n  Tools\n  \n  Close\n  \n  f\n  Fullscreen\n  Python\n  \n  Ready\n  \n  \n  \n  \n  \n  \n  \n  \n  Run all cells\n  \n  \n  View variables\n  \n  \n  View history\n  \n  \n  Restart\n  Control Pythonas in the marginof a page\n\n\n\nSlides with menu: false have a button with Python’s logo at the bottom left instead. Click it for the same tools.\nWhile the cursor is in a cell, every key goes into its code. Click next to the cell before you move on with the arrow keys.\nTo start without the message, turn it off:\npyodide:\n  show-startup-message: false\n\n\nMaking room\nCode and output are half as big as the text of a slide. Change that for every cell with editor-font-scale, and let long code scroll inside its cell with editor-max-height:\npyodide:\n  cell-options:\n    editor-font-scale: 0.6\n    editor-max-height: 300\n\n\nFilling the screen with a cell\nPress the button at the top right of a cell while you present. The output gets most of the room, and the text stays as large as on the slide. The arrow keys leave the deck alone until you close it.\n\n\n  \n  \n  \n  Fit a line\n  \n  \n  \n  \n  Run\n  [2]\n  \n  \n  1\n  fit = np.polyfit(speed, dist, 1)\n  2\n  plt.scatter(speed, dist)\n  3\n  plt.axline((0, fit[1]), slope=fit[\n  \n  \n  \n  \n  \n  \n  \n  2 of 4\n  \n  Fit a line\n  \n  \n  \n  \n  \n  Run\n  \n  [2]\n  \n  1\n  fit = np.polyfit\n  2\n  plt.scatter(spee\n  3\n  plt.axline((0, f\n  \n  Variables\n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  Open a cell to fill the screen\n  Go back to the slide\n  Open the cells\n  or the variables when you need them\n\n\n\nExpanded View describes the rest.\n\n\nShowing plots and long output\nPlots take the room that is left on the slide. They go below the code, or next to it if that makes them larger, and two plots share a row. Of three or more, one shows, and small ones below it choose which. Output that is still too long scrolls inside its cell.\nTo show plots at the size of out-width instead, let the slide scroll:\n## Residuals {.scrollable}\n\n\nShowing help pages\nGive a help page such as help(np.mean) a cell of its own to open it on the slide, with a tab for each section. Next to other results, help is one line. Click “Show help” to read it in a window, and press Esc to get back to the slide. Phones always use the window.\n\n\nUsing a dark theme\nCells turn dark along with the slides, so a dark theme is all you need:\nformat:\n  revealjs:\n    theme: dark\nTheming lists the colors you can change.\n\n\n\n\n\n\n\n\n\n\nImportant\n\n\n\nThis Quarto extension is open source software and is not affiliated with Posit, Quarto, or Pyodide. The extension is at best a community effort to simplify the integration of Pyodide inside of Quarto generated documents.",
-    "crumbs": [
-      "Getting Started",
-      "Slides"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html",
-    "href": "qpyodide-code-cell-demo.html",
-    "title": "Python Interactive Code Cells",
-    "section": "",
-    "text": "Welcome to the world of interactive code cells, unlocked by the quarto-pyodide extension. These cells allow you to run Python code directly within your Quarto HTML documents, enabling real-time computations and more. Let’s explore the impressive capabilities pyodide offers. pyodide-enabled code cell are established by using {pyodide-python} in a Quarto HTML document.",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#sample-calculations",
-    "href": "qpyodide-code-cell-demo.html#sample-calculations",
-    "title": "Python Interactive Code Cells",
-    "section": "Sample Calculations",
-    "text": "Sample Calculations\nLet’s start off with a quick calculation\n1 + 1",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#strings",
-    "href": "qpyodide-code-cell-demo.html#strings",
-    "title": "Python Interactive Code Cells",
-    "section": "Strings",
-    "text": "Strings\nViewing string data\ngreet = 'Hello'\ngreet",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#retrieving-prior-objects",
-    "href": "qpyodide-code-cell-demo.html#retrieving-prior-objects",
-    "title": "Python Interactive Code Cells",
-    "section": "Retrieving prior objects",
-    "text": "Retrieving prior objects\nChecking string length\nlen(greet)",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#line-by-line-execution",
-    "href": "qpyodide-code-cell-demo.html#line-by-line-execution",
-    "title": "Python Interactive Code Cells",
-    "section": "Line-by-line Execution",
-    "text": "Line-by-line Execution\nIn this section, we’ll explore the built-in keyboard shortcuts for executing code within the interactive code cell. You can run either the selected code or specific lines or the entire cell with the following keyboard shortcuts:\n\nRun selected code or the current line when nothing is selected:\n\nmacOS: ⌘ + ↩︎/Return\nWindows/Linux: Ctrl + ↩︎/Enter\n\nRunning the current line moves the cursor to the next one, so pressing the keys again steps through the cell line by line.\nTo run the entire code cell, you can simply click the “Run” button, or use the keyboard shortcut:\n\nShift + ↩︎\n\n\nFeel free to try it out in the following code cell:\n# Try running selected code at the start of the line\nprint(\"Hello quarto-pyodide World!\")\n\n# Try highlight only -3 or 5 and pressing the keys required\n# for the \"selected code\" approach\n-3 + 5\n\n# Finally, try running the entire code cell by using Shift + ↩︎\nBy using these shortcuts, you can run code conveniently and efficiently. This practice can also help you become familiar with keyboard shortcuts when transitioning to integrated development environments (IDEs) like RStudio or Visual Studio Code with Python.",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#preventing-modifications-to-code",
-    "href": "qpyodide-code-cell-demo.html#preventing-modifications-to-code",
-    "title": "Python Interactive Code Cells",
-    "section": "Preventing Modifications to Code",
-    "text": "Preventing Modifications to Code\nCode cells can be locked to their initial state by specifying #| read-only: true.\n\n{quarto-pyodide} OutputCell code\n\n\n1 + 1\n\n\n```{pyodide-python}\n#| read-only: true\n1 + 1\n```",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#define-and-call-functions",
-    "href": "qpyodide-code-cell-demo.html#define-and-call-functions",
-    "title": "Python Interactive Code Cells",
-    "section": "Define and Call Functions",
-    "text": "Define and Call Functions\nFunctions can be defined in one cell and called.\ndef square(x):\n    return x**2\n\nsquare(8)\nSimilarly, they persist to other cells.\nnum_list = [1, 2, 3]\n[square(num)for num in num_list]",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#read-a-help-page",
-    "href": "qpyodide-code-cell-demo.html#read-a-help-page",
-    "title": "Python Interactive Code Cells",
-    "section": "Read a help page",
-    "text": "Read a help page\nCall help() with a function, class or module to read its help below the code. Click a section to unfold it.\nimport statistics\nhelp(statistics.quantiles)\nTogether with other results, help is one line. Click “Show help” to open it.\nhelp(statistics.mean)\nstatistics.mean([4, 8, 15, 16, 23, 42])",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#load-a-package",
-    "href": "qpyodide-code-cell-demo.html#load-a-package",
-    "title": "Python Interactive Code Cells",
-    "section": "Load a package",
-    "text": "Load a package\nThere are two types of Python packages that will work within an interactive cell.\n\npure Python packages\n\ndenoted by *py3-none-any.whl on PyPI\n\nPython packages compiled for Pyodide\n\nwheels whose names include pyodide or emscripten, built for one Pyodide release\n\n\nThe latter option makes up part of the Pyodide “core” or “base” set of Python packages.\n\n\n\n\n\n\nImportant\n\n\n\nNot all functionality of a Python package may be available in the browser due to limitations or different versions being present.\n\n\n\nLoading a Pyodide core package\nFor packages that are part of Pyodide core, we’ve enabled dynamic package detection to handle importing packages into the environment. The dynamic part comes from detecting whether a Python package is being used through an import statement and automatically taking care of the installation process behind the scenes.\n\n\n\n\n\n\nNote\n\n\n\nImporting a package for the first time will require more time. Subsequent import statements will be resolve quicker.\n\n\nimport pandas as pd\n\ndf = pd.DataFrame({\n  'Name': ['JJB', 'H', 'Alex', 'Steve'],\n  'Age': [18, 25, 33, 42]\n})\n\ndf\nimport pandas as pd \n\ndf.Age\n\n\nLoading non-core Pyodide Python Packages\nIn the above example, everything just worked as pandas in available as part of Pyodide’s built-in packages. However, if we need a package that is not part of the built-in list, then there either needs to be a pure Python wheel (no compiled code present) or a specially compiled version of the Package for Python.\nIn this case, we can install the palmerpenguins package from PyPI with:\nawait micropip.install([\n  \"palmerpenguins\",\n  \"setuptools\" # dependency\n])\nThen, we have:\n# Core pyodide Python package\nimport pandas as pd\n\n# External Python package\nfrom palmerpenguins import load_penguins\n\n# Load data in the package\npenguins = load_penguins()\n\n# Display the first 5 rows of the data using Pandas\npenguins.head()\nUsing Python Packages has more on versions, your own packages and error messages.",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#graphing",
-    "href": "qpyodide-code-cell-demo.html#graphing",
-    "title": "Python Interactive Code Cells",
-    "section": "Graphing",
-    "text": "Graphing\nmatplotlib figures appear under the cell when it finishes running, so plt.show() is optional. Each figure has a button that downloads it as a PNG file. Set the size with the fig-width, fig-height and dpi cell options.\nimport matplotlib.pyplot as plt\n\nx = [1, 5, 3, -2]\ny = [-5, 8, 9, 4]\n\nplt.plot(x, y)\nThree or more figures in a row share one place. Run this cell, and click a small one to see it in full:\nimport numpy as np\nimport matplotlib.pyplot as plt\n\nt = np.linspace(0, 2 * np.pi, 200)\nfor waves in [1, 2, 4, 8]:\n    plt.figure()\n    plt.plot(t, np.sin(waves * t))\n    plt.title(f\"{waves} waves\")",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#rich-output",
-    "href": "qpyodide-code-cell-demo.html#rich-output",
-    "title": "Python Interactive Code Cells",
-    "section": "Rich output",
-    "text": "Rich output\nThe last expression of a cell shows its richest form, which is why the pandas data frames above appear as tables. So do those of polars, pyarrow and narwhals, and tables made with Great Tables. display() shows a value in the middle of a cell, in order with anything printed around it:\nfrom IPython.display import HTML, Markdown\n\nprint(\"Before the display calls\")\ndisplay(HTML(\"&lt;p style='color: teal'&gt;Some &lt;b&gt;HTML&lt;/b&gt;&lt;/p&gt;\"))\ndisplay(Markdown(\"Some *Markdown* with a [link](https://pyodide.org)\"))\nprint(\"After the display calls\")\nCharts from altair, plotly and bokeh are interactive. Hover over the bars:\nimport altair as alt\nimport pandas as pd\n\ndata = pd.DataFrame({\"letter\": list(\"ABCDE\"), \"value\": [28, 55, 43, 91, 81]})\nalt.Chart(data).mark_bar().encode(x=\"letter\", y=\"value\", tooltip=[\"letter\", \"value\"])",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#following-a-cell-as-it-runs",
-    "href": "qpyodide-code-cell-demo.html#following-a-cell-as-it-runs",
-    "title": "Python Interactive Code Cells",
-    "section": "Following a cell as it runs",
-    "text": "Following a cell as it runs\nWatch the bar above the code to follow a cell. While it is busy, press Stop in the line below the code to end it:\n\n\n  \n  \n  \n  \n  \n  Run\n  \n  \n  \n  Page just openedPress Run right away\n  \n  \n  \n  Run\n  \n  \n  \n  \n  Loading Python… Runs when ready.\n  \n  \n  Stop\n  \n  WaitingPress Stop to cancel it\n  \n  \n  \n  Run\n  [4]\n  \n  \n  \n  \n  Running 3 s\n  \n  \n  Stop\n  \n  RunningPress Stop to end it early\n  \n  \n  \n  \n  Run\n  [4]\n  \n  3.2 s\n  \n  \n  DoneCheck how long it took\n  \n  \n  \n  \n  Run\n  [5]\n  \n  Error\n  \n  \n  ErrorRead the error below the code",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#keeping-track-of-runs",
-    "href": "qpyodide-code-cell-demo.html#keeping-track-of-runs",
-    "title": "Python Interactive Code Cells",
-    "section": "Keeping track of runs",
-    "text": "Keeping track of runs\nCells can run in any order, so each one shows a number next to its Run button, as in Jupyter. [3] means it was the third run since Python started. Run both cells, then the second one again:\ncount = 1\ncount = count + 1\ncount\nThe numbers start over when Python restarts.",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#stopping-a-cell",
-    "href": "qpyodide-code-cell-demo.html#stopping-a-cell",
-    "title": "Python Interactive Code Cells",
-    "section": "Stopping a cell",
-    "text": "Stopping a cell\nRun this cell, then press Stop in the line under its code:\nimport time\n\nfor second in range(60):\n    print(f\"{second} seconds\")\n    time.sleep(1)\nIn most browsers Stop interrupts the cell and keeps your variables. In Safari it restarts Python, which clears every variable defined so far. The FAQ explains when it does which. “Restart” in the Python panel in the margin restarts Python at any time.",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#running-every-cell",
-    "href": "qpyodide-code-cell-demo.html#running-every-cell",
-    "title": "Python Interactive Code Cells",
-    "section": "Running every cell",
-    "text": "Running every cell\nClick “Run all cells” in the Python panel to run each cell on the page in order. It ends at the first error. Meanwhile you can stop them all, or jump to the one that is running:\n\n\n  \n  \n  \n  A walk in the park\n  \n  \n  \n  \n  \n  \n  \n  \n  [1]\n  \n  \n  \n  \n  \n  \n  \n  \n  \n  [2]\n  \n  \n  \n  \n  \n  \n  \n  \n  [3]\n  \n  \n  \n  \n  \n  \n  \n  \n  \n  On this page\n  \n  Count your steps\n  Add them up\n  Take a break\n  Look at the total\n  \n  \n  \n  \n  Python\n  \n  Running cell 3, 1 waiting\n  \n  Stop all cells\n  \n  View variables\n  \n  View history\n  Follow along in the table of contents\n  Jump to the running cell\n  Stop them all with the same link thatstarted them, Run all cells.\n\n\n\nThe panel option moves the panel or turns it off.",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#seeing-your-variables",
-    "href": "qpyodide-code-cell-demo.html#seeing-your-variables",
-    "title": "Python Interactive Code Cells",
-    "section": "Seeing your variables",
-    "text": "Seeing your variables\nClick “View variables” in the Python panel to list everything the cells have defined so far:\n\n\n  \n  \n  View variables\n  \n  \n  \n  Python variables\n  Name\n  Type\n  Value\n  \n  average\n  function\n  (values)\n  \n  steps\n  list\n  [4, 7, 5, 9]\n  \n  total\n  int\n  25\n  \n  walks\n  DataFrame\n  4 rows × 2 columns\n  \n  \n  \n  \n  walks  4 rows × 2 columns\n  \n  day\n  steps\n  str\n  int64\n  0\n  Mon\n  4\n  1\n  Tue\n  7\n  \n  2\n  Wed\n  5\n  3\n  Thu\n  9\n  \n  \n  \n  Click a data frame to look through its rows\n  Open the list from the margin of the page\n  Go back to the list\n\n\n\nTables and arrays show their size, functions and classes their arguments. Data frames from pandas, polars, pyarrow and narwhals open with a click, 100 rows at a time. NumPy arrays open in the same way. Click a list, tuple, set or dictionary to see what is in it, and click on to go deeper. The title shows the code that gets you there, such as config[\"sizes\"][0]. While cells are still running, the window keeps up with them and marks what each run changed. Modules and other imports are left out, and so are names that start with an underscore.\nSort an open table, or select what you need from it as in a spreadsheet, and take the code for it along:\n\n\n  \n  \n  \n  \n  walks  DataFrame, 4 rows × 2 columns\n  \n  Copy values\n  \n  \n  \n  \n  day\n  str\n  \n  steps\n  int64\n  \n  0\n  Mon\n  4\n  \n  \n  \n  1\n  Tue\n  7\n  2\n  Wed\n  5\n  \n  \n  \n  3\n  Thu\n  9\n  \n  2 rows, 1 column\n  \n  Code\n  \n  Copy code\n  \n  Sortwith the arrows\n  Select columnsby name\n  Copy the values to a spreadsheet\n  Select rowsby number\n  Click a valueor drag over some\n  Add the code to your cell\n  Copy the code for later\n\n\n\nThe code is for the library the table comes from. Click the arrows once more to turn the order around, and a third time to put the rows back. Your data stays as it is. Click further rows or columns to add them, or hold Shift to select all in between. A second click takes them back. “Copy values” copies the whole table as long as nothing is selected.",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#looking-back-at-your-runs",
-    "href": "qpyodide-code-cell-demo.html#looking-back-at-your-runs",
-    "title": "Python Interactive Code Cells",
-    "section": "Looking back at your runs",
-    "text": "Looking back at your runs\nClick “View history” in the Python panel to see every run so far, and where Python restarted:\n\n\n  \n  \n  \n  \n  Python history  3 runs\n  \n  Download .py\n  \n  \n  \n  \n  [1]\n  cell 1\n  \n  0.2 s\n  2:14:05 PM\n  \n  Reuse\n  \n  steps = [4, 7, 5, 9]\n  \n  \n  \n  [2]\n  cell 2\n  \n  Error\n  2:14:31 PM\n  \n  Reuse\n  \n  sum(step)\n  \n  \n  \n  [3]\n  cell 2\n  \n  2 ms\n  2:14:48 PM\n  \n  Reuse\n  \n  sum(steps)\n  Download all runsin one file\n  Compare runsand click a nameto jump to a cell\n  Reuse the codePut it back into its cell\n  Copy the codeof one run\n\n\n\nEditors such as VS Code and Spyder split the downloaded .py file into cells.",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#practicing-with-exercises",
-    "href": "qpyodide-code-cell-demo.html#practicing-with-exercises",
-    "title": "Python Interactive Code Cells",
-    "section": "Practicing with exercises",
-    "text": "Practicing with exercises\nA cell can also be an exercise, with hints, a solution and a button that checks the reader’s answer. The exercises page shows how to write one.",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-code-cell-demo.html#external-data",
-    "href": "qpyodide-code-cell-demo.html#external-data",
-    "title": "Python Interactive Code Cells",
-    "section": "External Data",
-    "text": "External Data\nInteractive cells also allow for a limited subset of operations when working with external data. For example, we can use Pandas’ read_csv() function to ingest data from a URL.\nimport pandas as pd\n\ndf = pd.read_csv(\"https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv\")\ndf.head()\nLoading Data shows other ways to get data into a page.",
-    "crumbs": [
-      "Demos",
-      "Pyodide Interactive Cell Demo"
-    ]
-  },
-  {
-    "objectID": "qpyodide-hidden-code.html",
-    "href": "qpyodide-hidden-code.html",
-    "title": "Hiding and Running Code",
-    "section": "",
-    "text": "A cell normally shows its code and waits for the reader to press Run. Some code is better out of the way, such as loading a table that every example uses. The context option of a cell decides what readers see of it:\n\n\n\n\n\n\n\n\n\ncontext\nCode\nOutput\nRuns\n\n\n\n\ninteractive (default)\nshown\nshown\nwhen the reader presses Run\n\n\noutput\nhidden\nshown\nwhen the page opens\n\n\nsetup\nhidden\nhidden\nwhen the page opens\n\n\n\nQuarto’s own echo and include options have no effect on {pyodide-python} cells.\n\n\n\n\n\n\nCaution\n\n\n\nHidden code is still part of the page. Anyone who looks at the page’s source can read it, so don’t put passwords or exam answers in it.\n\n\n\n\n  \n  Your document\n  \n  The page\n  \n  The page's source\n  \n  ```{pyodide-python}\n  #| context: setup\n  answer = 42\n  ```\n  \n  \n  \n  \n  \n  \n  \"cells\":[{\n  \"code\":\"answer = 42\",\n  \"options\":{\"context\":\n  \"setup\", ...\n  \n  \n  You hide the codewith a setup or output cell\n  Nothing shows here,the code runs out of sight\n  Anyone can read it herewith \"View Page Source\"\n\n\n\n\nPreparing in the background\nA setup cell runs on its own when the page opens and leaves its variables to the other cells. This page loads a table that way:\n```{pyodide-python}\n#| context: setup\nimport pandas as pd\n\npenguins = pd.read_csv(\"https://coatless.github.io/raw-data/penguins.csv\")\n```\n\nReaders can start working with penguins right away:\npenguins.groupby(\"species\")[\"body_mass_g\"].mean()\nTo run the code on this page, open it in a browser with JavaScript.\nWhile Python loads, a short note stands where the setup cell is, and then it goes away. If a setup cell fails, its error shows on the page, so you notice before your readers do. When Python restarts, setup cells run again and the variables they made come back.\n\n\nShowing only the result\nAn output cell shows what its code gives and leaves the code out. It can print text, show a table or draw a figure:\n```{pyodide-python}\n#| context: output\n#| fig-alt: Scatter plot. Longer flippers go with heavier penguins.\nimport matplotlib.pyplot as plt\n\nplt.scatter(penguins[\"flipper_length_mm\"], penguins[\"body_mass_g\"], s=12)\nplt.xlabel(\"Flipper length (mm)\")\nplt.ylabel(\"Body mass (g)\")\n```\n\nIf the result never changes and readers don’t need Python to get it, an ordinary {python} cell with engine: jupyter does the job better. Quarto runs it when you render, and the page shows it at once.\n\n\nRunning a visible cell by itself\nWith autorun: true, a cell shows its code and has already run when the reader gets there. They can change it and run it again.\n```{pyodide-python}\n#| autorun: true\npenguins[\"species\"].value_counts()\n```\npenguins[\"species\"].value_counts()\nTo do that for a whole document, make it the default:\npyodide:\n  cell-options:\n    autorun: true\n\n\nChoosing when code runs\n\n\n  \n  \n  Runs by itself\n  Runs when readers press Run\n  \n  Loading Python\n  Starts when the page opens\n  \n  packages\n  Installs what the option lists\n  \n  context: setup\n  Shows nothing\n  \n  context: output\n  Shows only the result\n  \n  autorun: true\n  Shows the code and the result\n  \n  A cell without options\n  Shows the code, runs on request\n  \n  ex01-setup\n  Shows nothing, runs with its exercise\n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  Faster on the next visit\n  In the order of the page,from top to bottom\n  Pressed early, the cell waits its turn\n  \n\n\n\nPython first installs what the packages option lists. Then it runs the setup cells, the output cells and the ones with autorun: true, from the top of the page to the bottom. A cell can use what an earlier one made, so put a setup cell above the cells that need it.\nReaders can press Run in the meantime. Their cell waits its turn and runs once the others are done. Every cell that runs by itself makes the page start more slowly, so keep long calculations for cells that readers run when they want to.\n\n\nPreparing a single exercise\nAn exercise can have a setup of its own. It only runs when a reader runs that exercise, and other cells don’t see its variables:\n```{pyodide-python}\n#| label: heavy\npenguins\n```\n\n```{pyodide-python}\n#| label: heavy-setup\npenguins = penguins.dropna()\n```\n\n```{pyodide-python}\n#| label: heavy-solution\npenguins[penguins[\"body_mass_g\"] &gt; 5000]\n```\n\n\n\n\n\n\n\n\n\n\nImportant\n\n\n\nThis Quarto extension is open source software and is not affiliated with Posit, Quarto, or Pyodide. The extension is at best a community effort to simplify the integration of Pyodide inside of Quarto generated documents.",
-    "crumbs": [
-      "Getting Started",
-      "Hiding and Running Code"
-    ]
-  },
-  {
-    "objectID": "qpyodide-acknowledgements.html",
-    "href": "qpyodide-acknowledgements.html",
-    "title": "Acknowledgments and Collaborations",
-    "section": "",
-    "text": "We would like to express our heartfelt gratitude to several individuals and teams who played a pivotal role in bringing quarto-pyodide to life as an extension for Quarto. Without their dedication and contributions, this project would not have been possible.",
-    "crumbs": [
-      "Extra Information",
-      "Acknowledgements"
-    ]
-  },
-  {
-    "objectID": "qpyodide-acknowledgements.html#quarto-pyodide-extension-developers",
-    "href": "qpyodide-acknowledgements.html#quarto-pyodide-extension-developers",
-    "title": "Acknowledgments and Collaborations",
-    "section": "quarto-pyodide Extension Developers",
-    "text": "quarto-pyodide Extension Developers\n\nJames Joseph Balamuta",
-    "crumbs": [
-      "Extra Information",
-      "Acknowledgements"
-    ]
-  },
-  {
-    "objectID": "qpyodide-acknowledgements.html#pyodide-developers",
-    "href": "qpyodide-acknowledgements.html#pyodide-developers",
-    "title": "Acknowledgments and Collaborations",
-    "section": "pyodide Developers",
-    "text": "pyodide Developers\n\nMichael Droettboom\nPyodide Contributors",
-    "crumbs": [
-      "Extra Information",
-      "Acknowledgements"
-    ]
-  },
-  {
-    "objectID": "qpyodide-acknowledgements.html#quarto-team-assistance",
-    "href": "qpyodide-acknowledgements.html#quarto-team-assistance",
-    "title": "Acknowledgments and Collaborations",
-    "section": "Quarto Team Assistance",
-    "text": "Quarto Team Assistance\nWe would like to acknowledge the Quarto team for their assistance.",
-    "crumbs": [
-      "Extra Information",
-      "Acknowledgements"
-    ]
-  },
-  {
-    "objectID": "qpyodide-acknowledgements.html#inspirations",
-    "href": "qpyodide-acknowledgements.html#inspirations",
-    "title": "Acknowledgments and Collaborations",
-    "section": "Inspirations",
-    "text": "Inspirations\nOur project built upon the initial proof of concept for a standalone Quarto HTML document, made possible by the work of the coatless-r-n-d/pyodide-quarto-demo repository.\nWe would also like to thank George Stagg and his work on webR, which greatly contributed to moving forward with the quarto-webr extension that allowed interactive R code inside of Quarto.",
-    "crumbs": [
-      "Extra Information",
-      "Acknowledgements"
-    ]
-  },
-  {
-    "objectID": "qpyodide-deployment-templates.html",
-    "href": "qpyodide-deployment-templates.html",
-    "title": "Deployment Templates",
-    "section": "",
-    "text": "Discover a range of sample deployment templates for the quarto-pyodide extension at our GitHub repository here. These templates serve as convenient starting points for various web-based projects that harness the power of the quarto-pyodide extension, enabling interactive Python code cells inside of a web browser. Whether you’re embarking on an individual report, creating an interactive website, or compiling a digital book, these templates simplify the process, making it effortless to kickstart your own projects.\n\nHTML Document Template\nThis template is designed for creating standalone HTML documents with interactive Pyodide functionality. It’s suitable for individual reports or interactive documents.\n\nExample: You can find an example of an HTML document template here.\nSource Code: Access the source code for this template here.\n\n\n\nRevealJS Presentation Template\nThis template is designed for creating standalone RevealJS presentations with interactive Pyodide functionality. It’s suitable for creating lecture slides.\n\nExample: You can find an example of a RevealJS presentation template here.\nSource Code: Access the source code for this template here.\n\n\n\nWebsite Template\nThis template is meant for building interactive websites with multiple Pyodide-powered pages. It’s ideal for websites that have multiple piece of web content that requires interactive data analysis at the “top-level”.\n\nExample: Explore an example of a website template here.\nSource Code: Access the source code for this template here.\n\n\n\nBlog Template\nFor users who want to periodically use Pyodide on their Quarto blog, please use the following template.\n\nExample: Explore an example of a blog website template here.\nSource Code: Access the source code for this template here.\n\n\n\nBook Template\nThe book template is designed for creating interactive web-based books or documentation. It allows you to compile a collection of chapters, sections, and interactive content into a cohesive digital book.\n\nExample: You can view an example of a book template here.\nSource Code: Access the source code for this template here.\n\n\n\nYour Own Copy of Pyodide Template\nThis template loads Python and its packages from the same site as the page. A script gets them with pyodidarian before Quarto renders.\n\nExample: You can view an example of a page with its own copy of Pyodide here.\nSource Code: Access the source code for this template here.\n\n\n\nKeep Variables When Readers Press Stop\nWhere you publish decides what Stop does. If the page arrives with two response headers, Stop ends the code and keeps the reader’s variables. If it doesn’t, Stop has to restart Python, which clears them. input() works either way.\n\n\n\nWhere you publish\nWhat you do\nWhat Stop does\n\n\n\n\nNetlify, Cloudflare Pages\nAdd the _headers file below\nKeeps the variables\n\n\nVercel\nSet the two headers in vercel.json\nKeeps the variables\n\n\nYour own server\nSet the two headers\nKeeps the variables\n\n\nGitHub Pages, Quarto Pub\nNothing. They don’t let you set headers, so quarto-pyodide adds them in the reader’s browser.\nKeeps the variables, except in Safari\n\n\nA file that readers open from disk\nNothing helps here\nRestarts Python\n\n\n\nFor Netlify or Cloudflare Pages, save this as _headers next to your _quarto.yml:\n/*\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp\nThen have Quarto publish it with your site:\nproject:\n  type: website\n  resources:\n    - _headers\nThe headers also stop videos, comments and images from other sites that don’t allow embedding. If your site has some, replace /* with the folder of your Python pages, such as /lessons/*. To check a published page, set show-header-message: true.\n\n\n\n\n\n\n\n\n\n\nImportant\n\n\n\nThis Quarto extension is open source software and is not affiliated with Posit, Quarto, or Pyodide. The extension is at best a community effort to simplify the integration of Pyodide inside of Quarto generated documents.",
-    "crumbs": [
-      "Deployment",
-      "Templates"
-    ]
-  },
-  {
-    "objectID": "qpyodide-exercises.html",
-    "href": "qpyodide-exercises.html",
-    "title": "Exercises",
-    "section": "",
-    "text": "An exercise is a code cell with help attached: hints that show one at a time, and a solution to check the answer against. Give the cell a label. Everything that belongs to it carries that label plus an ending, as in the R package learnr, and that is what makes the cell an exercise.\nThey can stand anywhere in the document. The page shows them only when a reader asks:\nFor an exercise without a hint, a solution, a mistake or a check, set exercise: true on the cell. If a cell shouldn’t be an exercise although another one is named like its help, such as plot and plot-check, set exercise: false on it.\nReaders who want more room can fill the window with an exercise, question included. See Expanded View.",
-    "crumbs": [
-      "Getting Started",
-      "Exercises"
-    ]
-  },
-  {
-    "objectID": "qpyodide-exercises.html#after-a-correct-answer",
-    "href": "qpyodide-exercises.html#after-a-correct-answer",
-    "title": "Exercises",
-    "section": "After a correct answer",
-    "text": "After a correct answer\nGive the solution a message to say more than “Correct!”, such as why the answer is right or what to try next. It can use Markdown. The first exercise above has one.\n```{pyodide-python}\n#| label: ex01-solution\n#| message: \"`sum()` works for any number of prices. Try it with a fourth one.\"\nprices = [3, 5, 8]\ntotal = sum(prices)\ntotal\n```\nWith a check of your own, put the message on the cell with the check.",
-    "crumbs": [
-      "Getting Started",
-      "Exercises"
-    ]
-  },
-  {
-    "objectID": "qpyodide-exercises.html#keep-the-solution-to-yourself",
-    "href": "qpyodide-exercises.html#keep-the-solution-to-yourself",
-    "title": "Exercises",
-    "section": "Keep the solution to yourself",
-    "text": "Keep the solution to yourself\nGive an exercise the option reveal-solution: false to check answers without a “Solution” button. To do that for the whole document, set it under cell-options:\npyodide:\n  cell-options:\n    reveal-solution: false\nThe solution is still part of the page, as “Check” needs it. A curious reader can find it in the page’s source, so don’t rely on this for an exam.",
-    "crumbs": [
-      "Getting Started",
-      "Exercises"
-    ]
-  },
-  {
-    "objectID": "qpyodide-exercises.html#common-mistakes",
-    "href": "qpyodide-exercises.html#common-mistakes",
-    "title": "Exercises",
-    "section": "Common mistakes",
-    "text": "Common mistakes\nIf you know what readers tend to get wrong, you can say more than “Not yet.” Add the wrong answer in a cell with the ending -mistake, and put what readers should know in its message, which can use Markdown. The first exercise above has two. Press “Check” before you change anything, then try len(prices).\n```{pyodide-python}\n#| label: ex01-mistake-1\n#| message: \"`total` is still 0. Add up the prices first.\"\n0\n```\n\n```{pyodide-python}\n#| label: ex01-mistake-2\n#| message: \"That is **how many** prices there are. You need their sum.\"\nprices = [3, 5, 8]\nlen(prices)\n```\nWrite a mistake like a solution, as complete code. If an answer is wrong, it is compared with each mistake in turn, by the same rules as with the solution, and the first match shows its message. Other wrong answers get the usual one.",
-    "crumbs": [
-      "Getting Started",
-      "Exercises"
-    ]
-  },
-  {
-    "objectID": "qpyodide-exercises.html#your-own-checks",
-    "href": "qpyodide-exercises.html#your-own-checks",
-    "title": "Exercises",
-    "section": "Your own checks",
-    "text": "Your own checks\nTo decide yourself what is correct, add a cell with the ending -check. It runs out of sight after the reader’s code and can use everything that code has defined. It replaces the comparison with the solution. Try to leave out the last line of the function below.\ndef clamp(x, low, high):\n    if x &lt; low:\n        return low\n    if x &gt; high:\n        return high\n    return x\nAn assert that fails shows its message. If all of them hold, the answer is correct.\n```{pyodide-python}\n#| label: ex03-check\nassert clamp(-1, 0, 10) == 0, \"Values below `low` should become `low`.\"\nassert clamp(99, 0, 10) == 10, \"Values above `high` should become `high`.\"\nassert clamp(5, 0, 10) == 5, \"Values in between should stay as they are.\"\n```\nA check knows three more names.\n\n\n\nName\nWhat it holds\n\n\n\n\nresult\nThe value on the last line of the reader’s code.\n\n\noutput\nThe text that the code has printed.\n\n\nuser_code\nThe code itself.\n\n\n\nFor a message with a correct answer, end the check with a dictionary, as in quarto-live:\n{\"correct\": result == 16, \"message\": \"The prices add up to 16.\"}\nIf a check itself stops with an error, the page says so, and the details are in the browser’s console.",
-    "crumbs": [
-      "Getting Started",
-      "Exercises"
-    ]
-  },
-  {
-    "objectID": "qpyodide-exercises.html#a-setup",
-    "href": "qpyodide-exercises.html#a-setup",
-    "title": "Exercises",
-    "section": "A setup",
-    "text": "A setup\nAn exercise doesn’t have to begin with lines that aren’t its point. Put them in a cell with the ending -setup, and the exercise starts from what that cell defines. The one below knows prices and total() although no cell on this page shows them.\nRaise the price of the soup to 9, then call total().\nprices\nHint\nprices[\"soup\"] = ...\ntotal()\n\nSolution\nprices[\"soup\"] = 9\ntotal()\n\n```{pyodide-python}\n#| label: ex04-setup\nprices = {\"tea\": 3, \"cake\": 5, \"soup\": 8}\n\ndef total():\n    return sum(prices.values())\n```\n\n```{pyodide-python}\n#| label: ex04\nprices\n```\nThe setup runs out of sight when readers first run the exercise. Every run, the solution and your checks start from a fresh copy of what it made. It runs again only if the result could be different, for example because it uses a variable from another cell. If it stops with an error, readers see it, with the advice to run the cells above first.\nFor random numbers, put a generator with a seed in the setup, such as rng = numpy.random.default_rng(1). The reader’s code and the solution then draw the same ones.",
-    "crumbs": [
-      "Getting Started",
-      "Exercises"
-    ]
-  },
-  {
-    "objectID": "qpyodide-exercises.html#building-on-another-exercise",
-    "href": "qpyodide-exercises.html#building-on-another-exercise",
-    "title": "Exercises",
-    "section": "Building on another exercise",
-    "text": "Building on another exercise\nAn exercise can go on where another one ends. Name that one in the option builds-on. This exercise starts with the new price of the soup, whether or not the reader got that far above.\nWhich item costs the most?\nprices\nSolution\nmax(prices, key=prices.get)\n\n```{pyodide-python}\n#| label: ex05\n#| builds-on: ex04\nprices\n```\nIt starts from the setup and the solution of the other exercise, not from what the reader wrote there, so a wrong answer doesn’t spoil the next exercise. That one can build on others in turn. An exercise can also build on an ordinary cell, and then readers don’t have to run that cell first.\n\n\n\n\n\n\nNote\n\n\n\nHints, solutions, mistakes and checks are part of the page, so a curious reader can find them in its source. In formats without interactive cells, such as PDF, they show as ordinary code and text.",
-    "crumbs": [
-      "Getting Started",
-      "Exercises"
-    ]
-  },
-  {
-    "objectID": "qpyodide-faq.html",
-    "href": "qpyodide-faq.html",
-    "title": "Frequently Asked Questions",
-    "section": "",
-    "text": "Welcome to our Frequently Asked Questions (FAQ) page, your go-to resource for finding answers to common queries about the quarto-pyodide extension. If something doesn’t work, see Troubleshooting. If you can’t find the answer you’re looking for, don’t hesitate to reach out to our community for additional support by opening a question or a bug report on the issue tracker.",
-    "crumbs": [
-      "Support",
-      "Frequently Asked Questions"
-    ]
-  },
-  {
-    "objectID": "qpyodide-faq.html#what-is-quarto",
-    "href": "qpyodide-faq.html#what-is-quarto",
-    "title": "Frequently Asked Questions",
-    "section": "What is Quarto?",
-    "text": "What is Quarto?\nQuarto is a versatile, open-source scientific and technical publishing system. Documents can be authored that contain prose alongside of dynamic content generated by running Python, R, Julia, and Observable code.",
-    "crumbs": [
-      "Support",
-      "Frequently Asked Questions"
-    ]
-  },
-  {
-    "objectID": "qpyodide-faq.html#what-is-the-quarto-pyodide-extension-for-quarto",
-    "href": "qpyodide-faq.html#what-is-the-quarto-pyodide-extension-for-quarto",
-    "title": "Frequently Asked Questions",
-    "section": "What is the quarto-pyodide extension for Quarto?",
-    "text": "What is the quarto-pyodide extension for Quarto?\nThe quarto-pyodide extension is a tool designed to embed interactive Python cells within an HTML document using Pyodide. This is possible because Pyodide is a Python runtime that runs entirely in the browser.",
-    "crumbs": [
-      "Support",
-      "Frequently Asked Questions"
-    ]
-  },
-  {
-    "objectID": "qpyodide-faq.html#how-quarto-extension-works",
-    "href": "qpyodide-faq.html#how-quarto-extension-works",
-    "title": "Frequently Asked Questions",
-    "section": "How Quarto Extension Works",
-    "text": "How Quarto Extension Works\n\nHow does the Quarto extension work?\nThe Quarto extension works by providing a convenient syntax to embed Python code cells directly within a Quarto document. These Python cells are then executed using Pyodide, and the results are displayed directly in the HTML document. This allows for interactive and dynamic content creation.\n\n\nWhat are the key features of the Quarto extension?\nThe key features of the Quarto extension include:\n\nPython cells that readers can edit, run and stop, in documents, slides, websites, blogs and books.\nOutput as it is printed, with tables, figures and interactive charts.\nExercises with hints, solutions and a button that checks the answer.\nA panel that runs every cell, lists the variables and keeps a history of the runs.",
-    "crumbs": [
-      "Support",
-      "Frequently Asked Questions"
-    ]
-  },
-  {
-    "objectID": "qpyodide-faq.html#installation",
-    "href": "qpyodide-faq.html#installation",
-    "title": "Frequently Asked Questions",
-    "section": "Installation",
-    "text": "Installation\n\nHow do I install the Quarto extension?\nTo install the Quarto extension, please see Your first Pyodide-powered Quarto document.",
-    "crumbs": [
-      "Support",
-      "Frequently Asked Questions"
-    ]
-  },
-  {
-    "objectID": "qpyodide-faq.html#packages",
-    "href": "qpyodide-faq.html#packages",
-    "title": "Frequently Asked Questions",
-    "section": "Packages",
-    "text": "Packages\n\nCan I use external libraries and packages in my Python cells?\nYes, you can use external libraries and packages within your Python cells. Pyodide includes a wide range of pre-installed libraries. These libraries can be downloaded and used on the fly once they are detected in an import statement.\nYou can also install additional packages by using the micropip package loaded at the start of each Pyodide session. These packages can either be pure Python packages (denoted by *py3-none-any.whl on PyPI) or Python packages compiled for the same Pyodide release (wheels whose names include pyodide or emscripten). For instance, the following will download and install the seaborn visualization library.\nimport micropip\nawait micropip.install(\"seaborn\")\nOnce done, please make sure to import the package:\nimport seaborn as sns\nTo install packages before any cell runs, list them under packages in the document options instead.\nThe page on using Python packages has more, such as how to choose versions and what the error messages mean.\n\n\nCan my cells read a file from my computer?\nNo, but they can read files from the web and files that you publish with your document. See Loading Data.\n\n\nWhich Pyodide versions work?\nquarto-pyodide loads Pyodide 314.0.8 (Python 3.14) unless you choose another release with the version document option. It supports Pyodide 0.27 and later. Quarto prints a warning when you render with an older release.",
-    "crumbs": [
-      "Support",
-      "Frequently Asked Questions"
-    ]
-  },
-  {
-    "objectID": "qpyodide-faq.html#running-python",
-    "href": "qpyodide-faq.html#running-python",
-    "title": "Frequently Asked Questions",
-    "section": "Running Python",
-    "text": "Running Python\n\nWhy does the page keep responding while Python runs?\nquarto-pyodide runs Pyodide in a Web Worker, a background thread of the browser tab. While Python downloads packages or works through a long loop, you can still scroll, select text and edit other cells. A cell you run while another is busy waits its turn and says how many cells are ahead of it. The Python panel in the page margin shows which cell is running.\n\n\nWhat happens when a download is slow?\nAfter ten seconds the page or the cell says “The connection seems slow” and asks for the missing files again over a new connection, which often helps when only the first one is slow. That works in Chrome and Edge, though not for the largest packages in a private window. Other browsers wait for the first download to finish.\n\n\nCan Python code change the page?\nNo. Python runs inside the worker, which has no access to the page, so from js import document and other DOM access from Python fail. To put something on the page, return or display it instead. The last expression of a cell is shown under it. display() shows any object with an HTML, Markdown, LaTeX or image representation.\nfrom IPython.display import HTML, display\n\ndisplay(HTML(\"&lt;p style='color: teal'&gt;Shown under the cell&lt;/p&gt;\"))\n\n\nWhat does the Stop button do?\nIt interrupts Python as if you pressed Ctrl+C. The cell ends with “Execution interrupted.” and your variables are kept. That also ends a time.sleep(), an await and a wait for input(). An import finishes first, because some packages can’t be imported again after half an import. If Python doesn’t respond, for example during one long calculation in NumPy, pressing Stop a second time restarts it.\nBrowsers only allow this on cross-origin isolated pages. Quarto-pyodide isolates pages by itself where it can, on GitHub Pages too, which is why a page may reload once on your first visit. On any other page Stop restarts Python instead. Your variables are cleared, the setup cells run again and the cell says so. That is the case in Safari, on pages with embedded videos or comments, and on pages opened from disk. cross-origin-isolation has the details and turns it off, and show-header-message shows which case applies to a page.\nHosts such as Netlify let you set two response headers that do the same without the reload, and in Safari as well. GitHub Pages doesn’t. Deployment shows what to do on each.\nPressing Stop on a cell that is only queued removes it from the queue.\n\n\nCan my code ask for input?\nYes. input() shows its question and a text box in the cell’s output. Python waits until you type an answer and press Enter:\nname = input(\"What's your name? \")\nprint(f\"Hello there {name}\")\nTo run the code on this page, open it in a browser with JavaScript.\nOther cells wait too, so press Stop if you don’t want to answer. input() only works in cells with an editor, because setup and output cells run on their own. It also needs a current version of Chrome, Edge, Firefox or Safari. An older browser shows an error that says so.\n\n\nIs my code still there after a refresh?\nYes. Changes you make to a cell are saved in your browser and come back when you return to the page. They stay on that browser and device. Python itself starts fresh, so run your cells again to get the variables back. Press Reset code to return to the author’s version. Authors can turn this off with the save-edits cell option.\n\n\nMy site sets a Content-Security-Policy. What does quarto-pyodide need?\nThe worker starts from a blob: URL, so the policy must allow blob: in worker-src (or in script-src if there is no worker-src). Pyodide also compiles WebAssembly, which needs 'wasm-unsafe-eval' in script-src. It loads its files from https://cdn.jsdelivr.net (or your base-url), so that origin belongs in script-src and connect-src. When the policy blocks Python from starting, the Python panel says “Python couldn’t start” and the browser console names the directive that blocked it.",
-    "crumbs": [
-      "Support",
-      "Frequently Asked Questions"
-    ]
-  },
-  {
-    "objectID": "qpyodide-faq.html#sharing-documents",
-    "href": "qpyodide-faq.html#sharing-documents",
-    "title": "Frequently Asked Questions",
-    "section": "Sharing Documents",
-    "text": "Sharing Documents\n\nCan I use R on the same page?\nYes, with the quarto-webr extension. Install both and list both filters, in either order:\nfilters:\n  - webr\n  - pyodide\nR and Python each run on their own. They don’t share variables or files.\n\n\nCan I share my Quarto document with others who may not have Python installed?\nYes, one of the advantages of using Pyodide is that it runs entirely in the browser, eliminating the need for users to have Python installed locally. You can easily share your Quarto document with others, and they can interact with the embedded Python cells directly in their web browser.",
-    "crumbs": [
-      "Support",
-      "Frequently Asked Questions"
-    ]
-  },
-  {
-    "objectID": "qpyodide-faq.html#documentation-and-resources",
-    "href": "qpyodide-faq.html#documentation-and-resources",
-    "title": "Frequently Asked Questions",
-    "section": "Documentation and Resources",
-    "text": "Documentation and Resources\n\nWhere can I find more documentation and examples for the Quarto extension?\nYou can find additional documentation and examples on this website. Moreover, you can learn more about Quarto by visiting their documentation website at Quarto. Additionally, you can explore the Pyodide documentation for more information on Python in the browser.",
-    "crumbs": [
-      "Support",
-      "Frequently Asked Questions"
-    ]
-  },
-  {
-    "objectID": "qpyodide-faq.html#limitations-and-considerations",
-    "href": "qpyodide-faq.html#limitations-and-considerations",
-    "title": "Frequently Asked Questions",
-    "section": "Limitations and Considerations",
-    "text": "Limitations and Considerations\n\nAre there any limitations to using Pyodide with the Quarto extension?\nWhile Pyodide is a powerful tool, there are some limitations. Not all Python packages are available in Pyodide, and performance may vary for computationally intensive tasks. However, for a wide range of data analysis and visualization tasks, Pyodide and the Quarto extension provide a robust solution.\n\n\nHow does the Quarto extension differ from other similar libraries like pyscript and Thebe?\nWhile Pyscript and Thebe also provide solutions for embedding interactive code in HTML documents, the Quarto extension distinguishes itself by leveraging Pyodide directly. When compared to Thebe, the Pyodide approach places the computation on the users computer through additional data needing to be downloaded. With respect to Pyscript, the pyodide approach simplifies the feature set present to allow for greater customization. The choice between these tools may depend on specific use cases and preferences.",
-    "crumbs": [
-      "Support",
-      "Frequently Asked Questions"
-    ]
-  },
-  {
-    "objectID": "qpyodide-using-packages.html",
-    "href": "qpyodide-using-packages.html",
-    "title": "Using Python Packages",
-    "section": "",
-    "text": "Python in the browser has most of the packages people use for data work. Many come with Pyodide and only need an import. Others have to be installed first, either when the page opens or from a cell.\nChoose by when a package should install and where to get it:",
-    "crumbs": [
-      "Getting Started",
-      "Using Python Packages"
-    ]
-  },
-  {
-    "objectID": "qpyodide-using-packages.html#when-the-page-opens",
-    "href": "qpyodide-using-packages.html#when-the-page-opens",
-    "title": "Using Python Packages",
-    "section": "When the page opens",
-    "text": "When the page opens\nList the package under packages and it is there before any cell runs. This suits packages that several cells need.\npyodide:\n  packages:\n    - cowsay\n    - seaborn\nReaders wait for these packages before they can run anything, so leave out the ones that Pyodide ships. Cells load those by themselves.",
-    "crumbs": [
-      "Getting Started",
-      "Using Python Packages"
-    ]
-  },
-  {
-    "objectID": "qpyodide-using-packages.html#from-a-cell",
-    "href": "qpyodide-using-packages.html#from-a-cell",
-    "title": "Using Python Packages",
-    "section": "From a cell",
-    "text": "From a cell\nCall micropip.install() to install a package when the cell runs. Pages load faster this way if only one cell needs it. micropip is already imported, and the call needs an await in front.\nawait micropip.install(\"cowsay\")\n\nimport cowsay\ncowsay.cow(\"Moo from the browser\")\nIf the reader shouldn’t see the line, put it in a setup cell.",
-    "crumbs": [
-      "Getting Started",
-      "Using Python Packages"
-    ]
-  },
-  {
-    "objectID": "qpyodide-first-steps.html",
-    "href": "qpyodide-first-steps.html",
-    "title": "Making your first Pyodide-powered Quarto document",
-    "section": "",
-    "text": "To use this extension in a Quarto project, install it from within the project’s working directory by typing into Terminal:\nquarto add coatless-quarto/pyodide\n\n\n\n\n\n\nNote\n\n\n\nQuarto extensions are project-specific installations and are not stored in a global library. This means that for every new Quarto project or directory where you create a Quarto Document, you’ll need to install the extension again.",
-    "crumbs": [
-      "Getting Started",
-      "Your first Pyodide-powered Quarto document"
-    ]
-  },
-  {
-    "objectID": "qpyodide-first-steps.html#installation",
-    "href": "qpyodide-first-steps.html#installation",
-    "title": "Making your first Pyodide-powered Quarto document",
-    "section": "",
-    "text": "To use this extension in a Quarto project, install it from within the project’s working directory by typing into Terminal:\nquarto add coatless-quarto/pyodide\n\n\n\n\n\n\nNote\n\n\n\nQuarto extensions are project-specific installations and are not stored in a global library. This means that for every new Quarto project or directory where you create a Quarto Document, you’ll need to install the extension again.",
-    "crumbs": [
-      "Getting Started",
-      "Your first Pyodide-powered Quarto document"
-    ]
-  },
-  {
-    "objectID": "qpyodide-first-steps.html#usage",
-    "href": "qpyodide-first-steps.html#usage",
-    "title": "Making your first Pyodide-powered Quarto document",
-    "section": "Usage",
-    "text": "Usage\nOnce the extension is successfully installed, you can begin utilizing it in your Quarto documents located within the same working directory as the _extensions folder. To activate the Pyodide functionality in those documents, follow these steps:\n\nAdd pyodide Filter: In the header of your Quarto document, add the pyodide filter to the list of filters and set engine: markdown:\n\nengine: markdown\nfilters:\n  - pyodide\n\nUse {pyodide-python} Code Blocks: Write your Python code within code blocks marked with {pyodide-python}. Here’s an example:\n\n---\ntitle: Pyodide in Quarto HTML Documents\nformat: html\nengine: markdown\nfilters:\n  - pyodide\n---\n\nThis is a Pyodide-enabled code cell in a Quarto HTML document.\n\n```{pyodide-python}\nn = 5\nwhile n &gt; 0:\n  print(n)\n  n = n - 1\n\nprint('Blastoff!')\n```\n\nRender Your Document: You can now render your Quarto document by clicking on the Preview button in the upper right side of the markdown editor window (or use the keyboard shortcut ⇧⌘K on macOS or Ctrl+Shift+K on Windows/Linux). {pyodide-python} cells run in the reader’s browser, not when you render, so the document needs no compute engine.\n\n\n\n\n\n\n\nNote\n\n\n\nWithout an engine line, Quarto starts a Jupyter kernel to render a document with {pyodide-python} cells. That fails if Jupyter is not installed on your computer. engine: markdown skips it. If the document also has {python} or {r} cells that should run at render time, use engine: jupyter or engine: knitr instead.\n\n\n\nExplore interactivity: Open the rendered page. The Python panel in the right margin shows Python loading, then a green dot once it is ready. Try out the code cell by pressing the “Run” button or using a keyboard shortcut of Shift + ↩︎. The page keeps responding while Python loads and runs, because Python runs in a background thread of the browser.\n\nn = 5\nwhile n &gt; 0:\n  print(n)\n  n = n - 1\n\nprint('Blastoff!')\nTo run the code on this page, open it in a browser with JavaScript.",
-    "crumbs": [
-      "Getting Started",
-      "Your first Pyodide-powered Quarto document"
-    ]
-  },
-  {
-    "objectID": "qpyodide-release-notes.html",
-    "href": "qpyodide-release-notes.html",
-    "title": "Release Notes",
-    "section": "",
-    "text": "Python now runs in the background, so pages keep scrolling while it loads or while a cell is busy. Cells also open across the whole window, show the data behind your results and check a reader’s answer on the spot.\nquarto update extension coatless-quarto/pyodide\n\n\nA new button lets a cell fill the window. The output gets most of the space, the code and its variables stay in view and every other cell is a click away. It works on slides, tablets and phones too.\n\n\n\nGive a cell a label, then write a solution that shares its name. Hints work the same way. That makes it an exercise:\n```{pyodide-python}\n#| label: ex01\nsum(range(1, 10))\n```\n\n```{pyodide-python}\n#| label: ex01-solution\n#| message: \"`range()` stops before its second number.\"\nsum(range(1, 11))\n```\nReaders press Check to compare their answer with yours. You can reply to common mistakes or write the check yourself. The solution is in the page’s source, so use exercises to practice and not to grade.\n\n\n\nView variables lists everything your cells have made. Open a data frame from pandas, polars, pyarrow or narwhals to sort it, then copy the values you select or the Python code that gets them. View history keeps every run and can put any of them back into its cell.\n\n\n\nCharts from altair, plotly and bokeh respond to the mouse. Data frames show as striped tables and values from other packages use their richest form, such as HTML, Markdown or LaTeX. display() works as well.\n\n\n\nStop ends a long run and keeps the variables wherever the browser allows it. input() waits for the reader’s answer. With load-on-demand: true, Python waits until somebody uses a cell, so people who only read skip the download.\n\n\n\n\nquarto-pyodide now needs Quarto 1.11 or later.\nPython can no longer reach the page, so code that uses from js import document stops working.\nThe default Pyodide is now 314.0.8, which comes with Python 3.14 and newer packages. Set version to pick another release from 0.27 on.\nFigures are now static images. Remove matplotlib.use(\"module://matplotlib_pyodide.html5_canvas_backend\") from your code.\nJavaScript globals such as mainPyodide are gone.\n\n\n\n\n\nautorun, context: setup, context: output and the packages document option now work.\ncell-options sets defaults for every cell in a document.\nenvir gives a cell variables of its own. Add inherit: false to keep the shared ones out.\nsave-edits keeps what readers change until their next visit. Set it to false to turn this off. (#21)\nfig-width, fig-height, dpi and out-width now take effect and fig-alt describes a figure to people who use a screen reader.\nread-only keeps readers from changing a cell. (#4)\nhistory: false leaves a cell out of the history.\nNew editor-* options set the font size, height, line wrapping, line numbers and suggestions of a cell’s editor.\nbase-url and build-variant work with or without slashes at the end.\nA Python panel in the margin runs every cell, stops them all or restarts Python. The table of contents shows which sections are done.\nReaders can press Run before Python is ready. The cell waits for its turn, then shows how long it took.\nPackages that come with Pyodide install themselves when a cell imports them and the cell names them while it waits.\nPrinted text appears while a cell runs and tracebacks only show your own code.\nHelp such as help(np.mean) keeps its sections.\nFigures have a download button, fit on slides and grow to fit long labels. Three or more share one place.\nSlow downloads start again over a new connection.\nDocuments opened from disk run Python in every current browser, also with embed-resources: true.\nCells keep code that contains &lt;/script&gt; and printed HTML shows as text unless you set results: asis.\nPages with a dark theme get dark cells and editors follow Quarto’s light and dark switch.\nPages can use quarto-webr too and show the logo of each cell’s language.\nPages, dashboards and slides also work with the pre-release of Quarto 2.",
-    "crumbs": [
-      "Extra Information",
-      "Release Notes"
-    ]
-  },
-  {
-    "objectID": "qpyodide-release-notes.html#more-room-to-work",
-    "href": "qpyodide-release-notes.html#more-room-to-work",
-    "title": "Release Notes",
-    "section": "",
-    "text": "A new button lets a cell fill the window. The output gets most of the space, the code and its variables stay in view and every other cell is a click away. It works on slides, tablets and phones too.",
-    "crumbs": [
-      "Extra Information",
-      "Release Notes"
-    ]
-  },
-  {
-    "objectID": "qpyodide-release-notes.html#exercises-that-check-answers",
-    "href": "qpyodide-release-notes.html#exercises-that-check-answers",
-    "title": "Release Notes",
-    "section": "",
-    "text": "Give a cell a label, then write a solution that shares its name. Hints work the same way. That makes it an exercise:\n```{pyodide-python}\n#| label: ex01\nsum(range(1, 10))\n```\n\n```{pyodide-python}\n#| label: ex01-solution\n#| message: \"`range()` stops before its second number.\"\nsum(range(1, 11))\n```\nReaders press Check to compare their answer with yours. You can reply to common mistakes or write the check yourself. The solution is in the page’s source, so use exercises to practice and not to grade.",
-    "crumbs": [
-      "Extra Information",
-      "Release Notes"
-    ]
-  },
-  {
-    "objectID": "qpyodide-release-notes.html#data-you-can-look-through",
-    "href": "qpyodide-release-notes.html#data-you-can-look-through",
-    "title": "Release Notes",
-    "section": "",
-    "text": "View variables lists everything your cells have made. Open a data frame from pandas, polars, pyarrow or narwhals to sort it, then copy the values you select or the Python code that gets them. View history keeps every run and can put any of them back into its cell.",
-    "crumbs": [
-      "Extra Information",
-      "Release Notes"
-    ]
-  },
-  {
-    "objectID": "qpyodide-release-notes.html#interactive-charts-and-better-tables",
-    "href": "qpyodide-release-notes.html#interactive-charts-and-better-tables",
-    "title": "Release Notes",
-    "section": "",
-    "text": "Charts from altair, plotly and bokeh respond to the mouse. Data frames show as striped tables and values from other packages use their richest form, such as HTML, Markdown or LaTeX. display() works as well.",
-    "crumbs": [
-      "Extra Information",
-      "Release Notes"
-    ]
-  },
-  {
-    "objectID": "qpyodide-release-notes.html#python-on-your-terms",
-    "href": "qpyodide-release-notes.html#python-on-your-terms",
-    "title": "Release Notes",
-    "section": "",
-    "text": "Stop ends a long run and keeps the variables wherever the browser allows it. input() waits for the reader’s answer. With load-on-demand: true, Python waits until somebody uses a cell, so people who only read skip the download.",
-    "crumbs": [
-      "Extra Information",
-      "Release Notes"
-    ]
-  },
-  {
-    "objectID": "qpyodide-release-notes.html#breaking-changes",
-    "href": "qpyodide-release-notes.html#breaking-changes",
-    "title": "Release Notes",
-    "section": "",
-    "text": "quarto-pyodide now needs Quarto 1.11 or later.\nPython can no longer reach the page, so code that uses from js import document stops working.\nThe default Pyodide is now 314.0.8, which comes with Python 3.14 and newer packages. Set version to pick another release from 0.27 on.\nFigures are now static images. Remove matplotlib.use(\"module://matplotlib_pyodide.html5_canvas_backend\") from your code.\nJavaScript globals such as mainPyodide are gone.",
-    "crumbs": [
-      "Extra Information",
-      "Release Notes"
-    ]
-  },
-  {
-    "objectID": "qpyodide-release-notes.html#minor-improvements-and-bug-fixes",
-    "href": "qpyodide-release-notes.html#minor-improvements-and-bug-fixes",
-    "title": "Release Notes",
-    "section": "",
-    "text": "autorun, context: setup, context: output and the packages document option now work.\ncell-options sets defaults for every cell in a document.\nenvir gives a cell variables of its own. Add inherit: false to keep the shared ones out.\nsave-edits keeps what readers change until their next visit. Set it to false to turn this off. (#21)\nfig-width, fig-height, dpi and out-width now take effect and fig-alt describes a figure to people who use a screen reader.\nread-only keeps readers from changing a cell. (#4)\nhistory: false leaves a cell out of the history.\nNew editor-* options set the font size, height, line wrapping, line numbers and suggestions of a cell’s editor.\nbase-url and build-variant work with or without slashes at the end.\nA Python panel in the margin runs every cell, stops them all or restarts Python. The table of contents shows which sections are done.\nReaders can press Run before Python is ready. The cell waits for its turn, then shows how long it took.\nPackages that come with Pyodide install themselves when a cell imports them and the cell names them while it waits.\nPrinted text appears while a cell runs and tracebacks only show your own code.\nHelp such as help(np.mean) keeps its sections.\nFigures have a download button, fit on slides and grow to fit long labels. Three or more share one place.\nSlow downloads start again over a new connection.\nDocuments opened from disk run Python in every current browser, also with embed-resources: true.\nCells keep code that contains &lt;/script&gt; and printed HTML shows as text unless you set results: asis.\nPages with a dark theme get dark cells and editors follow Quarto’s light and dark switch.\nPages can use quarto-webr too and show the logo of each cell’s language.\nPages, dashboards and slides also work with the pre-release of Quarto 2.",
-    "crumbs": [
-      "Extra Information",
-      "Release Notes"
-    ]
-  },
-  {
-    "objectID": "qpyodide-release-notes.html#features",
-    "href": "qpyodide-release-notes.html#features",
-    "title": "Release Notes",
-    "section": "Features",
-    "text": "Features\n\nEnable an interactive Python code cells using Pyodide inside of a Quarto document.\n\nThis is a pyodide code cell in a Quarto document. \n\n```{pyodide-python}\ndef say_hello(name):\n  print(f\"Hello there {name}\"!)\n```\n\nExecute code in the code cell using keyboard shortcuts:\n\nRun selected code using: [Cmd + Enter] on macOS or [Ctrl+Enter] on Windows\nRun the entire code area using: [Shift+Enter]",
-    "crumbs": [
-      "Extra Information",
-      "Release Notes"
-    ]
-  },
-  {
-    "objectID": "qpyodide-release-notes.html#documentation",
-    "href": "qpyodide-release-notes.html#documentation",
-    "title": "Release Notes",
-    "section": "Documentation",
-    "text": "Documentation\n\nProvided an extension documentation website at: https://quarto.thecoatlessprofessor.com/pyodide\nIncluded several deployment templates.",
-    "crumbs": [
-      "Extra Information",
-      "Release Notes"
-    ]
-  },
-  {
-    "objectID": "qpyodide-release-notes.html#features-1",
-    "href": "qpyodide-release-notes.html#features-1",
-    "title": "Release Notes",
-    "section": "Features",
-    "text": "Features\n\nAn initial proof of concept of the code cell.",
-    "crumbs": [
-      "Extra Information",
-      "Release Notes"
-    ]
-  },
-  {
-    "objectID": "qpyodide-expanded-view.html",
-    "href": "qpyodide-expanded-view.html",
-    "title": "Expanded View",
-    "section": "",
-    "text": "A wide table or a detailed plot can need more room than a page has. Press the button at the top right of a cell to fill the window with it, and Esc to go back to the page. If you moved to another cell, the page shows that one. On phones, exercises have the button in their … menu.",
-    "crumbs": [
-      "Getting Started",
-      "Expanded View"
-    ]
-  },
-  {
-    "objectID": "qpyodide-expanded-view.html#look-at-the-data",
-    "href": "qpyodide-expanded-view.html#look-at-the-data",
-    "title": "Expanded View",
-    "section": "Look at the data",
-    "text": "Look at the data\nfast = cars[cars[\"speed\"] &gt; 20]\nfast\nTo run the code on this page, open it in a browser with JavaScript.",
-    "crumbs": [
-      "Getting Started",
-      "Expanded View"
-    ]
-  },
-  {
-    "objectID": "qpyodide-expanded-view.html#fit-a-line",
-    "href": "qpyodide-expanded-view.html#fit-a-line",
-    "title": "Expanded View",
-    "section": "Fit a line",
-    "text": "Fit a line\nfit = np.polyfit(cars[\"speed\"], cars[\"dist\"], 1)\nplt.scatter(cars[\"speed\"], cars[\"dist\"])\nplt.axline((0, fit[1]), slope=fit[0])\nplt.show()",
-    "crumbs": [
-      "Getting Started",
-      "Expanded View"
-    ]
-  },
-  {
-    "objectID": "qpyodide-expanded-view.html#check-the-fit",
-    "href": "qpyodide-expanded-view.html#check-the-fit",
-    "title": "Expanded View",
-    "section": "Check the fit",
-    "text": "Check the fit\nnp.corrcoef(cars[\"speed\"], cars[\"dist\"])[0, 1]",
-    "crumbs": [
-      "Getting Started",
-      "Expanded View"
-    ]
-  },
-  {
-    "objectID": "qpyodide-expanded-view.html#predict",
-    "href": "qpyodide-expanded-view.html#predict",
-    "title": "Expanded View",
-    "section": "Predict",
-    "text": "Predict\nnp.polyval(fit, 21)",
-    "crumbs": [
-      "Getting Started",
-      "Expanded View"
-    ]
-  },
-  {
     "objectID": "qpyodide-troubleshooting.html",
     "href": "qpyodide-troubleshooting.html",
     "title": "Troubleshooting",
@@ -898,190 +172,124 @@
     ]
   },
   {
-    "objectID": "qpyodide-document-options.html",
-    "href": "qpyodide-document-options.html",
-    "title": "Document Options",
+    "objectID": "qpyodide-expanded-view.html",
+    "href": "qpyodide-expanded-view.html",
+    "title": "Expanded View",
     "section": "",
-    "text": "Put document options under the pyodide key in a document’s front matter. Point at a line to find what it changes:\nTo apply them to every page of a website or book, put the same pyodide key in _quarto.yml:",
-    "crumbs": [
-      "Reference",
-      "Document Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-document-options.html#version",
-    "href": "qpyodide-document-options.html#version",
-    "title": "Document Options",
-    "section": "version",
-    "text": "version\nThe Pyodide release, which also fixes the Python version and the versions of the packages Pyodide ships. Release 314.0.8 comes with Python 3.14. The 0.27 releases come with Python 3.12.\npyodide:\n  version: 0.27.2\nquarto-pyodide supports 0.27 and later. Quarto prints a warning when you render with an older release.",
-    "crumbs": [
-      "Reference",
-      "Document Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-document-options.html#base-url",
-    "href": "qpyodide-document-options.html#base-url",
-    "title": "Document Options",
-    "section": "base-url",
-    "text": "base-url\nFor when you host Pyodide yourself or use a mirror. base-url is the folder that holds Pyodide’s build folders, and quarto-pyodide adds the build-variant folder to it. With this setting Pyodide loads from https://example.org/pyodide/314.0.8/full/, the folder that holds pyodide.mjs:\npyodide:\n  base-url: \"https://example.org/pyodide/314.0.8/\"\nA relative URL is resolved against the page. base-url replaces the jsDelivr URL built from version. If you set both, Quarto prints a warning and uses base-url. When the URL’s path names a release, as /v0.26.4/ or /314.0.8/ does, Quarto warns about a release older than 0.27 just as it does for version.",
-    "crumbs": [
-      "Reference",
-      "Document Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-document-options.html#build-variant",
-    "href": "qpyodide-document-options.html#build-variant",
-    "title": "Document Options",
-    "section": "build-variant",
-    "text": "build-variant\ndebug loads Pyodide’s unminified build, which gives readable JavaScript stack traces at the cost of a larger download.\npyodide:\n  build-variant: debug",
-    "crumbs": [
-      "Reference",
-      "Document Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-document-options.html#home-dir",
-    "href": "qpyodide-document-options.html#home-dir",
-    "title": "Document Options",
-    "section": "home-dir",
-    "text": "home-dir\nThe HOME directory of the Python session, which is also where relative file paths start.\npyodide:\n  home-dir: /home/student",
-    "crumbs": [
-      "Reference",
-      "Document Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-document-options.html#packages",
-    "href": "qpyodide-document-options.html#packages",
-    "title": "Document Options",
-    "section": "packages",
-    "text": "packages\nPackages to install with micropip when Python starts, before setup cells run. A name can be a package Pyodide ships, such as scikit-learn, or a package on PyPI that has a pure Python wheel.\npyodide:\n  packages:\n    - scikit-learn\n    - cowsay\nWhile they install, the Python panel shows “Installing scikit-learn, cowsay”. If a package can’t be installed, the others still are, and the panel names the one that failed.\nYou don’t need to list packages that cells import. Pyodide loads the packages it ships the first time a cell imports them. Using Python Packages covers versions, wheels of your own and packages that don’t install.",
-    "crumbs": [
-      "Reference",
-      "Document Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-document-options.html#panel",
-    "href": "qpyodide-document-options.html#panel",
-    "title": "Document Options",
-    "section": "panel",
-    "text": "panel\nThe Python panel is a short list of links that run every cell in order, stop them, show the variables, open the history and restart Python. The dot next to its name turns green when Python is ready, and the panel says what Python is doing the rest of the time. Choose where it goes:\n\nmargin puts it in the right margin, under the table of contents. On narrow screens, which have no margin, it is behind a button in the corner.\ncorner puts it behind a button in the bottom right corner on every screen, and leaves the margin alone.\nnone leaves it out. Cells still show their own progress and have their own Stop buttons.\n\npyodide:\n  panel: corner\nWith margin or corner, the table of contents also marks each section that has cells: a ring until they have run, then a green dot. It shows cells that are running, queued or failed too. An exercise that can be checked gets its dot once the answer is correct, and an amber diamond while it is wrong. Dashboards have no margin, so the panel always sits in the corner there. On slides, the slide menu has the same marks, status and controls unless you choose none.",
-    "crumbs": [
-      "Reference",
-      "Document Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-document-options.html#show-startup-message",
-    "href": "qpyodide-document-options.html#show-startup-message",
-    "title": "Document Options",
-    "section": "show-startup-message",
-    "text": "show-startup-message\nShow Python’s status, such as “Loading Python…”, in a line under the page title. The panel already shows it, so the line only appears on pages without one. Set it to true or false to decide for yourself.\nOn slides it is a small message in the bottom right corner instead, which shows on every slide and goes away once Python is ready. It also leads readers to the Python tools in the slide menu. Set it to false to leave it out.\npyodide:\n  show-startup-message: true\nIt still appears if Python can’t start, so readers learn why nothing runs.",
-    "crumbs": [
-      "Reference",
-      "Document Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-document-options.html#show-header-message",
-    "href": "qpyodide-document-options.html#show-header-message",
-    "title": "Document Options",
-    "section": "show-header-message",
-    "text": "show-header-message\nAdd a second line to the status to check whether Stop can interrupt Python on this page: “Cross-origin isolated: Stop interrupts Python” or “Not cross-origin isolated: Stop restarts Python”. The FAQ explains the difference.\npyodide:\n  show-header-message: true\nTurning it on also turns on show-startup-message.",
-    "crumbs": [
-      "Reference",
-      "Document Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-document-options.html#show-language-logo",
-    "href": "qpyodide-document-options.html#show-language-logo",
-    "title": "Document Options",
-    "section": "show-language-logo",
-    "text": "show-language-logo\nPuts the Python logo in front of the Run button, so that readers can tell Python cells from others.\n\nauto, the default, shows it on pages that also have R cells from quarto-webr.\ntrue shows it on every page.\nfalse never does.\n\npyodide:\n  show-language-logo: true\nquarto-webr has the same option for its own cells. Theming shows how to change the colors.",
-    "crumbs": [
-      "Reference",
-      "Document Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-document-options.html#load-on-demand",
-    "href": "qpyodide-document-options.html#load-on-demand",
-    "title": "Document Options",
-    "section": "load-on-demand",
-    "text": "load-on-demand\nLoads Python when a reader first runs a cell or clicks into its code, instead of along with the page. Readers who only read then don’t download it, which saves them about 6 MB. The first run takes a few seconds longer in return.\n\nauto, the default, waits if every cell is hidden when the page opens, as in blocks that quarto-panelize turns into cells at the press of a button.\ntrue waits on any page.\nfalse never waits.\n\npyodide:\n  load-on-demand: true\nPackages and cells with context: setup load along with Python. A page with a cell that runs by itself, through autorun: true or context: output, doesn’t wait. quarto-webr has the same option for R.",
-    "crumbs": [
-      "Reference",
-      "Document Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-document-options.html#expanded-view",
-    "href": "qpyodide-document-options.html#expanded-view",
-    "title": "Document Options",
-    "section": "expanded-view",
-    "text": "expanded-view\nLets readers fill the window with a cell, through a button at its top right. The output then has most of the room, next to the code, its variables and a list of the other cells. Expanded View shows how to use it.\nSet it to false to leave out the buttons:\npyodide:\n  expanded-view: false\nquarto-webr has the same option for R.",
-    "crumbs": [
-      "Reference",
-      "Document Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-document-options.html#cross-origin-isolation",
-    "href": "qpyodide-document-options.html#cross-origin-isolation",
-    "title": "Document Options",
-    "section": "cross-origin-isolation",
-    "text": "cross-origin-isolation\nLets Stop interrupt a cell and keep your variables. Browsers only allow that on cross-origin isolated pages, which normally takes two response headers from your host. GitHub Pages and many others can’t send them, so quarto-pyodide adds them in the reader’s browser instead. Where that isn’t possible, Stop restarts Python. Deployment lists what to do on each host.\n\nauto, the default, isolates the page unless that would break something on it. Isolation stops embedded pages such as videos, comments and annotations from loading, so pages that have them are left alone.\ntrue isolates the page even if it has embedded pages.\nfalse never does.\n\npyodide:\n  cross-origin-isolation: false\nRendering puts a small file, qpyodide-isolation-worker.js, at the root of your website, or next to a document that isn’t part of one. Publish it along with your pages. The browser runs it as a service worker that adds the headers to pages with Python cells. The first time a reader opens such a page on your site, it reloads once right away.\nStop still restarts Python in Safari, which ignores these headers, in documents with embed-resources: true, on pages opened from disk and on sites that have a service worker of their own. Set show-header-message to see which case applies to a page.",
-    "crumbs": [
-      "Reference",
-      "Document Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-document-options.html#cell-options",
-    "href": "qpyodide-document-options.html#cell-options",
-    "title": "Document Options",
-    "section": "cell-options",
-    "text": "cell-options\nDefaults for any cell option, applied to every cell in the document. A #| line in a cell overrides the default for that cell.\npyodide:\n  cell-options:\n    editor-font-scale: 0.8\n    editor-max-height: 300\n    fig-width: 5\n    fig-height: 3",
-    "crumbs": [
-      "Reference",
-      "Document Options"
-    ]
-  },
-  {
-    "objectID": "qpyodide-loading-data.html",
-    "href": "qpyodide-loading-data.html",
-    "title": "Loading Data",
-    "section": "",
-    "text": "Python runs in the reader’s browser, not on your computer. It can’t see your files, so a path such as data/penguins.csv that works in a Jupyter notebook fails here. Give your data an address on the web instead, or put it in the page.",
+    "text": "A wide table or a detailed plot can need more room than a page has. Press the button at the top right of a cell to fill the window with it, and Esc to go back to the page. If you moved to another cell, the page shows that one. On phones, exercises have the button in their … menu.",
     "crumbs": [
       "Getting Started",
-      "Loading Data"
+      "Expanded View"
     ]
   },
   {
-    "objectID": "qpyodide-loading-data.html#loading-a-file-that-a-site-blocks",
-    "href": "qpyodide-loading-data.html#loading-a-file-that-a-site-blocks",
-    "title": "Loading Data",
-    "section": "Loading a file that a site blocks",
-    "text": "Loading a file that a site blocks\nBrowsers only let a page read from another site if that site agrees, through a rule called CORS. A file can open fine in a browser tab and still fail here with an error like this:\nNetworkError: Failed to execute 'send' on 'XMLHttpRequest'\nNothing in your code can change that. Put a copy of the file somewhere that allows it. GitHub does, both for files on GitHub Pages and for the “Raw” address of a file in a public repository. The address also has to start with https://.",
+    "objectID": "qpyodide-expanded-view.html#look-at-the-data",
+    "href": "qpyodide-expanded-view.html#look-at-the-data",
+    "title": "Expanded View",
+    "section": "Look at the data",
+    "text": "Look at the data\nfast = cars[cars[\"speed\"] &gt; 20]\nfast\nTo run the code on this page, open it in a browser with JavaScript.",
     "crumbs": [
       "Getting Started",
-      "Loading Data"
+      "Expanded View"
     ]
   },
   {
-    "objectID": "qpyodide-dev-notes.html",
-    "href": "qpyodide-dev-notes.html",
-    "title": "Developer Resources",
-    "section": "",
-    "text": "The code is on GitHub. _extensions/pyodide has the extension, docs this site and tests the tests. Run npm install once, then npm test for the fast tests and npm run test:e2e for the ones in a browser.\n\nPyodide\n\nUsing Pyodide\n\nQuarto Extensions\n\nquarto-ext/shinylive\nmcanouil/quarto-elevator\nshafayetShafee/downloadthis\n\nQuarto Documentation\n\nFilters Documentation\nLua Development Tips\nLua API\n\nPandoc Documentation\n\nExample Filters\nCodeBlock\n\nmatplotlib patches\n\ngzuidhof/starboard-notebook graphics patch\njupyterlite/pyodide-kernel graphics patch\n\n\n\n\n\n\n\n\n\n\n\nImportant\n\n\n\nThis Quarto extension is open source software and is not affiliated with Posit, Quarto, or Pyodide. The extension is at best a community effort to simplify the integration of Pyodide inside of Quarto generated documents.",
+    "objectID": "qpyodide-expanded-view.html#fit-a-line",
+    "href": "qpyodide-expanded-view.html#fit-a-line",
+    "title": "Expanded View",
+    "section": "Fit a line",
+    "text": "Fit a line\nfit = np.polyfit(cars[\"speed\"], cars[\"dist\"], 1)\nplt.scatter(cars[\"speed\"], cars[\"dist\"])\nplt.axline((0, fit[1]), slope=fit[0])\nplt.show()",
     "crumbs": [
-      "Extra Information",
-      "Developer Resources"
+      "Getting Started",
+      "Expanded View"
+    ]
+  },
+  {
+    "objectID": "qpyodide-expanded-view.html#check-the-fit",
+    "href": "qpyodide-expanded-view.html#check-the-fit",
+    "title": "Expanded View",
+    "section": "Check the fit",
+    "text": "Check the fit\nnp.corrcoef(cars[\"speed\"], cars[\"dist\"])[0, 1]",
+    "crumbs": [
+      "Getting Started",
+      "Expanded View"
+    ]
+  },
+  {
+    "objectID": "qpyodide-expanded-view.html#predict",
+    "href": "qpyodide-expanded-view.html#predict",
+    "title": "Expanded View",
+    "section": "Predict",
+    "text": "Predict\nnp.polyval(fit, 21)",
+    "crumbs": [
+      "Getting Started",
+      "Expanded View"
+    ]
+  },
+  {
+    "objectID": "qpyodide-first-steps.html",
+    "href": "qpyodide-first-steps.html",
+    "title": "Making your first Pyodide-powered Quarto document",
+    "section": "",
+    "text": "To use this extension in a Quarto project, install it from within the project’s working directory by typing into Terminal:\nquarto add coatless-quarto/pyodide\n\n\n\n\n\n\nNote\n\n\n\nQuarto extensions are project-specific installations and are not stored in a global library. This means that for every new Quarto project or directory where you create a Quarto Document, you’ll need to install the extension again.",
+    "crumbs": [
+      "Getting Started",
+      "Your first Pyodide-powered Quarto document"
+    ]
+  },
+  {
+    "objectID": "qpyodide-first-steps.html#installation",
+    "href": "qpyodide-first-steps.html#installation",
+    "title": "Making your first Pyodide-powered Quarto document",
+    "section": "",
+    "text": "To use this extension in a Quarto project, install it from within the project’s working directory by typing into Terminal:\nquarto add coatless-quarto/pyodide\n\n\n\n\n\n\nNote\n\n\n\nQuarto extensions are project-specific installations and are not stored in a global library. This means that for every new Quarto project or directory where you create a Quarto Document, you’ll need to install the extension again.",
+    "crumbs": [
+      "Getting Started",
+      "Your first Pyodide-powered Quarto document"
+    ]
+  },
+  {
+    "objectID": "qpyodide-first-steps.html#usage",
+    "href": "qpyodide-first-steps.html#usage",
+    "title": "Making your first Pyodide-powered Quarto document",
+    "section": "Usage",
+    "text": "Usage\nOnce the extension is successfully installed, you can begin utilizing it in your Quarto documents located within the same working directory as the _extensions folder. To activate the Pyodide functionality in those documents, follow these steps:\n\nAdd pyodide Filter: In the header of your Quarto document, add the pyodide filter to the list of filters and set engine: markdown:\n\nengine: markdown\nfilters:\n  - pyodide\n\nUse {pyodide-python} Code Blocks: Write your Python code within code blocks marked with {pyodide-python}. Here’s an example:\n\n---\ntitle: Pyodide in Quarto HTML Documents\nformat: html\nengine: markdown\nfilters:\n  - pyodide\n---\n\nThis is a Pyodide-enabled code cell in a Quarto HTML document.\n\n```{pyodide-python}\nn = 5\nwhile n &gt; 0:\n  print(n)\n  n = n - 1\n\nprint('Blastoff!')\n```\n\nRender Your Document: You can now render your Quarto document by clicking on the Preview button in the upper right side of the markdown editor window (or use the keyboard shortcut ⇧⌘K on macOS or Ctrl+Shift+K on Windows/Linux). {pyodide-python} cells run in the reader’s browser, not when you render, so the document needs no compute engine.\n\n\n\n\n\n\n\nNote\n\n\n\nWithout an engine line, Quarto starts a Jupyter kernel to render a document with {pyodide-python} cells. That fails if Jupyter is not installed on your computer. engine: markdown skips it. If the document also has {python} or {r} cells that should run at render time, use engine: jupyter or engine: knitr instead.\n\n\n\nExplore interactivity: Open the rendered page. The Python panel in the right margin shows Python loading, then a green dot once it is ready. Try out the code cell by pressing the “Run” button or using a keyboard shortcut of Shift + ↩︎. The page keeps responding while Python loads and runs, because Python runs in a background thread of the browser.\n\nn = 5\nwhile n &gt; 0:\n  print(n)\n  n = n - 1\n\nprint('Blastoff!')\nTo run the code on this page, open it in a browser with JavaScript.",
+    "crumbs": [
+      "Getting Started",
+      "Your first Pyodide-powered Quarto document"
+    ]
+  },
+  {
+    "objectID": "qpyodide-using-packages.html",
+    "href": "qpyodide-using-packages.html",
+    "title": "Using Python Packages",
+    "section": "",
+    "text": "Python in the browser has most of the packages people use for data work. Many come with Pyodide and only need an import. Others have to be installed first, either when the page opens or from a cell.\nChoose by when a package should install and where to get it:",
+    "crumbs": [
+      "Getting Started",
+      "Using Python Packages"
+    ]
+  },
+  {
+    "objectID": "qpyodide-using-packages.html#when-the-page-opens",
+    "href": "qpyodide-using-packages.html#when-the-page-opens",
+    "title": "Using Python Packages",
+    "section": "When the page opens",
+    "text": "When the page opens\nList the package under packages and it is there before any cell runs. This suits packages that several cells need.\npyodide:\n  packages:\n    - cowsay\n    - seaborn\nReaders wait for these packages before they can run anything, so leave out the ones that Pyodide ships. Cells load those by themselves.",
+    "crumbs": [
+      "Getting Started",
+      "Using Python Packages"
+    ]
+  },
+  {
+    "objectID": "qpyodide-using-packages.html#from-a-cell",
+    "href": "qpyodide-using-packages.html#from-a-cell",
+    "title": "Using Python Packages",
+    "section": "From a cell",
+    "text": "From a cell\nCall micropip.install() to install a package when the cell runs. Pages load faster this way if only one cell needs it. micropip is already imported, and the call needs an await in front.\nawait micropip.install(\"cowsay\")\n\nimport cowsay\ncowsay.cow(\"Moo from the browser\")\nIf the reader shouldn’t see the line, put it in a setup cell.",
+    "crumbs": [
+      "Getting Started",
+      "Using Python Packages"
     ]
   },
   {
@@ -1100,7 +308,7 @@
     "href": "qpyodide-cell-options.html#running",
     "title": "Code Cell Options",
     "section": "Running",
-    "text": "Running\n\n\n\nOption\nDefault\nDescription\n\n\n\n\ncontext\ninteractive\ninteractive shows an editor with a Run button. setup runs when Python starts and shows nothing unless it fails. output runs when Python starts and shows only its output.\n\n\nautorun\nfalse\nRun an interactive cell when Python starts. Setup and output cells always run at startup.\n\n\nread-only\nfalse\nStop readers from changing the code. They can still run and copy it.\n\n\nsave-edits\ntrue\nSave a reader’s edits in their browser and bring them back after a refresh.\n\n\nhistory\ntrue\nShow the cell’s code under “View history”. With false, only the run shows there.\n\n\nenvir\nglobal\nThe environment the cell keeps its variables in. Cells with the same name share one, and can read the variables of global.\n\n\ninherit\ntrue\nfalse starts the cell clean: it can’t use the variables of other cells.\n\n\nexercise\nnone\nWhether the cell is an exercise. Without it, a cell is one if a hint, a solution, a check or a mistake is named after it.\n\n\nbuilds-on\nnone\nThe label of the exercise or cell that an exercise starts from.\n\n\ncheck\ntrue\nLet readers check their answer to an exercise against its solution or your own check.\n\n\nreveal-solution\ntrue\nWhether readers can open the solution of an exercise. With false, they can still check their answer.\n\n\nmessage\nnone\nFor the solution of an exercise: what to tell readers after a correct answer. For a common mistake: what to tell readers who make it.\n\n\nlabel\nunnamed-chunk-N\nThe cell’s name in tracebacks and in the Python history.\n\n\nclasses\n\"\"\nSpace-separated classes added to the cell’s container.",
+    "text": "Running\n\n\n\nOption\nDefault\nDescription\n\n\n\n\ncontext\ninteractive\ninteractive shows an editor with a Run button. setup runs when Python starts and shows nothing unless it fails. output runs when Python starts and shows only its output.\n\n\nautorun\nfalse\nRun an interactive cell when Python starts. Setup and output cells always run at startup.\n\n\nread-only\nfalse\nStop readers from changing the code. They can still run and copy it.\n\n\nsliders\nnone\nSliders for numbers in the code, each with its lowest and highest value.\n\n\nsave-edits\ntrue\nSave a reader’s edits in their browser and bring them back after a refresh.\n\n\nhistory\ntrue\nShow the cell’s code under “View history”. With false, only the run shows there.\n\n\nenvir\nglobal\nThe environment the cell keeps its variables in. Cells with the same name share one, and can read the variables of global.\n\n\ninherit\ntrue\nfalse starts the cell clean: it can’t use the variables of other cells.\n\n\nexercise\nnone\nWhether the cell is an exercise. Without it, a cell is one if a hint, a solution, a check or a mistake is named after it.\n\n\nbuilds-on\nnone\nThe label of the exercise or cell that an exercise starts from.\n\n\ncheck\ntrue\nLet readers check their answer to an exercise against its solution or your own check.\n\n\nreveal-solution\ntrue\nWhether readers can open the solution of an exercise. With false, they can still check their answer.\n\n\nmessage\nnone\nFor the solution of an exercise: what to tell readers after a correct answer. For a common mistake: what to tell readers who make it.\n\n\nlabel\nunnamed-chunk-N\nThe cell’s name in tracebacks and in the Python history.\n\n\nclasses\n\"\"\nSpace-separated classes added to the cell’s container.",
     "crumbs": [
       "Reference",
       "Code Cell Options"
@@ -1167,6 +375,17 @@
     "title": "Code Cell Options",
     "section": "read-only",
     "text": "read-only\n```{pyodide-python}\n#| read-only: true\nprint(\"Run me, but you can't edit me.\")\n```\nprint(\"Run me, but you can't edit me.\")",
+    "crumbs": [
+      "Reference",
+      "Code Cell Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-cell-options.html#sliders",
+    "href": "qpyodide-cell-options.html#sliders",
+    "title": "Code Cell Options",
+    "section": "sliders",
+    "text": "sliders\nLet readers drag a number instead of typing it. Below sliders, name the number as your code does and give its lowest and highest value:\n```{pyodide-python}\n#| label: waves\n#| sliders:\n#|   waves: [1, 8]\nimport numpy as np\nimport matplotlib.pyplot as plt\n\nwaves = 3\nt = np.linspace(0, 2 * np.pi, 400)\nplt.plot(t, np.sin(waves * t))\nplt.show()\n```\nimport numpy as np\nimport matplotlib.pyplot as plt\n\nwaves = 3\nt = np.linspace(0, 2 * np.pi, 400)\nplt.plot(t, np.sin(waves * t))\nplt.show()\nMoving a slider changes the code and runs the cell. Everything stays editable: type another number and the slider follows, or change the rest of the code and keep sliding.\nAdd a third number to set the step, such as size: [0, 1, 0.1]. Without it, sliders between whole numbers go up by 1.\nA slider changes the first name = number in the cell, which can also be an argument such as bins=20. To let readers change nothing but the numbers, add read-only: true.",
     "crumbs": [
       "Reference",
       "Code Cell Options"
@@ -1390,6 +609,820 @@
     "crumbs": [
       "Reference",
       "Code Cell Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-dev-notes.html",
+    "href": "qpyodide-dev-notes.html",
+    "title": "Developer Resources",
+    "section": "",
+    "text": "The code is on GitHub. _extensions/pyodide has the extension, docs this site and tests the tests. Run npm install once, then npm test for the fast tests and npm run test:e2e for the ones in a browser.\n\nPyodide\n\nUsing Pyodide\n\nQuarto Extensions\n\nquarto-ext/shinylive\nmcanouil/quarto-elevator\nshafayetShafee/downloadthis\n\nQuarto Documentation\n\nFilters Documentation\nLua Development Tips\nLua API\n\nPandoc Documentation\n\nExample Filters\nCodeBlock\n\nmatplotlib patches\n\ngzuidhof/starboard-notebook graphics patch\njupyterlite/pyodide-kernel graphics patch\n\n\n\n\n\n\n\n\n\n\n\nImportant\n\n\n\nThis Quarto extension is open source software and is not affiliated with Posit, Quarto, or Pyodide. The extension is at best a community effort to simplify the integration of Pyodide inside of Quarto generated documents.",
+    "crumbs": [
+      "Extra Information",
+      "Developer Resources"
+    ]
+  },
+  {
+    "objectID": "qpyodide-deployment-templates.html",
+    "href": "qpyodide-deployment-templates.html",
+    "title": "Deployment Templates",
+    "section": "",
+    "text": "Discover a range of sample deployment templates for the quarto-pyodide extension at our GitHub repository here. These templates serve as convenient starting points for various web-based projects that harness the power of the quarto-pyodide extension, enabling interactive Python code cells inside of a web browser. Whether you’re embarking on an individual report, creating an interactive website, or compiling a digital book, these templates simplify the process, making it effortless to kickstart your own projects.\n\nHTML Document Template\nThis template is designed for creating standalone HTML documents with interactive Pyodide functionality. It’s suitable for individual reports or interactive documents.\n\nExample: You can find an example of an HTML document template here.\nSource Code: Access the source code for this template here.\n\n\n\nRevealJS Presentation Template\nThis template is designed for creating standalone RevealJS presentations with interactive Pyodide functionality. It’s suitable for creating lecture slides.\n\nExample: You can find an example of a RevealJS presentation template here.\nSource Code: Access the source code for this template here.\n\n\n\nWebsite Template\nThis template is meant for building interactive websites with multiple Pyodide-powered pages. It’s ideal for websites that have multiple piece of web content that requires interactive data analysis at the “top-level”.\n\nExample: Explore an example of a website template here.\nSource Code: Access the source code for this template here.\n\n\n\nBlog Template\nFor users who want to periodically use Pyodide on their Quarto blog, please use the following template.\n\nExample: Explore an example of a blog website template here.\nSource Code: Access the source code for this template here.\n\n\n\nBook Template\nThe book template is designed for creating interactive web-based books or documentation. It allows you to compile a collection of chapters, sections, and interactive content into a cohesive digital book.\n\nExample: You can view an example of a book template here.\nSource Code: Access the source code for this template here.\n\n\n\nYour Own Copy of Pyodide Template\nThis template loads Python and its packages from the same site as the page. A script gets them with pyodidarian before Quarto renders.\n\nExample: You can view an example of a page with its own copy of Pyodide here.\nSource Code: Access the source code for this template here.\n\n\n\nKeep Variables When Readers Press Stop\nWhere you publish decides what Stop does. If the page arrives with two response headers, Stop ends the code and keeps the reader’s variables. If it doesn’t, Stop has to restart Python, which clears them. input() works either way.\n\n\n\nWhere you publish\nWhat you do\nWhat Stop does\n\n\n\n\nNetlify, Cloudflare Pages\nAdd the _headers file below\nKeeps the variables\n\n\nVercel\nSet the two headers in vercel.json\nKeeps the variables\n\n\nYour own server\nSet the two headers\nKeeps the variables\n\n\nGitHub Pages, Quarto Pub\nNothing. They don’t let you set headers, so quarto-pyodide adds them in the reader’s browser.\nKeeps the variables, except in Safari\n\n\nA file that readers open from disk\nNothing helps here\nRestarts Python\n\n\n\nFor Netlify or Cloudflare Pages, save this as _headers next to your _quarto.yml:\n/*\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp\nThen have Quarto publish it with your site:\nproject:\n  type: website\n  resources:\n    - _headers\nThe headers also stop videos, comments and images from other sites that don’t allow embedding. If your site has some, replace /* with the folder of your Python pages, such as /lessons/*. To check a published page, set show-header-message: true.\n\n\n\n\n\n\n\n\n\n\nImportant\n\n\n\nThis Quarto extension is open source software and is not affiliated with Posit, Quarto, or Pyodide. The extension is at best a community effort to simplify the integration of Pyodide inside of Quarto generated documents.",
+    "crumbs": [
+      "Deployment",
+      "Templates"
+    ]
+  },
+  {
+    "objectID": "qpyodide-release-notes.html",
+    "href": "qpyodide-release-notes.html",
+    "title": "Release Notes",
+    "section": "",
+    "text": "Let readers drag a number in your code and watch the result follow:\n```{pyodide-python}\n#| sliders:\n#|   bins: [5, 50]\nplt.hist(waiting, bins=20)\n```\nThe code stays editable, and the slider follows what readers type. (#144)",
+    "crumbs": [
+      "Extra Information",
+      "Release Notes"
+    ]
+  },
+  {
+    "objectID": "qpyodide-release-notes.html#sliders",
+    "href": "qpyodide-release-notes.html#sliders",
+    "title": "Release Notes",
+    "section": "",
+    "text": "Let readers drag a number in your code and watch the result follow:\n```{pyodide-python}\n#| sliders:\n#|   bins: [5, 50]\nplt.hist(waiting, bins=20)\n```\nThe code stays editable, and the slider follows what readers type. (#144)",
+    "crumbs": [
+      "Extra Information",
+      "Release Notes"
+    ]
+  },
+  {
+    "objectID": "qpyodide-release-notes.html#more-room-to-work",
+    "href": "qpyodide-release-notes.html#more-room-to-work",
+    "title": "Release Notes",
+    "section": "More room to work",
+    "text": "More room to work\nA new button lets a cell fill the window. The output gets most of the space, the code and its variables stay in view and every other cell is a click away. It works on slides, tablets and phones too.",
+    "crumbs": [
+      "Extra Information",
+      "Release Notes"
+    ]
+  },
+  {
+    "objectID": "qpyodide-release-notes.html#exercises-that-check-answers",
+    "href": "qpyodide-release-notes.html#exercises-that-check-answers",
+    "title": "Release Notes",
+    "section": "Exercises that check answers",
+    "text": "Exercises that check answers\nGive a cell a label, then write a solution that shares its name. Hints work the same way. That makes it an exercise:\n```{pyodide-python}\n#| label: ex01\nsum(range(1, 10))\n```\n\n```{pyodide-python}\n#| label: ex01-solution\n#| message: \"`range()` stops before its second number.\"\nsum(range(1, 11))\n```\nReaders press Check to compare their answer with yours. You can reply to common mistakes or write the check yourself. The solution is in the page’s source, so use exercises to practice and not to grade.",
+    "crumbs": [
+      "Extra Information",
+      "Release Notes"
+    ]
+  },
+  {
+    "objectID": "qpyodide-release-notes.html#data-you-can-look-through",
+    "href": "qpyodide-release-notes.html#data-you-can-look-through",
+    "title": "Release Notes",
+    "section": "Data you can look through",
+    "text": "Data you can look through\nView variables lists everything your cells have made. Open a data frame from pandas, polars, pyarrow or narwhals to sort it, then copy the values you select or the Python code that gets them. View history keeps every run and can put any of them back into its cell.",
+    "crumbs": [
+      "Extra Information",
+      "Release Notes"
+    ]
+  },
+  {
+    "objectID": "qpyodide-release-notes.html#interactive-charts-and-better-tables",
+    "href": "qpyodide-release-notes.html#interactive-charts-and-better-tables",
+    "title": "Release Notes",
+    "section": "Interactive charts and better tables",
+    "text": "Interactive charts and better tables\nCharts from altair, plotly and bokeh respond to the mouse. Data frames show as striped tables and values from other packages use their richest form, such as HTML, Markdown or LaTeX. display() works as well.",
+    "crumbs": [
+      "Extra Information",
+      "Release Notes"
+    ]
+  },
+  {
+    "objectID": "qpyodide-release-notes.html#python-on-your-terms",
+    "href": "qpyodide-release-notes.html#python-on-your-terms",
+    "title": "Release Notes",
+    "section": "Python on your terms",
+    "text": "Python on your terms\nStop ends a long run and keeps the variables wherever the browser allows it. input() waits for the reader’s answer. With load-on-demand: true, Python waits until somebody uses a cell, so people who only read skip the download.",
+    "crumbs": [
+      "Extra Information",
+      "Release Notes"
+    ]
+  },
+  {
+    "objectID": "qpyodide-release-notes.html#breaking-changes",
+    "href": "qpyodide-release-notes.html#breaking-changes",
+    "title": "Release Notes",
+    "section": "Breaking changes",
+    "text": "Breaking changes\n\nquarto-pyodide now needs Quarto 1.11 or later.\nPython can no longer reach the page, so code that uses from js import document stops working.\nThe default Pyodide is now 314.0.8, which comes with Python 3.14 and newer packages. Set version to pick another release from 0.27 on.\nFigures are now static images. Remove matplotlib.use(\"module://matplotlib_pyodide.html5_canvas_backend\") from your code.\nJavaScript globals such as mainPyodide are gone.",
+    "crumbs": [
+      "Extra Information",
+      "Release Notes"
+    ]
+  },
+  {
+    "objectID": "qpyodide-release-notes.html#minor-improvements-and-bug-fixes",
+    "href": "qpyodide-release-notes.html#minor-improvements-and-bug-fixes",
+    "title": "Release Notes",
+    "section": "Minor improvements and bug fixes",
+    "text": "Minor improvements and bug fixes\n\nautorun, context: setup, context: output and the packages document option now work.\ncell-options sets defaults for every cell in a document.\nenvir gives a cell variables of its own. Add inherit: false to keep the shared ones out.\nsave-edits keeps what readers change until their next visit. Set it to false to turn this off. (#21)\nfig-width, fig-height, dpi and out-width now take effect and fig-alt describes a figure to people who use a screen reader.\nread-only keeps readers from changing a cell. (#4)\nhistory: false leaves a cell out of the history.\nNew editor-* options set the font size, height, line wrapping, line numbers and suggestions of a cell’s editor.\nbase-url and build-variant work with or without slashes at the end.\nA Python panel in the margin runs every cell, stops them all or restarts Python. The table of contents shows which sections are done.\nReaders can press Run before Python is ready. The cell waits for its turn, then shows how long it took.\nPackages that come with Pyodide install themselves when a cell imports them and the cell names them while it waits.\nPrinted text appears while a cell runs and tracebacks only show your own code.\nHelp such as help(np.mean) keeps its sections.\nFigures have a download button, fit on slides and grow to fit long labels. Three or more share one place.\nSlow downloads start again over a new connection.\nDocuments opened from disk run Python in every current browser, also with embed-resources: true.\nCells keep code that contains &lt;/script&gt; and printed HTML shows as text unless you set results: asis.\nPages with a dark theme get dark cells and editors follow Quarto’s light and dark switch.\nPages can use quarto-webr too and show the logo of each cell’s language.\nPages, dashboards and slides also work with the pre-release of Quarto 2.",
+    "crumbs": [
+      "Extra Information",
+      "Release Notes"
+    ]
+  },
+  {
+    "objectID": "qpyodide-release-notes.html#features",
+    "href": "qpyodide-release-notes.html#features",
+    "title": "Release Notes",
+    "section": "Features",
+    "text": "Features\n\nEnable an interactive Python code cells using Pyodide inside of a Quarto document.\n\nThis is a pyodide code cell in a Quarto document. \n\n```{pyodide-python}\ndef say_hello(name):\n  print(f\"Hello there {name}\"!)\n```\n\nExecute code in the code cell using keyboard shortcuts:\n\nRun selected code using: [Cmd + Enter] on macOS or [Ctrl+Enter] on Windows\nRun the entire code area using: [Shift+Enter]",
+    "crumbs": [
+      "Extra Information",
+      "Release Notes"
+    ]
+  },
+  {
+    "objectID": "qpyodide-release-notes.html#documentation",
+    "href": "qpyodide-release-notes.html#documentation",
+    "title": "Release Notes",
+    "section": "Documentation",
+    "text": "Documentation\n\nProvided an extension documentation website at: https://quarto.thecoatlessprofessor.com/pyodide\nIncluded several deployment templates.",
+    "crumbs": [
+      "Extra Information",
+      "Release Notes"
+    ]
+  },
+  {
+    "objectID": "qpyodide-release-notes.html#features-1",
+    "href": "qpyodide-release-notes.html#features-1",
+    "title": "Release Notes",
+    "section": "Features",
+    "text": "Features\n\nAn initial proof of concept of the code cell.",
+    "crumbs": [
+      "Extra Information",
+      "Release Notes"
+    ]
+  },
+  {
+    "objectID": "qpyodide-acknowledgements.html",
+    "href": "qpyodide-acknowledgements.html",
+    "title": "Acknowledgments and Collaborations",
+    "section": "",
+    "text": "We would like to express our heartfelt gratitude to several individuals and teams who played a pivotal role in bringing quarto-pyodide to life as an extension for Quarto. Without their dedication and contributions, this project would not have been possible.",
+    "crumbs": [
+      "Extra Information",
+      "Acknowledgements"
+    ]
+  },
+  {
+    "objectID": "qpyodide-acknowledgements.html#quarto-pyodide-extension-developers",
+    "href": "qpyodide-acknowledgements.html#quarto-pyodide-extension-developers",
+    "title": "Acknowledgments and Collaborations",
+    "section": "quarto-pyodide Extension Developers",
+    "text": "quarto-pyodide Extension Developers\n\nJames Joseph Balamuta",
+    "crumbs": [
+      "Extra Information",
+      "Acknowledgements"
+    ]
+  },
+  {
+    "objectID": "qpyodide-acknowledgements.html#pyodide-developers",
+    "href": "qpyodide-acknowledgements.html#pyodide-developers",
+    "title": "Acknowledgments and Collaborations",
+    "section": "pyodide Developers",
+    "text": "pyodide Developers\n\nMichael Droettboom\nPyodide Contributors",
+    "crumbs": [
+      "Extra Information",
+      "Acknowledgements"
+    ]
+  },
+  {
+    "objectID": "qpyodide-acknowledgements.html#quarto-team-assistance",
+    "href": "qpyodide-acknowledgements.html#quarto-team-assistance",
+    "title": "Acknowledgments and Collaborations",
+    "section": "Quarto Team Assistance",
+    "text": "Quarto Team Assistance\nWe would like to acknowledge the Quarto team for their assistance.",
+    "crumbs": [
+      "Extra Information",
+      "Acknowledgements"
+    ]
+  },
+  {
+    "objectID": "qpyodide-acknowledgements.html#inspirations",
+    "href": "qpyodide-acknowledgements.html#inspirations",
+    "title": "Acknowledgments and Collaborations",
+    "section": "Inspirations",
+    "text": "Inspirations\nOur project built upon the initial proof of concept for a standalone Quarto HTML document, made possible by the work of the coatless-r-n-d/pyodide-quarto-demo repository.\nWe would also like to thank George Stagg and his work on webR, which greatly contributed to moving forward with the quarto-webr extension that allowed interactive R code inside of Quarto.",
+    "crumbs": [
+      "Extra Information",
+      "Acknowledgements"
+    ]
+  },
+  {
+    "objectID": "qpyodide-hidden-code.html",
+    "href": "qpyodide-hidden-code.html",
+    "title": "Hiding and Running Code",
+    "section": "",
+    "text": "A cell normally shows its code and waits for the reader to press Run. Some code is better out of the way, such as loading a table that every example uses. The context option of a cell decides what readers see of it:\n\n\n\n\n\n\n\n\n\ncontext\nCode\nOutput\nRuns\n\n\n\n\ninteractive (default)\nshown\nshown\nwhen the reader presses Run\n\n\noutput\nhidden\nshown\nwhen the page opens\n\n\nsetup\nhidden\nhidden\nwhen the page opens\n\n\n\nQuarto’s own echo and include options have no effect on {pyodide-python} cells.\n\n\n\n\n\n\nCaution\n\n\n\nHidden code is still part of the page. Anyone who looks at the page’s source can read it, so don’t put passwords or exam answers in it.\n\n\n\n\n  \n  Your document\n  \n  The page\n  \n  The page's source\n  \n  ```{pyodide-python}\n  #| context: setup\n  answer = 42\n  ```\n  \n  \n  \n  \n  \n  \n  \"cells\":[{\n  \"code\":\"answer = 42\",\n  \"options\":{\"context\":\n  \"setup\", ...\n  \n  \n  You hide the codewith a setup or output cell\n  Nothing shows here,the code runs out of sight\n  Anyone can read it herewith \"View Page Source\"\n\n\n\n\nPreparing in the background\nA setup cell runs on its own when the page opens and leaves its variables to the other cells. This page loads a table that way:\n```{pyodide-python}\n#| context: setup\nimport pandas as pd\n\npenguins = pd.read_csv(\"https://coatless.github.io/raw-data/penguins.csv\")\n```\n\nReaders can start working with penguins right away:\npenguins.groupby(\"species\")[\"body_mass_g\"].mean()\nTo run the code on this page, open it in a browser with JavaScript.\nWhile Python loads, a short note stands where the setup cell is, and then it goes away. If a setup cell fails, its error shows on the page, so you notice before your readers do. When Python restarts, setup cells run again and the variables they made come back.\n\n\nShowing only the result\nAn output cell shows what its code gives and leaves the code out. It can print text, show a table or draw a figure:\n```{pyodide-python}\n#| context: output\n#| fig-alt: Scatter plot. Longer flippers go with heavier penguins.\nimport matplotlib.pyplot as plt\n\nplt.scatter(penguins[\"flipper_length_mm\"], penguins[\"body_mass_g\"], s=12)\nplt.xlabel(\"Flipper length (mm)\")\nplt.ylabel(\"Body mass (g)\")\n```\n\nIf the result never changes and readers don’t need Python to get it, an ordinary {python} cell with engine: jupyter does the job better. Quarto runs it when you render, and the page shows it at once.\n\n\nRunning a visible cell by itself\nWith autorun: true, a cell shows its code and has already run when the reader gets there. They can change it and run it again.\n```{pyodide-python}\n#| autorun: true\npenguins[\"species\"].value_counts()\n```\npenguins[\"species\"].value_counts()\nTo do that for a whole document, make it the default:\npyodide:\n  cell-options:\n    autorun: true\n\n\nChoosing when code runs\n\n\n  \n  \n  Runs by itself\n  Runs when readers press Run\n  \n  Loading Python\n  Starts when the page opens\n  \n  packages\n  Installs what the option lists\n  \n  context: setup\n  Shows nothing\n  \n  context: output\n  Shows only the result\n  \n  autorun: true\n  Shows the code and the result\n  \n  A cell without options\n  Shows the code, runs on request\n  \n  ex01-setup\n  Shows nothing, runs with its exercise\n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  Faster on the next visit\n  In the order of the page,from top to bottom\n  Pressed early, the cell waits its turn\n  \n\n\n\nPython first installs what the packages option lists. Then it runs the setup cells, the output cells and the ones with autorun: true, from the top of the page to the bottom. A cell can use what an earlier one made, so put a setup cell above the cells that need it.\nReaders can press Run in the meantime. Their cell waits its turn and runs once the others are done. Every cell that runs by itself makes the page start more slowly, so keep long calculations for cells that readers run when they want to.\n\n\nPreparing a single exercise\nAn exercise can have a setup of its own. It only runs when a reader runs that exercise, and other cells don’t see its variables:\n```{pyodide-python}\n#| label: heavy\npenguins\n```\n\n```{pyodide-python}\n#| label: heavy-setup\npenguins = penguins.dropna()\n```\n\n```{pyodide-python}\n#| label: heavy-solution\npenguins[penguins[\"body_mass_g\"] &gt; 5000]\n```\n\n\n\n\n\n\n\n\n\n\nImportant\n\n\n\nThis Quarto extension is open source software and is not affiliated with Posit, Quarto, or Pyodide. The extension is at best a community effort to simplify the integration of Pyodide inside of Quarto generated documents.",
+    "crumbs": [
+      "Getting Started",
+      "Hiding and Running Code"
+    ]
+  },
+  {
+    "objectID": "qpyodide-slides.html",
+    "href": "qpyodide-slides.html",
+    "title": "Slides",
+    "section": "",
+    "text": "Put cells on revealjs slides the way you put them on a page. Set the format and add the filter:\n---\ntitle: Count your steps\nformat: revealjs\nengine: markdown\nfilters:\n  - pyodide\n---\n\n## How far did we walk?\n\n```{pyodide-python}\nsteps = [4, 7, 5, 9]\nsum(steps)\n```\nTry the example presentation, or start from its template.\n\nPresenting\n\n\n  \n  \n  \n  Count your steps\n  \n  \n  \n  \n  \n  Run\n  \n  \n  1\n  sum([4, 7, 5, 9])\n  \n  \n  \n  Loading Python…\n  \n  Find variables, history and\n  restart in the menu under Tools.\n  \n  \n  \n  Run cells as on a page. Their codeis half as big as the other text.\n  Watch Python start from any slide,or close the message.\n  Open the menu here, or press M.The mark turns while Python is busy.\n  \n  \n  Slides\n  \n  Tools\n  \n  Close\n  \n  A walk in the park\n  Count your steps\n  Draw a plot\n  Try it yourself\n  \n  \n  \n  \n  \n  \n  \n  Done\n  Error\n  Not run yet\n  \n  \n  Slides\n  \n  Tools\n  \n  Close\n  \n  f\n  Fullscreen\n  Python\n  \n  Ready\n  \n  \n  \n  \n  \n  \n  \n  \n  Run all cells\n  \n  \n  View variables\n  \n  \n  View history\n  \n  \n  Restart\n  Control Pythonas in the marginof a page\n\n\n\nSlides with menu: false have a button with Python’s logo at the bottom left instead. Click it for the same tools.\nWhile the cursor is in a cell, every key goes into its code. Click next to the cell before you move on with the arrow keys.\nTo start without the message, turn it off:\npyodide:\n  show-startup-message: false\n\n\nMaking room\nCode and output are half as big as the text of a slide. Change that for every cell with editor-font-scale, and let long code scroll inside its cell with editor-max-height:\npyodide:\n  cell-options:\n    editor-font-scale: 0.6\n    editor-max-height: 300\n\n\nFilling the screen with a cell\nPress the button at the top right of a cell while you present. The output gets most of the room, and the text stays as large as on the slide. The arrow keys leave the deck alone until you close it.\n\n\n  \n  \n  \n  Fit a line\n  \n  \n  \n  \n  Run\n  [2]\n  \n  \n  1\n  fit = np.polyfit(speed, dist, 1)\n  2\n  plt.scatter(speed, dist)\n  3\n  plt.axline((0, fit[1]), slope=fit[\n  \n  \n  \n  \n  \n  \n  \n  2 of 4\n  \n  Fit a line\n  \n  \n  \n  \n  \n  Run\n  \n  [2]\n  \n  1\n  fit = np.polyfit\n  2\n  plt.scatter(spee\n  3\n  plt.axline((0, f\n  \n  Variables\n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  Open a cell to fill the screen\n  Go back to the slide\n  Open the cells\n  or the variables when you need them\n\n\n\nExpanded View describes the rest.\n\n\nShowing plots and long output\nPlots take the room that is left on the slide. They go below the code, or next to it if that makes them larger, and two plots share a row. Of three or more, one shows, and small ones below it choose which. Output that is still too long scrolls inside its cell.\nTo show plots at the size of out-width instead, let the slide scroll:\n## Residuals {.scrollable}\n\n\nShowing help pages\nGive a help page such as help(np.mean) a cell of its own to open it on the slide, with a tab for each section. Next to other results, help is one line. Click “Show help” to read it in a window, and press Esc to get back to the slide. Phones always use the window.\n\n\nUsing a dark theme\nCells turn dark along with the slides, so a dark theme is all you need:\nformat:\n  revealjs:\n    theme: dark\nTheming lists the colors you can change.\n\n\n\n\n\n\n\n\n\n\nImportant\n\n\n\nThis Quarto extension is open source software and is not affiliated with Posit, Quarto, or Pyodide. The extension is at best a community effort to simplify the integration of Pyodide inside of Quarto generated documents.",
+    "crumbs": [
+      "Getting Started",
+      "Slides"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html",
+    "href": "qpyodide-code-cell-demo.html",
+    "title": "Python Interactive Code Cells",
+    "section": "",
+    "text": "Welcome to the world of interactive code cells, unlocked by the quarto-pyodide extension. These cells allow you to run Python code directly within your Quarto HTML documents, enabling real-time computations and more. Let’s explore the impressive capabilities pyodide offers. pyodide-enabled code cell are established by using {pyodide-python} in a Quarto HTML document.",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#sample-calculations",
+    "href": "qpyodide-code-cell-demo.html#sample-calculations",
+    "title": "Python Interactive Code Cells",
+    "section": "Sample Calculations",
+    "text": "Sample Calculations\nLet’s start off with a quick calculation\n1 + 1",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#strings",
+    "href": "qpyodide-code-cell-demo.html#strings",
+    "title": "Python Interactive Code Cells",
+    "section": "Strings",
+    "text": "Strings\nViewing string data\ngreet = 'Hello'\ngreet",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#retrieving-prior-objects",
+    "href": "qpyodide-code-cell-demo.html#retrieving-prior-objects",
+    "title": "Python Interactive Code Cells",
+    "section": "Retrieving prior objects",
+    "text": "Retrieving prior objects\nChecking string length\nlen(greet)",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#line-by-line-execution",
+    "href": "qpyodide-code-cell-demo.html#line-by-line-execution",
+    "title": "Python Interactive Code Cells",
+    "section": "Line-by-line Execution",
+    "text": "Line-by-line Execution\nIn this section, we’ll explore the built-in keyboard shortcuts for executing code within the interactive code cell. You can run either the selected code or specific lines or the entire cell with the following keyboard shortcuts:\n\nRun selected code or the current line when nothing is selected:\n\nmacOS: ⌘ + ↩︎/Return\nWindows/Linux: Ctrl + ↩︎/Enter\n\nRunning the current line moves the cursor to the next one, so pressing the keys again steps through the cell line by line.\nTo run the entire code cell, you can simply click the “Run” button, or use the keyboard shortcut:\n\nShift + ↩︎\n\n\nFeel free to try it out in the following code cell:\n# Try running selected code at the start of the line\nprint(\"Hello quarto-pyodide World!\")\n\n# Try highlight only -3 or 5 and pressing the keys required\n# for the \"selected code\" approach\n-3 + 5\n\n# Finally, try running the entire code cell by using Shift + ↩︎\nBy using these shortcuts, you can run code conveniently and efficiently. This practice can also help you become familiar with keyboard shortcuts when transitioning to integrated development environments (IDEs) like RStudio or Visual Studio Code with Python.",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#preventing-modifications-to-code",
+    "href": "qpyodide-code-cell-demo.html#preventing-modifications-to-code",
+    "title": "Python Interactive Code Cells",
+    "section": "Preventing Modifications to Code",
+    "text": "Preventing Modifications to Code\nCode cells can be locked to their initial state by specifying #| read-only: true.\n\n{quarto-pyodide} OutputCell code\n\n\n1 + 1\n\n\n```{pyodide-python}\n#| read-only: true\n1 + 1\n```",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#define-and-call-functions",
+    "href": "qpyodide-code-cell-demo.html#define-and-call-functions",
+    "title": "Python Interactive Code Cells",
+    "section": "Define and Call Functions",
+    "text": "Define and Call Functions\nFunctions can be defined in one cell and called.\ndef square(x):\n    return x**2\n\nsquare(8)\nSimilarly, they persist to other cells.\nnum_list = [1, 2, 3]\n[square(num)for num in num_list]",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#read-a-help-page",
+    "href": "qpyodide-code-cell-demo.html#read-a-help-page",
+    "title": "Python Interactive Code Cells",
+    "section": "Read a help page",
+    "text": "Read a help page\nCall help() with a function, class or module to read its help below the code. Click a section to unfold it.\nimport statistics\nhelp(statistics.quantiles)\nTogether with other results, help is one line. Click “Show help” to open it.\nhelp(statistics.mean)\nstatistics.mean([4, 8, 15, 16, 23, 42])",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#load-a-package",
+    "href": "qpyodide-code-cell-demo.html#load-a-package",
+    "title": "Python Interactive Code Cells",
+    "section": "Load a package",
+    "text": "Load a package\nThere are two types of Python packages that will work within an interactive cell.\n\npure Python packages\n\ndenoted by *py3-none-any.whl on PyPI\n\nPython packages compiled for Pyodide\n\nwheels whose names include pyodide or emscripten, built for one Pyodide release\n\n\nThe latter option makes up part of the Pyodide “core” or “base” set of Python packages.\n\n\n\n\n\n\nImportant\n\n\n\nNot all functionality of a Python package may be available in the browser due to limitations or different versions being present.\n\n\n\nLoading a Pyodide core package\nFor packages that are part of Pyodide core, we’ve enabled dynamic package detection to handle importing packages into the environment. The dynamic part comes from detecting whether a Python package is being used through an import statement and automatically taking care of the installation process behind the scenes.\n\n\n\n\n\n\nNote\n\n\n\nImporting a package for the first time will require more time. Subsequent import statements will be resolve quicker.\n\n\nimport pandas as pd\n\ndf = pd.DataFrame({\n  'Name': ['JJB', 'H', 'Alex', 'Steve'],\n  'Age': [18, 25, 33, 42]\n})\n\ndf\nimport pandas as pd \n\ndf.Age\n\n\nLoading non-core Pyodide Python Packages\nIn the above example, everything just worked as pandas in available as part of Pyodide’s built-in packages. However, if we need a package that is not part of the built-in list, then there either needs to be a pure Python wheel (no compiled code present) or a specially compiled version of the Package for Python.\nIn this case, we can install the palmerpenguins package from PyPI with:\nawait micropip.install([\n  \"palmerpenguins\",\n  \"setuptools\" # dependency\n])\nThen, we have:\n# Core pyodide Python package\nimport pandas as pd\n\n# External Python package\nfrom palmerpenguins import load_penguins\n\n# Load data in the package\npenguins = load_penguins()\n\n# Display the first 5 rows of the data using Pandas\npenguins.head()\nUsing Python Packages has more on versions, your own packages and error messages.",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#graphing",
+    "href": "qpyodide-code-cell-demo.html#graphing",
+    "title": "Python Interactive Code Cells",
+    "section": "Graphing",
+    "text": "Graphing\nmatplotlib figures appear under the cell when it finishes running, so plt.show() is optional. Each figure has a button that downloads it as a PNG file. Set the size with the fig-width, fig-height and dpi cell options.\nimport matplotlib.pyplot as plt\n\nx = [1, 5, 3, -2]\ny = [-5, 8, 9, 4]\n\nplt.plot(x, y)\nThree or more figures in a row share one place. Run this cell, and click a small one to see it in full:\nimport numpy as np\nimport matplotlib.pyplot as plt\n\nt = np.linspace(0, 2 * np.pi, 200)\nfor waves in [1, 2, 4, 8]:\n    plt.figure()\n    plt.plot(t, np.sin(waves * t))\n    plt.title(f\"{waves} waves\")",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#trying-other-numbers",
+    "href": "qpyodide-code-cell-demo.html#trying-other-numbers",
+    "title": "Python Interactive Code Cells",
+    "section": "Trying other numbers",
+    "text": "Trying other numbers\nAdd a slider for a number in your code. Drag it to run the cell with other values:\nfrom itertools import product\nimport matplotlib.pyplot as plt\n\nsides = 6\ndice = 2\ntotals = [sum(roll) for roll in product(range(1, sides + 1), repeat=dice)]\nplt.hist(totals, bins=range(min(totals), max(totals) + 2), edgecolor=\"white\")\nplt.show()",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#rich-output",
+    "href": "qpyodide-code-cell-demo.html#rich-output",
+    "title": "Python Interactive Code Cells",
+    "section": "Rich output",
+    "text": "Rich output\nThe last expression of a cell shows its richest form, which is why the pandas data frames above appear as tables. So do those of polars, pyarrow and narwhals, and tables made with Great Tables. display() shows a value in the middle of a cell, in order with anything printed around it:\nfrom IPython.display import HTML, Markdown\n\nprint(\"Before the display calls\")\ndisplay(HTML(\"&lt;p style='color: teal'&gt;Some &lt;b&gt;HTML&lt;/b&gt;&lt;/p&gt;\"))\ndisplay(Markdown(\"Some *Markdown* with a [link](https://pyodide.org)\"))\nprint(\"After the display calls\")\nCharts from altair, plotly and bokeh are interactive. Hover over the bars:\nimport altair as alt\nimport pandas as pd\n\ndata = pd.DataFrame({\"letter\": list(\"ABCDE\"), \"value\": [28, 55, 43, 91, 81]})\nalt.Chart(data).mark_bar().encode(x=\"letter\", y=\"value\", tooltip=[\"letter\", \"value\"])",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#following-a-cell-as-it-runs",
+    "href": "qpyodide-code-cell-demo.html#following-a-cell-as-it-runs",
+    "title": "Python Interactive Code Cells",
+    "section": "Following a cell as it runs",
+    "text": "Following a cell as it runs\nWatch the bar above the code to follow a cell. While it is busy, press Stop in the line below the code to end it:\n\n\n  \n  \n  \n  \n  \n  Run\n  \n  \n  \n  Page just openedPress Run right away\n  \n  \n  \n  Run\n  \n  \n  \n  \n  Loading Python… Runs when ready.\n  \n  \n  Stop\n  \n  WaitingPress Stop to cancel it\n  \n  \n  \n  Run\n  [4]\n  \n  \n  \n  \n  Running 3 s\n  \n  \n  Stop\n  \n  RunningPress Stop to end it early\n  \n  \n  \n  \n  Run\n  [4]\n  \n  3.2 s\n  \n  \n  DoneCheck how long it took\n  \n  \n  \n  \n  Run\n  [5]\n  \n  Error\n  \n  \n  ErrorRead the error below the code",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#keeping-track-of-runs",
+    "href": "qpyodide-code-cell-demo.html#keeping-track-of-runs",
+    "title": "Python Interactive Code Cells",
+    "section": "Keeping track of runs",
+    "text": "Keeping track of runs\nCells can run in any order, so each one shows a number next to its Run button, as in Jupyter. [3] means it was the third run since Python started. Run both cells, then the second one again:\ncount = 1\ncount = count + 1\ncount\nThe numbers start over when Python restarts.",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#stopping-a-cell",
+    "href": "qpyodide-code-cell-demo.html#stopping-a-cell",
+    "title": "Python Interactive Code Cells",
+    "section": "Stopping a cell",
+    "text": "Stopping a cell\nRun this cell, then press Stop in the line under its code:\nimport time\n\nfor second in range(60):\n    print(f\"{second} seconds\")\n    time.sleep(1)\nIn most browsers Stop interrupts the cell and keeps your variables. In Safari it restarts Python, which clears every variable defined so far. The FAQ explains when it does which. “Restart” in the Python panel in the margin restarts Python at any time.",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#running-every-cell",
+    "href": "qpyodide-code-cell-demo.html#running-every-cell",
+    "title": "Python Interactive Code Cells",
+    "section": "Running every cell",
+    "text": "Running every cell\nClick “Run all cells” in the Python panel to run each cell on the page in order. It ends at the first error. Meanwhile you can stop them all, or jump to the one that is running:\n\n\n  \n  \n  \n  A walk in the park\n  \n  \n  \n  \n  \n  \n  \n  \n  [1]\n  \n  \n  \n  \n  \n  \n  \n  \n  \n  [2]\n  \n  \n  \n  \n  \n  \n  \n  \n  [3]\n  \n  \n  \n  \n  \n  \n  \n  \n  \n  On this page\n  \n  Count your steps\n  Add them up\n  Take a break\n  Look at the total\n  \n  \n  \n  \n  Python\n  \n  Running cell 3, 1 waiting\n  \n  Stop all cells\n  \n  View variables\n  \n  View history\n  Follow along in the table of contents\n  Jump to the running cell\n  Stop them all with the same link thatstarted them, Run all cells.\n\n\n\nThe panel option moves the panel or turns it off.",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#seeing-your-variables",
+    "href": "qpyodide-code-cell-demo.html#seeing-your-variables",
+    "title": "Python Interactive Code Cells",
+    "section": "Seeing your variables",
+    "text": "Seeing your variables\nClick “View variables” in the Python panel to list everything the cells have defined so far:\n\n\n  \n  \n  View variables\n  \n  \n  \n  Python variables\n  Name\n  Type\n  Value\n  \n  average\n  function\n  (values)\n  \n  steps\n  list\n  [4, 7, 5, 9]\n  \n  total\n  int\n  25\n  \n  walks\n  DataFrame\n  4 rows × 2 columns\n  \n  \n  \n  \n  walks  4 rows × 2 columns\n  \n  day\n  steps\n  str\n  int64\n  0\n  Mon\n  4\n  1\n  Tue\n  7\n  \n  2\n  Wed\n  5\n  3\n  Thu\n  9\n  \n  \n  \n  Click a data frame to look through its rows\n  Open the list from the margin of the page\n  Go back to the list\n\n\n\nTables and arrays show their size, functions and classes their arguments. Data frames from pandas, polars, pyarrow and narwhals open with a click, 100 rows at a time. NumPy arrays open in the same way. Click a list, tuple, set or dictionary to see what is in it, and click on to go deeper. The title shows the code that gets you there, such as config[\"sizes\"][0]. While cells are still running, the window keeps up with them and marks what each run changed. Modules and other imports are left out, and so are names that start with an underscore.\nSort an open table, or select what you need from it as in a spreadsheet, and take the code for it along:\n\n\n  \n  \n  \n  \n  walks  DataFrame, 4 rows × 2 columns\n  \n  Copy values\n  \n  \n  \n  \n  day\n  str\n  \n  steps\n  int64\n  \n  0\n  Mon\n  4\n  \n  \n  \n  1\n  Tue\n  7\n  2\n  Wed\n  5\n  \n  \n  \n  3\n  Thu\n  9\n  \n  2 rows, 1 column\n  \n  Code\n  \n  Copy code\n  \n  Sortwith the arrows\n  Select columnsby name\n  Copy the values to a spreadsheet\n  Select rowsby number\n  Click a valueor drag over some\n  Add the code to your cell\n  Copy the code for later\n\n\n\nThe code is for the library the table comes from. Click the arrows once more to turn the order around, and a third time to put the rows back. Your data stays as it is. Click further rows or columns to add them, or hold Shift to select all in between. A second click takes them back. “Copy values” copies the whole table as long as nothing is selected.",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#looking-back-at-your-runs",
+    "href": "qpyodide-code-cell-demo.html#looking-back-at-your-runs",
+    "title": "Python Interactive Code Cells",
+    "section": "Looking back at your runs",
+    "text": "Looking back at your runs\nClick “View history” in the Python panel to see every run so far, and where Python restarted:\n\n\n  \n  \n  \n  \n  Python history  3 runs\n  \n  Download .py\n  \n  \n  \n  \n  [1]\n  cell 1\n  \n  0.2 s\n  2:14:05 PM\n  \n  Reuse\n  \n  steps = [4, 7, 5, 9]\n  \n  \n  \n  [2]\n  cell 2\n  \n  Error\n  2:14:31 PM\n  \n  Reuse\n  \n  sum(step)\n  \n  \n  \n  [3]\n  cell 2\n  \n  2 ms\n  2:14:48 PM\n  \n  Reuse\n  \n  sum(steps)\n  Download all runsin one file\n  Compare runsand click a nameto jump to a cell\n  Reuse the codePut it back into its cell\n  Copy the codeof one run\n\n\n\nEditors such as VS Code and Spyder split the downloaded .py file into cells.",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#practicing-with-exercises",
+    "href": "qpyodide-code-cell-demo.html#practicing-with-exercises",
+    "title": "Python Interactive Code Cells",
+    "section": "Practicing with exercises",
+    "text": "Practicing with exercises\nA cell can also be an exercise, with hints, a solution and a button that checks the reader’s answer. The exercises page shows how to write one.",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-code-cell-demo.html#external-data",
+    "href": "qpyodide-code-cell-demo.html#external-data",
+    "title": "Python Interactive Code Cells",
+    "section": "External Data",
+    "text": "External Data\nInteractive cells also allow for a limited subset of operations when working with external data. For example, we can use Pandas’ read_csv() function to ingest data from a URL.\nimport pandas as pd\n\ndf = pd.read_csv(\"https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv\")\ndf.head()\nLoading Data shows other ways to get data into a page.",
+    "crumbs": [
+      "Demos",
+      "Pyodide Interactive Cell Demo"
+    ]
+  },
+  {
+    "objectID": "qpyodide-loading-data.html",
+    "href": "qpyodide-loading-data.html",
+    "title": "Loading Data",
+    "section": "",
+    "text": "Python runs in the reader’s browser, not on your computer. It can’t see your files, so a path such as data/penguins.csv that works in a Jupyter notebook fails here. Give your data an address on the web instead, or put it in the page.",
+    "crumbs": [
+      "Getting Started",
+      "Loading Data"
+    ]
+  },
+  {
+    "objectID": "qpyodide-loading-data.html#loading-a-file-that-a-site-blocks",
+    "href": "qpyodide-loading-data.html#loading-a-file-that-a-site-blocks",
+    "title": "Loading Data",
+    "section": "Loading a file that a site blocks",
+    "text": "Loading a file that a site blocks\nBrowsers only let a page read from another site if that site agrees, through a rule called CORS. A file can open fine in a browser tab and still fail here with an error like this:\nNetworkError: Failed to execute 'send' on 'XMLHttpRequest'\nNothing in your code can change that. Put a copy of the file somewhere that allows it. GitHub does, both for files on GitHub Pages and for the “Raw” address of a file in a public repository. The address also has to start with https://.",
+    "crumbs": [
+      "Getting Started",
+      "Loading Data"
+    ]
+  },
+  {
+    "objectID": "qpyodide-exercises.html",
+    "href": "qpyodide-exercises.html",
+    "title": "Exercises",
+    "section": "",
+    "text": "An exercise is a code cell with help attached: hints that show one at a time, and a solution to check the answer against. Give the cell a label. Everything that belongs to it carries that label plus an ending, as in the R package learnr, and that is what makes the cell an exercise.\nThey can stand anywhere in the document. The page shows them only when a reader asks:\nFor an exercise without a hint, a solution, a mistake or a check, set exercise: true on the cell. If a cell shouldn’t be an exercise although another one is named like its help, such as plot and plot-check, set exercise: false on it.\nReaders who want more room can fill the window with an exercise, question included. See Expanded View.",
+    "crumbs": [
+      "Getting Started",
+      "Exercises"
+    ]
+  },
+  {
+    "objectID": "qpyodide-exercises.html#after-a-correct-answer",
+    "href": "qpyodide-exercises.html#after-a-correct-answer",
+    "title": "Exercises",
+    "section": "After a correct answer",
+    "text": "After a correct answer\nGive the solution a message to say more than “Correct!”, such as why the answer is right or what to try next. It can use Markdown. The first exercise above has one.\n```{pyodide-python}\n#| label: ex01-solution\n#| message: \"`sum()` works for any number of prices. Try it with a fourth one.\"\nprices = [3, 5, 8]\ntotal = sum(prices)\ntotal\n```\nWith a check of your own, put the message on the cell with the check.",
+    "crumbs": [
+      "Getting Started",
+      "Exercises"
+    ]
+  },
+  {
+    "objectID": "qpyodide-exercises.html#keep-the-solution-to-yourself",
+    "href": "qpyodide-exercises.html#keep-the-solution-to-yourself",
+    "title": "Exercises",
+    "section": "Keep the solution to yourself",
+    "text": "Keep the solution to yourself\nGive an exercise the option reveal-solution: false to check answers without a “Solution” button. To do that for the whole document, set it under cell-options:\npyodide:\n  cell-options:\n    reveal-solution: false\nThe solution is still part of the page, as “Check” needs it. A curious reader can find it in the page’s source, so don’t rely on this for an exam.",
+    "crumbs": [
+      "Getting Started",
+      "Exercises"
+    ]
+  },
+  {
+    "objectID": "qpyodide-exercises.html#common-mistakes",
+    "href": "qpyodide-exercises.html#common-mistakes",
+    "title": "Exercises",
+    "section": "Common mistakes",
+    "text": "Common mistakes\nIf you know what readers tend to get wrong, you can say more than “Not yet.” Add the wrong answer in a cell with the ending -mistake, and put what readers should know in its message, which can use Markdown. The first exercise above has two. Press “Check” before you change anything, then try len(prices).\n```{pyodide-python}\n#| label: ex01-mistake-1\n#| message: \"`total` is still 0. Add up the prices first.\"\n0\n```\n\n```{pyodide-python}\n#| label: ex01-mistake-2\n#| message: \"That is **how many** prices there are. You need their sum.\"\nprices = [3, 5, 8]\nlen(prices)\n```\nWrite a mistake like a solution, as complete code. If an answer is wrong, it is compared with each mistake in turn, by the same rules as with the solution, and the first match shows its message. Other wrong answers get the usual one.",
+    "crumbs": [
+      "Getting Started",
+      "Exercises"
+    ]
+  },
+  {
+    "objectID": "qpyodide-exercises.html#your-own-checks",
+    "href": "qpyodide-exercises.html#your-own-checks",
+    "title": "Exercises",
+    "section": "Your own checks",
+    "text": "Your own checks\nTo decide yourself what is correct, add a cell with the ending -check. It runs out of sight after the reader’s code and can use everything that code has defined. It replaces the comparison with the solution. Try to leave out the last line of the function below.\ndef clamp(x, low, high):\n    if x &lt; low:\n        return low\n    if x &gt; high:\n        return high\n    return x\nAn assert that fails shows its message. If all of them hold, the answer is correct.\n```{pyodide-python}\n#| label: ex03-check\nassert clamp(-1, 0, 10) == 0, \"Values below `low` should become `low`.\"\nassert clamp(99, 0, 10) == 10, \"Values above `high` should become `high`.\"\nassert clamp(5, 0, 10) == 5, \"Values in between should stay as they are.\"\n```\nA check knows three more names.\n\n\n\nName\nWhat it holds\n\n\n\n\nresult\nThe value on the last line of the reader’s code.\n\n\noutput\nThe text that the code has printed.\n\n\nuser_code\nThe code itself.\n\n\n\nFor a message with a correct answer, end the check with a dictionary, as in quarto-live:\n{\"correct\": result == 16, \"message\": \"The prices add up to 16.\"}\nIf a check itself stops with an error, the page says so, and the details are in the browser’s console.",
+    "crumbs": [
+      "Getting Started",
+      "Exercises"
+    ]
+  },
+  {
+    "objectID": "qpyodide-exercises.html#a-setup",
+    "href": "qpyodide-exercises.html#a-setup",
+    "title": "Exercises",
+    "section": "A setup",
+    "text": "A setup\nAn exercise doesn’t have to begin with lines that aren’t its point. Put them in a cell with the ending -setup, and the exercise starts from what that cell defines. The one below knows prices and total() although no cell on this page shows them.\nRaise the price of the soup to 9, then call total().\nprices\nHint\nprices[\"soup\"] = ...\ntotal()\n\nSolution\nprices[\"soup\"] = 9\ntotal()\n\n```{pyodide-python}\n#| label: ex04-setup\nprices = {\"tea\": 3, \"cake\": 5, \"soup\": 8}\n\ndef total():\n    return sum(prices.values())\n```\n\n```{pyodide-python}\n#| label: ex04\nprices\n```\nThe setup runs out of sight when readers first run the exercise. Every run, the solution and your checks start from a fresh copy of what it made. It runs again only if the result could be different, for example because it uses a variable from another cell. If it stops with an error, readers see it, with the advice to run the cells above first.\nFor random numbers, put a generator with a seed in the setup, such as rng = numpy.random.default_rng(1). The reader’s code and the solution then draw the same ones.",
+    "crumbs": [
+      "Getting Started",
+      "Exercises"
+    ]
+  },
+  {
+    "objectID": "qpyodide-exercises.html#building-on-another-exercise",
+    "href": "qpyodide-exercises.html#building-on-another-exercise",
+    "title": "Exercises",
+    "section": "Building on another exercise",
+    "text": "Building on another exercise\nAn exercise can go on where another one ends. Name that one in the option builds-on. This exercise starts with the new price of the soup, whether or not the reader got that far above.\nWhich item costs the most?\nprices\nSolution\nmax(prices, key=prices.get)\n\n```{pyodide-python}\n#| label: ex05\n#| builds-on: ex04\nprices\n```\nIt starts from the setup and the solution of the other exercise, not from what the reader wrote there, so a wrong answer doesn’t spoil the next exercise. That one can build on others in turn. An exercise can also build on an ordinary cell, and then readers don’t have to run that cell first.\n\n\n\n\n\n\nNote\n\n\n\nHints, solutions, mistakes and checks are part of the page, so a curious reader can find them in its source. In formats without interactive cells, such as PDF, they show as ordinary code and text.",
+    "crumbs": [
+      "Getting Started",
+      "Exercises"
+    ]
+  },
+  {
+    "objectID": "qpyodide-faq.html",
+    "href": "qpyodide-faq.html",
+    "title": "Frequently Asked Questions",
+    "section": "",
+    "text": "Welcome to our Frequently Asked Questions (FAQ) page, your go-to resource for finding answers to common queries about the quarto-pyodide extension. If something doesn’t work, see Troubleshooting. If you can’t find the answer you’re looking for, don’t hesitate to reach out to our community for additional support by opening a question or a bug report on the issue tracker.",
+    "crumbs": [
+      "Support",
+      "Frequently Asked Questions"
+    ]
+  },
+  {
+    "objectID": "qpyodide-faq.html#what-is-quarto",
+    "href": "qpyodide-faq.html#what-is-quarto",
+    "title": "Frequently Asked Questions",
+    "section": "What is Quarto?",
+    "text": "What is Quarto?\nQuarto is a versatile, open-source scientific and technical publishing system. Documents can be authored that contain prose alongside of dynamic content generated by running Python, R, Julia, and Observable code.",
+    "crumbs": [
+      "Support",
+      "Frequently Asked Questions"
+    ]
+  },
+  {
+    "objectID": "qpyodide-faq.html#what-is-the-quarto-pyodide-extension-for-quarto",
+    "href": "qpyodide-faq.html#what-is-the-quarto-pyodide-extension-for-quarto",
+    "title": "Frequently Asked Questions",
+    "section": "What is the quarto-pyodide extension for Quarto?",
+    "text": "What is the quarto-pyodide extension for Quarto?\nThe quarto-pyodide extension is a tool designed to embed interactive Python cells within an HTML document using Pyodide. This is possible because Pyodide is a Python runtime that runs entirely in the browser.",
+    "crumbs": [
+      "Support",
+      "Frequently Asked Questions"
+    ]
+  },
+  {
+    "objectID": "qpyodide-faq.html#how-quarto-extension-works",
+    "href": "qpyodide-faq.html#how-quarto-extension-works",
+    "title": "Frequently Asked Questions",
+    "section": "How Quarto Extension Works",
+    "text": "How Quarto Extension Works\n\nHow does the Quarto extension work?\nThe Quarto extension works by providing a convenient syntax to embed Python code cells directly within a Quarto document. These Python cells are then executed using Pyodide, and the results are displayed directly in the HTML document. This allows for interactive and dynamic content creation.\n\n\nWhat are the key features of the Quarto extension?\nThe key features of the Quarto extension include:\n\nPython cells that readers can edit, run and stop, in documents, slides, websites, blogs and books.\nOutput as it is printed, with tables, figures and interactive charts.\nExercises with hints, solutions and a button that checks the answer.\nA panel that runs every cell, lists the variables and keeps a history of the runs.",
+    "crumbs": [
+      "Support",
+      "Frequently Asked Questions"
+    ]
+  },
+  {
+    "objectID": "qpyodide-faq.html#installation",
+    "href": "qpyodide-faq.html#installation",
+    "title": "Frequently Asked Questions",
+    "section": "Installation",
+    "text": "Installation\n\nHow do I install the Quarto extension?\nTo install the Quarto extension, please see Your first Pyodide-powered Quarto document.",
+    "crumbs": [
+      "Support",
+      "Frequently Asked Questions"
+    ]
+  },
+  {
+    "objectID": "qpyodide-faq.html#packages",
+    "href": "qpyodide-faq.html#packages",
+    "title": "Frequently Asked Questions",
+    "section": "Packages",
+    "text": "Packages\n\nCan I use external libraries and packages in my Python cells?\nYes, you can use external libraries and packages within your Python cells. Pyodide includes a wide range of pre-installed libraries. These libraries can be downloaded and used on the fly once they are detected in an import statement.\nYou can also install additional packages by using the micropip package loaded at the start of each Pyodide session. These packages can either be pure Python packages (denoted by *py3-none-any.whl on PyPI) or Python packages compiled for the same Pyodide release (wheels whose names include pyodide or emscripten). For instance, the following will download and install the seaborn visualization library.\nimport micropip\nawait micropip.install(\"seaborn\")\nOnce done, please make sure to import the package:\nimport seaborn as sns\nTo install packages before any cell runs, list them under packages in the document options instead.\nThe page on using Python packages has more, such as how to choose versions and what the error messages mean.\n\n\nCan my cells read a file from my computer?\nNo, but they can read files from the web and files that you publish with your document. See Loading Data.\n\n\nWhich Pyodide versions work?\nquarto-pyodide loads Pyodide 314.0.8 (Python 3.14) unless you choose another release with the version document option. It supports Pyodide 0.27 and later. Quarto prints a warning when you render with an older release.",
+    "crumbs": [
+      "Support",
+      "Frequently Asked Questions"
+    ]
+  },
+  {
+    "objectID": "qpyodide-faq.html#running-python",
+    "href": "qpyodide-faq.html#running-python",
+    "title": "Frequently Asked Questions",
+    "section": "Running Python",
+    "text": "Running Python\n\nWhy does the page keep responding while Python runs?\nquarto-pyodide runs Pyodide in a Web Worker, a background thread of the browser tab. While Python downloads packages or works through a long loop, you can still scroll, select text and edit other cells. A cell you run while another is busy waits its turn and says how many cells are ahead of it. The Python panel in the page margin shows which cell is running.\n\n\nWhat happens when a download is slow?\nAfter ten seconds the page or the cell says “The connection seems slow” and asks for the missing files again over a new connection, which often helps when only the first one is slow. That works in Chrome and Edge, though not for the largest packages in a private window. Other browsers wait for the first download to finish.\n\n\nCan Python code change the page?\nNo. Python runs inside the worker, which has no access to the page, so from js import document and other DOM access from Python fail. To put something on the page, return or display it instead. The last expression of a cell is shown under it. display() shows any object with an HTML, Markdown, LaTeX or image representation.\nfrom IPython.display import HTML, display\n\ndisplay(HTML(\"&lt;p style='color: teal'&gt;Shown under the cell&lt;/p&gt;\"))\n\n\nWhat does the Stop button do?\nIt interrupts Python as if you pressed Ctrl+C. The cell ends with “Execution interrupted.” and your variables are kept. That also ends a time.sleep(), an await and a wait for input(). An import finishes first, because some packages can’t be imported again after half an import. If Python doesn’t respond, for example during one long calculation in NumPy, pressing Stop a second time restarts it.\nBrowsers only allow this on cross-origin isolated pages. Quarto-pyodide isolates pages by itself where it can, on GitHub Pages too, which is why a page may reload once on your first visit. On any other page Stop restarts Python instead. Your variables are cleared, the setup cells run again and the cell says so. That is the case in Safari, on pages with embedded videos or comments, and on pages opened from disk. cross-origin-isolation has the details and turns it off, and show-header-message shows which case applies to a page.\nHosts such as Netlify let you set two response headers that do the same without the reload, and in Safari as well. GitHub Pages doesn’t. Deployment shows what to do on each.\nPressing Stop on a cell that is only queued removes it from the queue.\n\n\nCan my code ask for input?\nYes. input() shows its question and a text box in the cell’s output. Python waits until you type an answer and press Enter:\nname = input(\"What's your name? \")\nprint(f\"Hello there {name}\")\nTo run the code on this page, open it in a browser with JavaScript.\nOther cells wait too, so press Stop if you don’t want to answer. input() only works in cells with an editor, because setup and output cells run on their own. It also needs a current version of Chrome, Edge, Firefox or Safari. An older browser shows an error that says so.\n\n\nIs my code still there after a refresh?\nYes. Changes you make to a cell are saved in your browser and come back when you return to the page. They stay on that browser and device. Python itself starts fresh, so run your cells again to get the variables back. Press Reset code to return to the author’s version. Authors can turn this off with the save-edits cell option.\n\n\nMy site sets a Content-Security-Policy. What does quarto-pyodide need?\nThe worker starts from a blob: URL, so the policy must allow blob: in worker-src (or in script-src if there is no worker-src). Pyodide also compiles WebAssembly, which needs 'wasm-unsafe-eval' in script-src. It loads its files from https://cdn.jsdelivr.net (or your base-url), so that origin belongs in script-src and connect-src. When the policy blocks Python from starting, the Python panel says “Python couldn’t start” and the browser console names the directive that blocked it.",
+    "crumbs": [
+      "Support",
+      "Frequently Asked Questions"
+    ]
+  },
+  {
+    "objectID": "qpyodide-faq.html#sharing-documents",
+    "href": "qpyodide-faq.html#sharing-documents",
+    "title": "Frequently Asked Questions",
+    "section": "Sharing Documents",
+    "text": "Sharing Documents\n\nCan I use R on the same page?\nYes, with the quarto-webr extension. Install both and list both filters, in either order:\nfilters:\n  - webr\n  - pyodide\nR and Python each run on their own. They don’t share variables or files.\n\n\nCan I share my Quarto document with others who may not have Python installed?\nYes, one of the advantages of using Pyodide is that it runs entirely in the browser, eliminating the need for users to have Python installed locally. You can easily share your Quarto document with others, and they can interact with the embedded Python cells directly in their web browser.",
+    "crumbs": [
+      "Support",
+      "Frequently Asked Questions"
+    ]
+  },
+  {
+    "objectID": "qpyodide-faq.html#documentation-and-resources",
+    "href": "qpyodide-faq.html#documentation-and-resources",
+    "title": "Frequently Asked Questions",
+    "section": "Documentation and Resources",
+    "text": "Documentation and Resources\n\nWhere can I find more documentation and examples for the Quarto extension?\nYou can find additional documentation and examples on this website. Moreover, you can learn more about Quarto by visiting their documentation website at Quarto. Additionally, you can explore the Pyodide documentation for more information on Python in the browser.",
+    "crumbs": [
+      "Support",
+      "Frequently Asked Questions"
+    ]
+  },
+  {
+    "objectID": "qpyodide-faq.html#limitations-and-considerations",
+    "href": "qpyodide-faq.html#limitations-and-considerations",
+    "title": "Frequently Asked Questions",
+    "section": "Limitations and Considerations",
+    "text": "Limitations and Considerations\n\nAre there any limitations to using Pyodide with the Quarto extension?\nWhile Pyodide is a powerful tool, there are some limitations. Not all Python packages are available in Pyodide, and performance may vary for computationally intensive tasks. However, for a wide range of data analysis and visualization tasks, Pyodide and the Quarto extension provide a robust solution.\n\n\nHow does the Quarto extension differ from other similar libraries like pyscript and Thebe?\nWhile Pyscript and Thebe also provide solutions for embedding interactive code in HTML documents, the Quarto extension distinguishes itself by leveraging Pyodide directly. When compared to Thebe, the Pyodide approach places the computation on the users computer through additional data needing to be downloaded. With respect to Pyscript, the pyodide approach simplifies the feature set present to allow for greater customization. The choice between these tools may depend on specific use cases and preferences.",
+    "crumbs": [
+      "Support",
+      "Frequently Asked Questions"
+    ]
+  },
+  {
+    "objectID": "qpyodide-document-options.html",
+    "href": "qpyodide-document-options.html",
+    "title": "Document Options",
+    "section": "",
+    "text": "Put document options under the pyodide key in a document’s front matter. Point at a line to find what it changes:\nTo apply them to every page of a website or book, put the same pyodide key in _quarto.yml:",
+    "crumbs": [
+      "Reference",
+      "Document Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-document-options.html#version",
+    "href": "qpyodide-document-options.html#version",
+    "title": "Document Options",
+    "section": "version",
+    "text": "version\nThe Pyodide release, which also fixes the Python version and the versions of the packages Pyodide ships. Release 314.0.8 comes with Python 3.14. The 0.27 releases come with Python 3.12.\npyodide:\n  version: 0.27.2\nquarto-pyodide supports 0.27 and later. Quarto prints a warning when you render with an older release.",
+    "crumbs": [
+      "Reference",
+      "Document Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-document-options.html#base-url",
+    "href": "qpyodide-document-options.html#base-url",
+    "title": "Document Options",
+    "section": "base-url",
+    "text": "base-url\nFor when you host Pyodide yourself or use a mirror. base-url is the folder that holds Pyodide’s build folders, and quarto-pyodide adds the build-variant folder to it. With this setting Pyodide loads from https://example.org/pyodide/314.0.8/full/, the folder that holds pyodide.mjs:\npyodide:\n  base-url: \"https://example.org/pyodide/314.0.8/\"\nA relative URL is resolved against the page. base-url replaces the jsDelivr URL built from version. If you set both, Quarto prints a warning and uses base-url. When the URL’s path names a release, as /v0.26.4/ or /314.0.8/ does, Quarto warns about a release older than 0.27 just as it does for version.",
+    "crumbs": [
+      "Reference",
+      "Document Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-document-options.html#build-variant",
+    "href": "qpyodide-document-options.html#build-variant",
+    "title": "Document Options",
+    "section": "build-variant",
+    "text": "build-variant\ndebug loads Pyodide’s unminified build, which gives readable JavaScript stack traces at the cost of a larger download.\npyodide:\n  build-variant: debug",
+    "crumbs": [
+      "Reference",
+      "Document Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-document-options.html#home-dir",
+    "href": "qpyodide-document-options.html#home-dir",
+    "title": "Document Options",
+    "section": "home-dir",
+    "text": "home-dir\nThe HOME directory of the Python session, which is also where relative file paths start.\npyodide:\n  home-dir: /home/student",
+    "crumbs": [
+      "Reference",
+      "Document Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-document-options.html#packages",
+    "href": "qpyodide-document-options.html#packages",
+    "title": "Document Options",
+    "section": "packages",
+    "text": "packages\nPackages to install with micropip when Python starts, before setup cells run. A name can be a package Pyodide ships, such as scikit-learn, or a package on PyPI that has a pure Python wheel.\npyodide:\n  packages:\n    - scikit-learn\n    - cowsay\nWhile they install, the Python panel shows “Installing scikit-learn, cowsay”. If a package can’t be installed, the others still are, and the panel names the one that failed.\nYou don’t need to list packages that cells import. Pyodide loads the packages it ships the first time a cell imports them. Using Python Packages covers versions, wheels of your own and packages that don’t install.",
+    "crumbs": [
+      "Reference",
+      "Document Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-document-options.html#panel",
+    "href": "qpyodide-document-options.html#panel",
+    "title": "Document Options",
+    "section": "panel",
+    "text": "panel\nThe Python panel is a short list of links that run every cell in order, stop them, show the variables, open the history and restart Python. The dot next to its name turns green when Python is ready, and the panel says what Python is doing the rest of the time. Choose where it goes:\n\nmargin puts it in the right margin, under the table of contents. On narrow screens, which have no margin, it is behind a button in the corner.\ncorner puts it behind a button in the bottom right corner on every screen, and leaves the margin alone.\nnone leaves it out. Cells still show their own progress and have their own Stop buttons.\n\npyodide:\n  panel: corner\nWith margin or corner, the table of contents also marks each section that has cells: a ring until they have run, then a green dot. It shows cells that are running, queued or failed too. An exercise that can be checked gets its dot once the answer is correct, and an amber diamond while it is wrong. Dashboards have no margin, so the panel always sits in the corner there. On slides, the slide menu has the same marks, status and controls unless you choose none.",
+    "crumbs": [
+      "Reference",
+      "Document Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-document-options.html#show-startup-message",
+    "href": "qpyodide-document-options.html#show-startup-message",
+    "title": "Document Options",
+    "section": "show-startup-message",
+    "text": "show-startup-message\nShow Python’s status, such as “Loading Python…”, in a line under the page title. The panel already shows it, so the line only appears on pages without one. Set it to true or false to decide for yourself.\nOn slides it is a small message in the bottom right corner instead, which shows on every slide and goes away once Python is ready. It also leads readers to the Python tools in the slide menu. Set it to false to leave it out.\npyodide:\n  show-startup-message: true\nIt still appears if Python can’t start, so readers learn why nothing runs.",
+    "crumbs": [
+      "Reference",
+      "Document Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-document-options.html#show-header-message",
+    "href": "qpyodide-document-options.html#show-header-message",
+    "title": "Document Options",
+    "section": "show-header-message",
+    "text": "show-header-message\nAdd a second line to the status to check whether Stop can interrupt Python on this page: “Cross-origin isolated: Stop interrupts Python” or “Not cross-origin isolated: Stop restarts Python”. The FAQ explains the difference.\npyodide:\n  show-header-message: true\nTurning it on also turns on show-startup-message.",
+    "crumbs": [
+      "Reference",
+      "Document Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-document-options.html#show-language-logo",
+    "href": "qpyodide-document-options.html#show-language-logo",
+    "title": "Document Options",
+    "section": "show-language-logo",
+    "text": "show-language-logo\nPuts the Python logo in front of the Run button, so that readers can tell Python cells from others.\n\nauto, the default, shows it on pages that also have R cells from quarto-webr.\ntrue shows it on every page.\nfalse never does.\n\npyodide:\n  show-language-logo: true\nquarto-webr has the same option for its own cells. Theming shows how to change the colors.",
+    "crumbs": [
+      "Reference",
+      "Document Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-document-options.html#load-on-demand",
+    "href": "qpyodide-document-options.html#load-on-demand",
+    "title": "Document Options",
+    "section": "load-on-demand",
+    "text": "load-on-demand\nLoads Python when a reader first runs a cell or clicks into its code, instead of along with the page. Readers who only read then don’t download it, which saves them about 6 MB. The first run takes a few seconds longer in return.\n\nauto, the default, waits if every cell is hidden when the page opens, as in blocks that quarto-panelize turns into cells at the press of a button.\ntrue waits on any page.\nfalse never waits.\n\npyodide:\n  load-on-demand: true\nPackages and cells with context: setup load along with Python. A page with a cell that runs by itself, through autorun: true or context: output, doesn’t wait. quarto-webr has the same option for R.",
+    "crumbs": [
+      "Reference",
+      "Document Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-document-options.html#expanded-view",
+    "href": "qpyodide-document-options.html#expanded-view",
+    "title": "Document Options",
+    "section": "expanded-view",
+    "text": "expanded-view\nLets readers fill the window with a cell, through a button at its top right. The output then has most of the room, next to the code, its variables and a list of the other cells. Expanded View shows how to use it.\nSet it to false to leave out the buttons:\npyodide:\n  expanded-view: false\nquarto-webr has the same option for R.",
+    "crumbs": [
+      "Reference",
+      "Document Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-document-options.html#cross-origin-isolation",
+    "href": "qpyodide-document-options.html#cross-origin-isolation",
+    "title": "Document Options",
+    "section": "cross-origin-isolation",
+    "text": "cross-origin-isolation\nLets Stop interrupt a cell and keep your variables. Browsers only allow that on cross-origin isolated pages, which normally takes two response headers from your host. GitHub Pages and many others can’t send them, so quarto-pyodide adds them in the reader’s browser instead. Where that isn’t possible, Stop restarts Python. Deployment lists what to do on each host.\n\nauto, the default, isolates the page unless that would break something on it. Isolation stops embedded pages such as videos, comments and annotations from loading, so pages that have them are left alone.\ntrue isolates the page even if it has embedded pages.\nfalse never does.\n\npyodide:\n  cross-origin-isolation: false\nRendering puts a small file, qpyodide-isolation-worker.js, at the root of your website, or next to a document that isn’t part of one. Publish it along with your pages. The browser runs it as a service worker that adds the headers to pages with Python cells. The first time a reader opens such a page on your site, it reloads once right away.\nStop still restarts Python in Safari, which ignores these headers, in documents with embed-resources: true, on pages opened from disk and on sites that have a service worker of their own. Set show-header-message to see which case applies to a page.",
+    "crumbs": [
+      "Reference",
+      "Document Options"
+    ]
+  },
+  {
+    "objectID": "qpyodide-document-options.html#cell-options",
+    "href": "qpyodide-document-options.html#cell-options",
+    "title": "Document Options",
+    "section": "cell-options",
+    "text": "cell-options\nDefaults for any cell option, applied to every cell in the document. A #| line in a cell overrides the default for that cell.\npyodide:\n  cell-options:\n    editor-font-scale: 0.8\n    editor-max-height: 300\n    fig-width: 5\n    fig-height: 3",
+    "crumbs": [
+      "Reference",
+      "Document Options"
     ]
   }
 ]

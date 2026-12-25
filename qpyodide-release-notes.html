@@ -373,7 +373,11 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#off-the-main-thread-12-25-2026" id="toc-off-the-main-thread-12-25-2026" class="nav-link active" aria-current="location" data-scroll-target="#off-the-main-thread-12-25-2026">0.1.0: Off the Main Thread (12-25-2026)</a>
+  <li><a href="#dev.1---" id="toc-dev.1---" class="nav-link active" aria-current="location" data-scroll-target="#dev.1---">0.1.1-dev.1: ??? (??-??-????)</a>
+  <ul class="collapse">
+  <li><a href="#sliders" id="toc-sliders" class="nav-link" data-scroll-target="#sliders">Sliders</a></li>
+  </ul></li>
+  <li><a href="#off-the-main-thread-12-25-2026" id="toc-off-the-main-thread-12-25-2026" class="nav-link" data-scroll-target="#off-the-main-thread-12-25-2026">0.1.0: Off the Main Thread (12-25-2026)</a>
   <ul class="collapse">
   <li><a href="#more-room-to-work" id="toc-more-room-to-work" class="nav-link" data-scroll-target="#more-room-to-work">More room to work</a></li>
   <li><a href="#exercises-that-check-answers" id="toc-exercises-that-check-answers" class="nav-link" data-scroll-target="#exercises-that-check-answers">Exercises that check answers</a></li>
@@ -429,10 +433,23 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 </header>
 
 
+<section id="dev.1---" class="level1">
+<h1>0.1.1-dev.1: ??? (??-??-????)</h1>
+<section id="sliders" class="level2">
+<h2 class="anchored" data-anchor-id="sliders">Sliders</h2>
+<p>Let readers <a href="./qpyodide-cell-options.html#sliders">drag a number</a> in your code and watch the result follow:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode md code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="in">```{pyodide-python}</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co">#| sliders:</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co">#|   bins: [5, 50]</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>plt.hist(waiting, bins<span class="op">=</span><span class="dv">20</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The code stays editable, and the slider follows what readers type. (<a href="https://github.com/coatless-quarto/pyodide/pull/144">#144</a>)</p>
+</section>
+</section>
 <section id="off-the-main-thread-12-25-2026" class="level1">
 <h1>0.1.0: Off the Main Thread (12-25-2026)</h1>
 <p>Python now runs in the background, so pages keep scrolling while it loads or while a cell is busy. Cells also open across the whole window, show the data behind your results and check a reader’s answer on the spot.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> update extension coatless-quarto/pyodide</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> update extension coatless-quarto/pyodide</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <section id="more-room-to-work" class="level2">
 <h2 class="anchored" data-anchor-id="more-room-to-work">More room to work</h2>
 <p>A new button lets a cell <a href="./qpyodide-expanded-view.html">fill the window</a>. The output gets most of the space, the code and its variables stay in view and every other cell is a click away. It works on slides, tablets and phones too.</p>
@@ -440,16 +457,16 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <section id="exercises-that-check-answers" class="level2">
 <h2 class="anchored" data-anchor-id="exercises-that-check-answers">Exercises that check answers</h2>
 <p>Give a cell a label, then write a solution that shares its name. Hints work the same way. That makes it an <a href="./qpyodide-exercises.html">exercise</a>:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode md code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="in">```{pyodide-python}</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: ex01</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="bu">sum</span>(<span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">10</span>))</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="in">```{pyodide-python}</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: ex01-solution</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">#| message: "`range()` stops before its second number."</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="bu">sum</span>(<span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">11</span>))</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode md code-with-copy"><code class="sourceCode markdown"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="in">```{pyodide-python}</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: ex01</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="bu">sum</span>(<span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">10</span>))</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="in">```{pyodide-python}</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: ex01-solution</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="co">#| message: "`range()` stops before its second number."</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="bu">sum</span>(<span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">11</span>))</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Readers press <strong>Check</strong> to compare their answer with yours. You can reply to <a href="./qpyodide-exercises.html#common-mistakes">common mistakes</a> or <a href="./qpyodide-exercises.html#your-own-checks">write the check yourself</a>. The solution is in the page’s source, so use exercises to practice and not to grade.</p>
 </section>
 <section id="data-you-can-look-through" class="level2">
@@ -508,12 +525,12 @@ gtag('config', 'G-ZV56KS59C3', { 'anonymize_ip': true});
 <ul>
 <li>Enable an interactive <a href="https://www.python.org/">Python</a> code cells using <a href="https://pyodide.org/en/stable/">Pyodide</a> inside of a <a href="https://quarto.org/">Quarto</a> document.</li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode md code-with-copy"><code class="sourceCode markdown"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>This is a pyodide code cell in a Quarto document. </span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="in">```{pyodide-python}</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> say_hello(name):</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="bu">print</span>(<span class="ss">f"Hello there </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">"</span><span class="op">!</span>)</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode md code-with-copy"><code class="sourceCode markdown"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>This is a pyodide code cell in a Quarto document. </span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="in">```{pyodide-python}</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> say_hello(name):</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="bu">print</span>(<span class="ss">f"Hello there </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">"</span><span class="op">!</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li>Execute code in the code cell using keyboard shortcuts:
 <ul>
