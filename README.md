@@ -6,9 +6,9 @@
 
 This community developed Quarto extension enables the [Pyodide](https://pyodide.org/en/stable/) code cell within various [Quarto](https://quarto.org/) formats, including [HTML](https://quarto.org/docs/output-formats/html-basics.html), [RevealJS](https://quarto.org/docs/presentations/revealjs/), [Websites](https://quarto.org/docs/websites/), [Blogs](https://quarto.org/docs/websites/website-blog.html), and [Books](https://quarto.org/docs/books). 
 
-![`quarto-pyodide` Filter in Action](https://i.imgur.com/gzAyV8H.gif)
+[![Watch the quarto-pyodide trailer on YouTube. The source of a Python cell sits beside the cell and the histogram it drew.](docs/quarto-pyodide-trailer.jpg)](https://youtu.be/YZxcUPvTA2w)
 
-Check out the above example of the extension in action [here](https://quarto.thecoatlessprofessor.com/pyodide/examples/readme)!
+Try a live example of the extension [here](https://quarto.thecoatlessprofessor.com/pyodide/examples/readme)!
 
 Interested in an R version? Take a look at [`quarto-webr`](https://github.com/coatless/quarto-webr)!
 
