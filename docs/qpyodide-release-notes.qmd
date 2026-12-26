@@ -13,7 +13,13 @@ format:
 [quarto]: https://quarto.org/
 
 
-# 0.1.1-dev.1: ??? (??-??-????)
+# 0.1.1: Let It Slide (12-25-2026)
+
+Readers can now try out numbers without typing and cells look right on pages of any color.
+
+```bash
+quarto update extension coatless-quarto/pyodide
+```
 
 ## Sliders
 
@@ -27,7 +33,7 @@ plt.hist(waiting, bins=20)
 ```
 ````
 
-The code stays editable, and the slider follows what readers type. ([#144](https://github.com/coatless-quarto/pyodide/pull/144))
+The code stays editable and the slider follows what readers type. ([#144](https://github.com/coatless-quarto/pyodide/pull/144))
 
 ## Colored pages
 
