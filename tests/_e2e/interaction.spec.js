@@ -181,6 +181,21 @@ test.describe('plain page', () => {
     await expect(editorOf(page, BUSY)).toHaveClass(/vs-dark/)
   })
 
+  test('output has the background of the code, whatever the color of the page', async ({ page }) => {
+    await page.goto(fixture.url)
+    await page.addStyleTag({ content: 'body { background-color: rgb(200, 150, 100) !important; }' })
+    const cell = page.locator('.qpyodide-interactive-area').first()
+    for (const theme of ['vs', 'vs-dark']) {
+      await expect(cell.locator('.monaco-editor').first()).toHaveClass(new RegExp(`(^| )${theme}( |$)`))
+      const [output, code] = await cell.evaluate((node) => [node, node.querySelector('.monaco-editor .margin')]
+        .map((part) => getComputedStyle(part).backgroundColor.match(/[\d.]+/g).map(Number)))
+      // Opaque, and at most a shade off
+      expect(output, theme).toHaveLength(3)
+      expect(Math.max(...output.map((value, index) => Math.abs(value - code[index]))), theme).toBeLessThan(2)
+      await page.locator('.quarto-color-scheme-toggle').first().click()
+    }
+  })
+
   test('input() asks in the output and returns the answer', { tag: '@firefox' }, async ({ page }) => {
     await page.goto(fixture.url)
     await waitReady(page)

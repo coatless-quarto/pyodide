@@ -29,6 +29,10 @@ plt.hist(waiting, bins=20)
 
 The code stays editable, and the slider follows what readers type. ([#144](https://github.com/coatless-quarto/pyodide/pull/144))
 
+## Colored pages
+
+On a page that isn't white, output and help now have the same background as the code. Choose another one with [`--qpyodide-output-bg`](qpyodide-theming.qmd#colors). ([#145](https://github.com/coatless-quarto/pyodide/pull/145))
+
 # 0.1.0: Off the Main Thread (12-25-2026)
 
 Python now runs in the background, so pages keep scrolling while it loads or while a cell is busy. Cells also open across the whole window, show the data behind your results and check a reader's answer on the spot.
