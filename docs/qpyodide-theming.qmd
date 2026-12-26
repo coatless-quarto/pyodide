@@ -62,6 +62,7 @@ These are the variables you are most likely to want:
 | `--qpyodide-muted` | `#6c757d` | `#adb5bd` | the run number, the time and other small text |
 | `--qpyodide-button-bg` | `#ffffff` | `#363b40` | the Run button |
 | `--qpyodide-button-border` | `#c9ced4` | `#545b62` | the frame of the Run button |
+| `--qpyodide-output-bg` | `#ffffff` | `#1e1e1e` | the background of output, plots and help |
 | `--qpyodide-stdout` | `#111111` | `#eeeeee` | printed text |
 | `--qpyodide-stderr` | `#b3261e` | `#ff8a80` | warnings and errors |
 | `--qpyodide-error-bg` | `#fdecea` | `#3b1d1d` | the background of an error |

@@ -29,7 +29,7 @@ div.qpyodide-interactive-area.qpyodide-expanded {
   font-size: var(--qpyodide-view-words);
   line-height: 1.5;
   text-align: left;
-  background-color: var(--qpyodide-button-bg);
+  background-color: var(--qpyodide-output-bg);
   border: none;
   border-radius: 0;
   outline: none;
