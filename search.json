@@ -638,7 +638,7 @@
     "href": "qpyodide-release-notes.html",
     "title": "Release Notes",
     "section": "",
-    "text": "Let readers drag a number in your code and watch the result follow:\n```{pyodide-python}\n#| sliders:\n#|   bins: [5, 50]\nplt.hist(waiting, bins=20)\n```\nThe code stays editable, and the slider follows what readers type. (#144)\n\n\n\nOn a page that isn’t white, output and help now have the same background as the code. Choose another one with --qpyodide-output-bg. (#145)",
+    "text": "Readers can now try out numbers without typing and cells look right on pages of any color.\nquarto update extension coatless-quarto/pyodide\n\n\nLet readers drag a number in your code and watch the result follow:\n```{pyodide-python}\n#| sliders:\n#|   bins: [5, 50]\nplt.hist(waiting, bins=20)\n```\nThe code stays editable and the slider follows what readers type. (#144)\n\n\n\nOn a page that isn’t white, output and help now have the same background as the code. Choose another one with --qpyodide-output-bg. (#145)",
     "crumbs": [
       "Extra Information",
       "Release Notes"
@@ -649,7 +649,7 @@
     "href": "qpyodide-release-notes.html#sliders",
     "title": "Release Notes",
     "section": "",
-    "text": "Let readers drag a number in your code and watch the result follow:\n```{pyodide-python}\n#| sliders:\n#|   bins: [5, 50]\nplt.hist(waiting, bins=20)\n```\nThe code stays editable, and the slider follows what readers type. (#144)",
+    "text": "Let readers drag a number in your code and watch the result follow:\n```{pyodide-python}\n#| sliders:\n#|   bins: [5, 50]\nplt.hist(waiting, bins=20)\n```\nThe code stays editable and the slider follows what readers type. (#144)",
     "crumbs": [
       "Extra Information",
       "Release Notes"
