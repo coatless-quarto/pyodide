@@ -151,6 +151,7 @@ body {
   --qpyodide-border: #dee2e6;
   --qpyodide-button-hover: #d9dce0;
   --qpyodide-text: #212529;
+  --qpyodide-output-bg: #ffffff;
   --qpyodide-stdout: #111111;
   --qpyodide-stderr: #b3261e;
   --qpyodide-error-bg: #fdecea;
@@ -184,6 +185,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   --qpyodide-border: #3d4247;
   --qpyodide-button-hover: #3d4247;
   --qpyodide-text: #e9ecef;
+  --qpyodide-output-bg: #1e1e1e;
   --qpyodide-stdout: #eeeeee;
   --qpyodide-stderr: #ff8a80;
   --qpyodide-error-bg: #3b1d1d;
@@ -228,6 +230,7 @@ body:is(.quarto-dark, .qpyodide-dark),
 /* One card: the buttons, the code, what the cell is doing, and its output. */
 .qpyodide-interactive-area {
   margin: 1rem 0;
+  background-color: var(--qpyodide-output-bg);
   border: 1px solid var(--qpyodide-border);
   border-radius: 0.5rem;
   overflow: hidden;
@@ -7528,7 +7531,7 @@ div.qpyodide-interactive-area.qpyodide-expanded {
   font-size: var(--qpyodide-view-words);
   line-height: 1.5;
   text-align: left;
-  background-color: var(--qpyodide-button-bg);
+  background-color: var(--qpyodide-output-bg);
   border: none;
   border-radius: 0;
   outline: none;
@@ -9701,7 +9704,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     <div>
     <div class="quarto-title-meta-heading">Modified</div>
     <div class="quarto-title-meta-contents">
-      <p class="date-modified">December 25, 2026</p>
+      <p class="date-modified">December 26, 2026</p>
     </div>
   </div>
     
@@ -9738,10 +9741,10 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">css</span><span class="kw">:</span><span class="at"> styles.css</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>These are the variables you are most likely to want:</p>
 <div style="overflow-x: auto;">
-<svg id="drawing-colors" xmlns="http://www.w3.org/2000/svg" viewbox="-4 -4 768 396" role="img" aria-label="Which variable colors which part of a cell. --qpyodide-toolbar-bg is the bar on top, --qpyodide-border the frame, --qpyodide-logo the logo, --qpyodide-button-bg and --qpyodide-button-border the Run button, --qpyodide-text its label, --qpyodide-muted the run number, --qpyodide-stdout the printed text, --qpyodide-stderr and --qpyodide-error-bg an error, and --qpyodide-ready the dot in the panel.">
+<svg id="drawing-colors" xmlns="http://www.w3.org/2000/svg" viewbox="-4 -4 768 396" role="img" aria-label="Which variable colors which part of a cell. --qpyodide-toolbar-bg is the bar on top, --qpyodide-border the frame, --qpyodide-logo the logo, --qpyodide-button-bg and --qpyodide-button-border the Run button, --qpyodide-text its label, --qpyodide-muted the run number, --qpyodide-output-bg the background of the output, --qpyodide-stdout the printed text, --qpyodide-stderr and --qpyodide-error-bg an error, and --qpyodide-ready the dot in the panel.">
   <style>
-    #drawing-colors { --text: var(--qpyodide-text, #212529); --muted: var(--qpyodide-muted, #6c757d); --border: var(--qpyodide-border, #dee2e6); --toolbar-bg: var(--qpyodide-toolbar-bg, #f6f7f8); --button-bg: var(--qpyodide-button-bg, #ffffff); --button-border: var(--qpyodide-button-border, #c9ced4); --ready: var(--qpyodide-ready, #0d7a20); --stderr: var(--qpyodide-stderr, #b3261e); --logo: var(--qpyodide-logo, #3776ab); --code-keyword: var(--qpyodide-code-keyword, #0000ff); --code-number: var(--qpyodide-code-number, #098658); --stdout: var(--qpyodide-stdout, #111111); --error-bg: var(--qpyodide-error-bg, #fdecea); --error-border: var(--qpyodide-error-border, #f1aeb5); }
-    .quarto-dark #drawing-colors { --text: var(--qpyodide-text, #e9ecef); --muted: var(--qpyodide-muted, #adb5bd); --border: var(--qpyodide-border, #3d4247); --toolbar-bg: var(--qpyodide-toolbar-bg, #2b2f33); --button-bg: var(--qpyodide-button-bg, #363b40); --button-border: var(--qpyodide-button-border, #545b62); --ready: var(--qpyodide-ready, #5cd17a); --stderr: var(--qpyodide-stderr, #ff8a80); --logo: var(--qpyodide-logo, #6ea8d8); --code-keyword: var(--qpyodide-code-keyword, #569cd6); --code-number: var(--qpyodide-code-number, #b5cea8); --stdout: var(--qpyodide-stdout, #eeeeee); --error-bg: var(--qpyodide-error-bg, #3b1d1d); --error-border: var(--qpyodide-error-border, #7a2e2e); }
+    #drawing-colors { --output-bg: var(--qpyodide-output-bg, #ffffff); --text: var(--qpyodide-text, #212529); --muted: var(--qpyodide-muted, #6c757d); --border: var(--qpyodide-border, #dee2e6); --toolbar-bg: var(--qpyodide-toolbar-bg, #f6f7f8); --button-bg: var(--qpyodide-button-bg, #ffffff); --button-border: var(--qpyodide-button-border, #c9ced4); --ready: var(--qpyodide-ready, #0d7a20); --stderr: var(--qpyodide-stderr, #b3261e); --logo: var(--qpyodide-logo, #3776ab); --code-keyword: var(--qpyodide-code-keyword, #0000ff); --code-number: var(--qpyodide-code-number, #098658); --stdout: var(--qpyodide-stdout, #111111); --error-bg: var(--qpyodide-error-bg, #fdecea); --error-border: var(--qpyodide-error-border, #f1aeb5); }
+    .quarto-dark #drawing-colors { --output-bg: var(--qpyodide-output-bg, #1e1e1e); --text: var(--qpyodide-text, #e9ecef); --muted: var(--qpyodide-muted, #adb5bd); --border: var(--qpyodide-border, #3d4247); --toolbar-bg: var(--qpyodide-toolbar-bg, #2b2f33); --button-bg: var(--qpyodide-button-bg, #363b40); --button-border: var(--qpyodide-button-border, #545b62); --ready: var(--qpyodide-ready, #5cd17a); --stderr: var(--qpyodide-stderr, #ff8a80); --logo: var(--qpyodide-logo, #6ea8d8); --code-keyword: var(--qpyodide-code-keyword, #569cd6); --code-number: var(--qpyodide-code-number, #b5cea8); --stdout: var(--qpyodide-stdout, #eeeeee); --error-bg: var(--qpyodide-error-bg, #3b1d1d); --error-border: var(--qpyodide-error-border, #7a2e2e); }
     #drawing-colors { display:block; width:100%; min-width:31rem; height:auto; margin:1rem 0; font-family:var(--bs-body-font-family,system-ui,sans-serif); font-size:13.5px }
     #drawing-colors text { fill:var(--text); white-space:pre }
     #drawing-colors .muted { fill:var(--muted) }
@@ -9750,7 +9753,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     #drawing-colors .head2 { font-weight:600 }
     #drawing-colors .frame { fill:none; stroke:var(--border) }
     #drawing-colors .bar { fill:var(--toolbar-bg) }
-    #drawing-colors .paper { fill:var(--bs-body-bg,#fff) }
+    #drawing-colors .paper { fill:var(--output-bg) }
     #drawing-colors .button { fill:var(--button-bg); stroke:var(--button-border) }
     #drawing-colors .icon { fill:var(--text) }
     #drawing-colors .icon.muted { fill:var(--muted) }
@@ -9799,6 +9802,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
   <g class="note"><rect x="43" y="137" width="58" height="22" rx="4" class="ring"></rect><path d="M62 52L62 141" class="lead"></path><circle cx="62" cy="141" r="2.5" class="dot"></circle><rect x="70.5" y="52.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--button-bg)"></rect><text x="88" y="62" class="mono small">--qpyodide-button-bg</text></g>
   <g class="note"><rect x="113" y="135" width="32" height="26" rx="4" class="ring"></rect><path d="M128 98L128 139" class="lead"></path><circle cx="128" cy="139" r="2.5" class="dot"></circle><rect x="136.5" y="98.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--muted)"></rect><text x="154" y="108" class="mono small">--qpyodide-muted</text></g>
   <g class="note"><rect x="64" y="137" width="36" height="22" rx="4" class="ring"></rect><path d="M82 75L82 141" class="lead"></path><circle cx="82" cy="141" r="2.5" class="dot"></circle><rect x="90.5" y="75.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--text)"></rect><text x="108" y="85" class="mono small">--qpyodide-text</text></g>
+  <g class="note"><rect x="2" y="228" width="536" height="37" rx="4" class="ring"></rect><path d="M500 231L558 231" class="lead"></path><circle cx="500" cy="231" r="2.5" class="dot"></circle><rect x="566.5" y="225.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--output-bg)"></rect><text x="584" y="235.3" class="mono small">--qpyodide-output-bg</text></g>
   <g class="note"><rect x="42" y="233" width="30" height="26" rx="4" class="ring"></rect><path d="M73.6 246.5L558 246.5" class="lead"></path><circle cx="73.6" cy="246.5" r="2.5" class="dot"></circle><rect x="566.5" y="241" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--stdout)"></rect><text x="584" y="250.8" class="mono small">--qpyodide-stdout</text></g>
   <g class="note"><rect x="8" y="136" width="24" height="24" rx="4" class="ring"></rect><path d="M20 6L20 137" class="lead"></path><circle cx="20" cy="137" r="2.5" class="dot"></circle><rect x="28.5" y="6.5" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--logo)"></rect><text x="46" y="16" class="mono small">--qpyodide-logo</text></g>
   <g class="note"><rect x="61" y="344.5" width="18" height="18" rx="4" class="ring"></rect><path d="M84 353.5L558 353.5" class="lead"></path><circle cx="84" cy="353.5" r="2.5" class="dot"></circle><rect x="566.5" y="348" width="11" height="11" rx="2.5" class="swatch" style="fill:var(--ready)"></rect><text x="584" y="357.8" class="mono small">--qpyodide-ready</text></g>
@@ -9858,30 +9862,36 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
 <td>the frame of the Run button</td>
 </tr>
 <tr class="odd">
+<td><code>--qpyodide-output-bg</code></td>
+<td><code>#ffffff</code></td>
+<td><code>#1e1e1e</code></td>
+<td>the background of output, plots and help</td>
+</tr>
+<tr class="even">
 <td><code>--qpyodide-stdout</code></td>
 <td><code>#111111</code></td>
 <td><code>#eeeeee</code></td>
 <td>printed text</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>--qpyodide-stderr</code></td>
 <td><code>#b3261e</code></td>
 <td><code>#ff8a80</code></td>
 <td>warnings and errors</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>--qpyodide-error-bg</code></td>
 <td><code>#fdecea</code></td>
 <td><code>#3b1d1d</code></td>
 <td>the background of an error</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>--qpyodide-ready</code></td>
 <td><code>#0d7a20</code></td>
 <td><code>#5cd17a</code></td>
 <td>the green dot and correct answers</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>--qpyodide-logo</code></td>
 <td><code>#3776ab</code></td>
 <td><code>#6ea8d8</code></td>

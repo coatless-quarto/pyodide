@@ -160,6 +160,7 @@
     --qpyodide-border: #dee2e6;
     --qpyodide-button-hover: #d9dce0;
     --qpyodide-text: #212529;
+    --qpyodide-output-bg: #ffffff;
     --qpyodide-stdout: #111111;
     --qpyodide-stderr: #b3261e;
     --qpyodide-error-bg: #fdecea;
@@ -193,6 +194,7 @@
     --qpyodide-border: #3d4247;
     --qpyodide-button-hover: #3d4247;
     --qpyodide-text: #e9ecef;
+    --qpyodide-output-bg: #1e1e1e;
     --qpyodide-stdout: #eeeeee;
     --qpyodide-stderr: #ff8a80;
     --qpyodide-error-bg: #3b1d1d;
@@ -237,6 +239,7 @@
   /* One card: the buttons, the code, what the cell is doing, and its output. */
   .qpyodide-interactive-area {
     margin: 1rem 0;
+    background-color: var(--qpyodide-output-bg);
     border: 1px solid var(--qpyodide-border);
     border-radius: 0.5rem;
     overflow: hidden;
@@ -7537,7 +7540,7 @@
     font-size: var(--qpyodide-view-words);
     line-height: 1.5;
     text-align: left;
-    background-color: var(--qpyodide-button-bg);
+    background-color: var(--qpyodide-output-bg);
     border: none;
     border-radius: 0;
     outline: none;
@@ -9937,7 +9940,7 @@ plt.show()</code></pre></div>
 <section id="quarto-pyodide-countdown" class="slide level2">
 <h2>quarto-{pyodide + countdown}</h2>
 <p>Pair code cells with a <a href="https://github.com/gadenbuie/countdown/tree/main/quarto">countdown timer</a> to allow for practice</p>
-<countdown-timer id="timer_4e05d539d2e1703d6c3b7b994fe5e5e143fcbc1d" minutes="00" seconds="05" class="countdown" warn-when="0" update-every="1" play-sound="false" blink-colon="false" start-immediately="false" tabindex="0" style="top: 0;right: 0;">
+<countdown-timer id="timer_bb4ce3bd6fd337ad33a7902a4c626d14131328b0" minutes="00" seconds="05" class="countdown" warn-when="0" update-every="1" play-sound="false" blink-colon="false" start-immediately="false" tabindex="0" style="top: 0;right: 0;">
  </countdown-timer>
 <p>Fill in the following function to say hi!</p>
 <div id="qpyodide-insertion-location-3"><pre class="qpyodide-static" style="font-size: 0.5em"><code>def say_hello(name):

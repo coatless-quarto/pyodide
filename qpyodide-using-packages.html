@@ -151,6 +151,7 @@ body {
   --qpyodide-border: #dee2e6;
   --qpyodide-button-hover: #d9dce0;
   --qpyodide-text: #212529;
+  --qpyodide-output-bg: #ffffff;
   --qpyodide-stdout: #111111;
   --qpyodide-stderr: #b3261e;
   --qpyodide-error-bg: #fdecea;
@@ -184,6 +185,7 @@ body:is(.quarto-dark, .qpyodide-dark),
   --qpyodide-border: #3d4247;
   --qpyodide-button-hover: #3d4247;
   --qpyodide-text: #e9ecef;
+  --qpyodide-output-bg: #1e1e1e;
   --qpyodide-stdout: #eeeeee;
   --qpyodide-stderr: #ff8a80;
   --qpyodide-error-bg: #3b1d1d;
@@ -228,6 +230,7 @@ body:is(.quarto-dark, .qpyodide-dark),
 /* One card: the buttons, the code, what the cell is doing, and its output. */
 .qpyodide-interactive-area {
   margin: 1rem 0;
+  background-color: var(--qpyodide-output-bg);
   border: 1px solid var(--qpyodide-border);
   border-radius: 0.5rem;
   overflow: hidden;
@@ -7528,7 +7531,7 @@ div.qpyodide-interactive-area.qpyodide-expanded {
   font-size: var(--qpyodide-view-words);
   line-height: 1.5;
   text-align: left;
-  background-color: var(--qpyodide-button-bg);
+  background-color: var(--qpyodide-output-bg);
   border: none;
   border-radius: 0;
   outline: none;
@@ -9706,7 +9709,7 @@ div.qpyodide-expanded.qpyodide-interactive-area[data-closed~="output"] {
     <div>
     <div class="quarto-title-meta-heading">Modified</div>
     <div class="quarto-title-meta-contents">
-      <p class="date-modified">December 25, 2026</p>
+      <p class="date-modified">December 26, 2026</p>
     </div>
   </div>
     
